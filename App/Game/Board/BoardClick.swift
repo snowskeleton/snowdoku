@@ -36,6 +36,24 @@ struct BoardClick: NSGestureRecognizerRepresentable {
 }
 #endif
 
+/// A long press on the board (iOS: a touch held in place). It reports once, when the press is
+/// recognized, so the player feels the switch while still holding.
+#if os(iOS)
+struct BoardLongPress: UIGestureRecognizerRepresentable {
+    let action: () -> Void
+
+    func makeUIGestureRecognizer(context: Context) -> UILongPressGestureRecognizer {
+        let g = UILongPressGestureRecognizer()
+        g.minimumPressDuration = 0.4
+        return g
+    }
+
+    func handleUIGestureRecognizerAction(_ g: UILongPressGestureRecognizer, context: Context) {
+        if g.state == .began { action() }
+    }
+}
+#endif
+
 /// Right-clicks on the board. Attaching an AppKit recognizer needs macOS 26; earlier Macs go without.
 struct RightClick: ViewModifier {
     let action: (CGPoint) -> Void

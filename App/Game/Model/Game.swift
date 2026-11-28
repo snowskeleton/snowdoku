@@ -50,8 +50,15 @@ final class Game {
     /// One-pad layout: what the pad enters.
     var padMode = PadMode.digits {
         // An armed digit follows the switch, so it keeps applying what the pad now shows.
-        didSet { if let a = armed { armed = ArmedDigit(digit: a.digit, small: padMode != .digits, kind: padMode.noteKind) } }
+        didSet {
+            if let a = armed { armed = ArmedDigit(digit: a.digit, small: padMode != .digits, kind: padMode.noteKind) }
+            if padMode != .digits { lastNoteMode = padMode }
+        }
     }
+    /// The note mode a long-press switches back to from Digits.
+    private var lastNoteMode = PadMode.notes
+    /// Counts long-press mode switches, for their haptic.
+    private(set) var entryModeSwitches = 0
     /// Digit just entered via a selected cell; keeps matching digits highlighted after the selection clears.
     var lastDigit: Int?
     /// Last selected cell, so arrow keys continue from it after the selection clears.
@@ -514,6 +521,21 @@ final class Game {
             values[c] = 0
             refreshAutoComplete()
         }
+    }
+
+    /// Long-press on a cell: switch between entering values and notes. With one pad, Digits and the
+    /// last note mode (Notes or Center) trade places; with two, the armed digit moves to the other pad
+    /// (with nothing armed there's no mode to switch).
+    func switchEntryMode(onePad: Bool) {
+        guard !autoCompleting, !isComplete else { return }
+        if onePad {
+            padMode = padMode == .digits ? lastNoteMode : .digits
+        } else if let a = armed {
+            armed = ArmedDigit(digit: a.digit, small: !a.small, kind: a.small ? .grid : Prefs.noteNotation.kind)
+        } else {
+            return
+        }
+        entryModeSwitches += 1
     }
 
     /// Picking a mode on the one-pad switch. Notes or Center with selected cells that have notes also

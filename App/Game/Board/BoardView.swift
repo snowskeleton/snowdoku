@@ -8,6 +8,7 @@ struct BoardView: View {
     @AppStorage("highlightPeers") private var highlightPeers = true
     @AppStorage("shiftClickNotes") private var shiftClickNotes = true
     @AppStorage("rightClickRemovesNote") private var rightClickRemovesNote = true
+    @AppStorage("padLayout") private var padLayout: PadLayout = .twoPads
     /// The last point of the drag in progress, so a fast drag still reaches every cell it crosses.
     @State private var dragLast: CGPoint?
 
@@ -43,6 +44,14 @@ struct BoardView: View {
             .onTapGesture(coordinateSpace: .local) { p in
                 game.tapCell(cellIndex(at: p, cell: cell), asNote: shiftClickNotes && NSEvent.modifierFlags.contains(.shift))
             }
+            #endif
+            // A long press switches between entering values and notes.
+            #if os(iOS)
+            .gesture(BoardLongPress { game.switchEntryMode(onePad: padLayout == .onePad) })
+            #else
+            .simultaneousGesture(LongPressGesture(minimumDuration: 0.4).onEnded { _ in
+                game.switchEntryMode(onePad: padLayout == .onePad)
+            })
             #endif
             // Dragging applies the armed digit to every cell it crosses, or with none armed selects them.
             .boardDrag { drag($0, cell: cell) }

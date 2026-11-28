@@ -76,6 +76,7 @@ struct GameView: View {
         .sensoryFeedback(.error, trigger: game.mistakes)
         .sensoryFeedback(.warning, trigger: game.attempts)
         .sensoryFeedback(.impact(weight: .light), trigger: game.digitsCompleted)
+        .sensoryFeedback(.selection, trigger: game.entryModeSwitches)
         .overlay {
             if game.isComplete { CompletionView(game: game) }
         }
