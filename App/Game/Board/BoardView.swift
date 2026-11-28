@@ -52,7 +52,7 @@ struct BoardView: View {
                 game.tapCell(cellIndex(at: p, cell: cell), asNote: shiftClickNotes && NSEvent.modifierFlags.contains(.shift))
             }
             #endif
-            // Dragging applies the armed digit to every cell it crosses, or with none armed selects them.
+            // Dragging enters the armed digit as a note in every cell it crosses, or with none armed selects them.
             .boardDrag { drag($0, cell: cell) }
             .modifier(RightClick { p in
                 if rightClickRemovesNote { game.removeArmedNote(at: cellIndex(at: p, cell: cell)) }
@@ -79,12 +79,12 @@ struct BoardView: View {
 
     func drag(_ e: BoardDragEvent, cell: CGFloat) {
         switch e {
-        case let .changed(start, p, shift):
+        case let .changed(start, p, _):
             let from: CGPoint
             if let last = dragLast {
                 from = last
             } else {
-                game.beginStroke(at: cellIndex(at: start, cell: cell), asNote: shiftClickNotes && shift)
+                game.beginStroke(at: cellIndex(at: start, cell: cell), onePad: padLayout == .onePad)
                 from = start
             }
             // Walk the segment in quarter-cell steps; points off the board touch nothing.

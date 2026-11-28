@@ -1,7 +1,8 @@
 import XCTest
 
-/// With a digit armed, dragging across cells applies it to each one. The first cell decides whether
-/// the stroke adds or removes, and the whole stroke is one undo step.
+/// With a digit armed, dragging across cells enters it as a note in each one. The first cell decides
+/// whether the stroke adds or removes, and the whole stroke is one undo step. A drag never places
+/// values: with a big digit armed it switches to notes first.
 final class DragInputTests: XCTestCase {
     var app: XCUIApplication!
 
@@ -60,11 +61,32 @@ final class DragInputTests: XCTestCase {
         for c in [3, 4, 6, 7] { XCTAssertEqual(cell(1, c).label, "Row 1, column \(c), empty") }
     }
 
-    func testDraggingPlacesTheArmedBigDigitInEmptyCells() {
+    func testDraggingWithABigDigitArmedSwitchesToNotes() {
         bigDigit(4).tap()
         drag(cell(1, 3), cell(1, 4))
-        XCTAssertEqual(cell(1, 3).label, "Row 1, column 3, 4, mistake", "two 4s in one row conflict")
-        XCTAssertEqual(cell(1, 4).label, "Row 1, column 4, 4, mistake")
+        XCTAssertEqual(cell(1, 3).label, "Row 1, column 3, notes 4", "a drag enters notes, never values")
+        XCTAssertEqual(cell(1, 4).label, "Row 1, column 4, notes 4")
+        XCTAssertTrue(app.buttons["Note 4"].isSelected, "the armed 4 moved to the notes pad")
+        XCTAssertFalse(bigDigit(4).isSelected)
+    }
+
+    func testDraggingInOnePadSwitchesToANoteMode() {
+        app.terminate()
+        app.launchArguments = ["-puzzle", BoardInputTests.puzzle, "-padLayout", "onePad"]
+        app.launch()
+        XCTAssertTrue(app.buttons["Digits"].waitForExistence(timeout: 10))
+        bigDigit(4).tap()
+        drag(cell(1, 3), cell(1, 4))
+        XCTAssertEqual(cell(1, 3).label, "Row 1, column 3, notes 4")
+        XCTAssertEqual(cell(1, 4).label, "Row 1, column 4, notes 4")
+        XCTAssertTrue(app.buttons["Notes"].isSelected, "the pad switched to Notes")
+
+        // Drag-selecting with nothing armed switches too.
+        app.buttons["Digits"].tap()
+        bigDigit(4).tap()
+        XCTAssertFalse(bigDigit(4).isSelected)
+        drag(cell(2, 2), cell(2, 3))
+        XCTAssertTrue(app.buttons["Notes"].isSelected)
     }
 
     func testDraggingWithNothingArmedSelectsCellsForThePads() {
@@ -112,14 +134,13 @@ final class DragInputTests: XCTestCase {
         XCTAssertEqual(cell(2, 3).label, "Row 2, column 3, empty")
     }
 
-    func testABigDigitFillsTheSelectionThenClearsIt() {
+    func testABigDigitOnASelectionEntersNotes() {
         drag(cell(2, 2), cell(2, 3))
         XCTAssertTrue(cell(2, 2).isSelected)
         XCTAssertTrue(cell(2, 3).isSelected)
         bigDigit(2).tap()
-        XCTAssertEqual(cell(2, 2).label, "Row 2, column 2, 2, mistake")
-        XCTAssertEqual(cell(2, 3).label, "Row 2, column 3, 2, mistake")
-        XCTAssertFalse(cell(2, 2).isSelected, "a big digit ends the selection, as with one cell")
-        XCTAssertFalse(cell(2, 3).isSelected)
+        XCTAssertEqual(cell(2, 2).label, "Row 2, column 2, notes 2", "values go in one cell at a time")
+        XCTAssertEqual(cell(2, 3).label, "Row 2, column 3, notes 2")
+        XCTAssertTrue(cell(2, 2).isSelected, "the selection stays, as for notes")
     }
 }

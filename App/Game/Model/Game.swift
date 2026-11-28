@@ -383,8 +383,7 @@ final class Game {
     func tapDigit(_ d: Int, small: Bool, kind: NoteKind = .grid) {
         guard !autoCompleting else { return }
         if !multiSelection.isEmpty {
-            applyToSelection(d, asNote: small, kind: kind)
-            if !small { selected = nil; lastDigit = d }
+            applyToSelection(d, kind: small ? kind : Prefs.noteNotation.kind)
             return
         }
         if let c = selected {
@@ -508,11 +507,10 @@ final class Game {
 
     // MARK: Drags and multi-selection
 
-    /// One digit applied to many cells, by a drag with a digit armed or to a multi-selection. It
+    /// One note applied to many cells, by a drag with a digit armed or to a multi-selection. It
     /// either adds or removes everywhere (decided up front), and it is one undo step.
     private struct Edit {
         var digit: Int
-        var asNote: Bool
         var kind: NoteKind
         var adding: Bool
         var pushedUndo = false
@@ -520,33 +518,45 @@ final class Game {
         var stopped = false
     }
 
-    /// A drag in progress: applying the armed digit (`edit`), or, with nothing armed, selecting.
+    /// A drag in progress: applying the armed digit as a note (`edit`), or, with nothing armed, selecting.
     private struct Stroke {
         var edit: Edit?
         var visited = CellSet()
+        var onePad = false
     }
     private var stroke: Stroke?
 
-    /// Starts a drag at cell `c`. With a digit armed, the first cell decides whether the drag adds
-    /// or removes, and every cell it crosses gets the same change. With nothing armed it selects
-    /// the cells it crosses. `asNote`: Shift held, as for a Shift-click.
-    func beginStroke(at c: Int, asNote: Bool = false) {
+    /// Starts a drag at cell `c`. A drag only ever enters notes: with a big digit armed, it first
+    /// switches the pads to notes (`switchToNotes`). The first cell decides whether the drag adds
+    /// or removes the note, and every cell it crosses gets the same change. With nothing armed it
+    /// selects the cells it crosses.
+    func beginStroke(at c: Int, onePad: Bool) {
         guard !autoCompleting, !isComplete else { return }
         guard inSpotlight(c) else { return }
-        guard let a = armed else {
-            stroke = Stroke()
+        guard armed != nil else {
+            stroke = Stroke(onePad: onePad)
             selected = c
             lastCell = c
             lastDigit = nil
             extendStroke(to: c)
             return
         }
-        let note = a.small || asNote
-        let adding = note ? (values[c] != 0 || notes[c] & Mask.bit(a.digit) == 0)
-            : values[c] != UInt8(a.digit)
-        stroke = Stroke(edit: Edit(digit: a.digit, asNote: note, kind: a.small ? a.kind : Prefs.noteNotation.kind,
-                                   adding: adding))
+        switchToNotes(onePad: onePad)
+        guard let a = armed else { return }
+        let adding = values[c] != 0 || notes[c] & Mask.bit(a.digit) == 0
+        stroke = Stroke(edit: Edit(digit: a.digit, kind: a.kind, adding: adding), onePad: onePad)
         extendStroke(to: c)
+    }
+
+    /// Switches entry from values to notes, if it isn't already: with one pad, to the last note mode
+    /// (the armed digit follows it); with two, the armed digit moves to the notes pad.
+    private func switchToNotes(onePad: Bool) {
+        if onePad {
+            if padMode == .digits { padMode = lastNoteMode; entryModeSwitches += 1 }
+        } else if let a = armed, !a.small {
+            armed = ArmedDigit(digit: a.digit, small: true, kind: Prefs.noteNotation.kind)
+            entryModeSwitches += 1
+        }
     }
 
     /// Applies the drag to `c`, once per cell per drag.
@@ -559,54 +569,38 @@ final class Game {
         } else if !inSpotlight(c) {
             return
         } else if s.visited.count > 1 {
-            // Leaving the first cell turns the selection into a multi-selection.
+            // Leaving the first cell turns the selection into a multi-selection, which takes notes only.
             multiSelection = s.visited
+            if s.visited.count == 2 { switchToNotes(onePad: s.onePad) }
         }
     }
 
     func endStroke() { stroke = nil }
 
-    /// A pad digit with several cells selected. A note is added to every empty selected cell unless
-    /// all of them have it, in which case it is removed from all. A big digit fills the empty ones,
-    /// or, with none empty, clears that digit from them.
-    private func applyToSelection(_ d: Int, asNote: Bool, kind: NoteKind) {
+    /// A pad digit with several cells selected, always as a note (a big digit too: a value goes in
+    /// one cell at a time). It is added to every empty selected cell unless all of them have it, in
+    /// which case it is removed from all.
+    private func applyToSelection(_ d: Int, kind: NoteKind) {
         guard !isComplete else { return }
         let cells = multiSelection.array
         let bit = Mask.bit(d)
-        let adding = asNote ? cells.contains { values[$0] == 0 && notes[$0] & bit == 0 }
-            : cells.contains { values[$0] == 0 }
-        var e = Edit(digit: d, asNote: asNote, kind: kind, adding: adding)
+        let adding = cells.contains { values[$0] == 0 && notes[$0] & bit == 0 }
+        var e = Edit(digit: d, kind: kind, adding: adding)
         for c in cells { apply(&e, to: c) }
     }
 
     private func apply(_ e: inout Edit, to c: Int) {
         let bit = Mask.bit(e.digit)
-        let changes: Bool
-        if e.asNote {
-            changes = values[c] == 0 && (notes[c] & bit != 0) != e.adding
-        } else if isGiven(c) {
-            changes = false
-        } else {
-            // Adding fills only empty cells; removing clears only this digit.
-            changes = e.adding ? values[c] == 0 : values[c] == UInt8(e.digit)
-        }
+        let changes = values[c] == 0 && (notes[c] & bit != 0) != e.adding
         guard changes, !e.stopped, !isComplete, inSpotlight(c) else { return }
-        if spotlightActive && !e.asNote && e.adding && !answersSpotlight(e.digit, at: c) { bounce(e.digit, at: c); return }
         // Only before the edit's first change: a wrong digit it placed itself doesn't stop it.
         if !e.pushedUndo {
             guard mayMove(touching: [c]) else { e.stopped = true; return }
             pushUndo(); e.pushedUndo = true
         }
-        if e.asNote {
-            breakFirstRun()
-            notes[c] ^= bit
-            if e.adding { setNoteKind(e.kind, at: c) }
-        } else if e.adding {
-            writeValue(e.digit, at: c)
-        } else {
-            values[c] = 0
-            refreshAutoComplete()
-        }
+        breakFirstRun()
+        notes[c] ^= bit
+        if e.adding { setNoteKind(e.kind, at: c) }
     }
 
     /// Long-press on a cell: switch between entering values and notes. With one pad, Digits and the
