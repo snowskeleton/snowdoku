@@ -85,8 +85,8 @@ struct CellView: View {
         if ctx.hintWrong.contains(cell) { return true }
         guard game.value(cell) != 0, !game.isGiven(cell) else { return false }
         return switch ctx.mistakeMode {
-        case .solution: game.isWrong(cell)
-        case .conflicts: ctx.conflicts.contains(cell)
+        case .solution: game.isWrong(cell) && !game.isUnrevealed(cell)
+        case .conflicts: ctx.conflicts.contains(cell) || game.isRevealed(cell)
         case .off: false
         }
     }

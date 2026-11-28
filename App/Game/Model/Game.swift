@@ -77,6 +77,16 @@ final class Game {
     private(set) var digitsCompleted = 0
     /// Bumped each time a spotlight bounces a move (for the haptic and the shake).
     private(set) var attempts = 0
+    /// Bumped each time typo protection refuses a move (for the haptic).
+    private(set) var refusals = 0
+    /// A wrong digit the player hasn't been told about (`Prefs.delayMistakes`): it broke no rule
+    /// when placed, so it isn't shown or counted until the player's next move, which it stops.
+    /// Changing that cell first (a correction) lets it go uncounted.
+    private(set) var unrevealed: Candidate?
+    /// The wrong digit a move was stopped for. Drawn red in every mistake mode while it stays.
+    private(set) var revealed: Candidate?
+    /// The last move, if it placed this digit here: entering it again undoes it (`Prefs.reenterUndoes`).
+    private var lastPlaced: Candidate?
 
     private var accumulated: Double
     private var resumedAt: Date?
@@ -234,6 +244,7 @@ final class Game {
         resumedAt = r.completed ? nil : Date.now
         moves = r.moves ?? []
         firstRun = r.firstRun
+        unrevealed = r.unrevealed
         refreshAutoComplete()
         if let d = drill, drillState == .searching {
             if spotlight != nil { drillTargets = d.targets(); prepareSpotlight() } else { loadDrillTargets() }
@@ -246,7 +257,7 @@ final class Game {
                    mistakes: mistakes, hintsUsed: hintsUsed, difficulty: difficulty, level: level, techniqueLevel: techniqueLevel, hardest: hardest,
                    techniques: techniques, dailyKey: dailyKey, practice: practice, completed: isComplete,
                    drill: drill, drillState: drill == nil ? nil : drillState, moves: moves, campaign: campaign,
-                   spotlight: spotlight, firstRun: firstRun)
+                   spotlight: spotlight, firstRun: firstRun, unrevealed: unrevealed)
     }
 
     var title: String {
@@ -278,6 +289,10 @@ final class Game {
     func isGiven(_ c: Int) -> Bool { givens.contains(c) }
     func value(_ c: Int) -> Int { Int(values[c]) }
     func isWrong(_ c: Int) -> Bool { values[c] != 0 && Int(values[c]) != solution[c] }
+    /// A wrong digit still waiting for the player's next move before it's shown (`unrevealed`).
+    func isUnrevealed(_ c: Int) -> Bool { unrevealed.map { $0.cell == c && values[c] == UInt8($0.digit) } ?? false }
+    /// A wrong digit a move was stopped for (`revealed`), still on the board.
+    func isRevealed(_ c: Int) -> Bool { revealed.map { $0.cell == c && values[c] == UInt8($0.digit) } ?? false }
 
     /// Cells whose value repeats in one of their houses.
     var conflicts: Set<Int> {
@@ -293,6 +308,15 @@ final class Game {
 
     func remaining(_ d: Int) -> Int { 9 - values.reduce(0) { $0 + ($1 == UInt8(d) ? 1 : 0) } }
 
+    /// How many undos reach the last board with no wrong digit on it, or nil when there's none
+    /// to go back to (the board is right, or the undo history doesn't reach that far, as after a relaunch).
+    var undosToLastCorrect: Int? {
+        guard (0..<81).contains(where: isWrong) else { return nil }
+        let correct: ([UInt8]) -> Bool = { v in (0..<81).allSatisfy { v[$0] == 0 || Int(v[$0]) == self.solution[$0] } }
+        guard let i = undoStack.lastIndex(where: { correct($0.values) }) else { return nil }
+        return undoStack.count - i
+    }
+
     var canUndo: Bool { !undoStack.isEmpty }
     var canRedo: Bool { !redoStack.isEmpty }
 
@@ -303,6 +327,7 @@ final class Game {
         if undoStack.count > 500 { undoStack.removeFirst() }
         redoStack.removeAll()
         hint = nil
+        lastPlaced = nil
     }
 
     func undo() {
@@ -312,6 +337,9 @@ final class Game {
         restore(s)
         untracked = false
         hint = nil
+        lastPlaced = nil
+        // Undoing the unrevealed digit is a correction: it's never counted.
+        if let u = unrevealed, values[u.cell] != UInt8(u.digit) { unrevealed = nil }
         refreshAutoComplete()
     }
 
@@ -322,6 +350,7 @@ final class Game {
         restore(s)
         untracked = false
         hint = nil
+        lastPlaced = nil
         refreshAutoComplete()
     }
 
@@ -379,25 +408,71 @@ final class Game {
     func place(_ d: Int, at c: Int) {
         guard !isComplete, !isGiven(c), inSpotlight(c) else { return }
         if spotlightActive && values[c] != UInt8(d) && !answersSpotlight(d, at: c) { bounce(d, at: c); return }
-        pushUndo()
         if values[c] == UInt8(d) {
+            // Entering the digit just placed takes the placement back, notes and all.
+            guard mayMove(touching: [c]) else { return }
+            if Prefs.reenterUndoes, lastPlaced == Candidate(c, d), canUndo { undo(); return }
+            pushUndo()
             values[c] = 0
             return
         }
+        // Typo protection: a value never replaces another; the player clears the cell first.
+        if values[c] != 0 && Prefs.protectValues { refuse(c); return }
+        guard mayMove(touching: [c]) else { return }
+        pushUndo()
         writeValue(d, at: c)
+        lastPlaced = Candidate(c, d)
     }
 
     private func writeValue(_ d: Int, at c: Int) {
+        if revealed?.cell == c { revealed = nil }
         values[c] = UInt8(d)
         notes[c] = 0
         if Prefs.autoRemoveNotes {
             let bit = ~Mask.bit(d)
             for p in Geometry.peers[c] { notes[p] &= bit }
         }
-        if d != solution[c] { mistakes += 1; segment?.mistakes += 1 }
+        if d != solution[c] {
+            // A slip that breaks no rule waits for the player's next move (`unrevealed`).
+            if delaysMistakes && unrevealed == nil && !conflicts.contains(c) {
+                unrevealed = Candidate(c, d)
+            } else {
+                mistakes += 1; segment?.mistakes += 1
+            }
+        }
+        // A later digit that clashes with the unrevealed one makes it plain: count it now.
+        if let u = unrevealed, u.cell != c, conflicts.contains(u.cell) {
+            unrevealed = nil
+            mistakes += 1; segment?.mistakes += 1
+        }
         trackFirstRun(d, at: c)
         flashIfCompleted(d)
         checkComplete()
+    }
+
+    // MARK: Typo protection
+
+    /// Mistakes wait a move only when the player would be told about them, and never in a spotlight
+    /// question, which bounces wrong digits itself.
+    private var delaysMistakes: Bool { Prefs.delayMistakes && Prefs.mistakeMode != .off && !spotlightActive }
+
+    /// Called before every move. With a wrong digit still unrevealed, the move doesn't happen:
+    /// the digit is counted and shown instead, and the player sees it before going on. A move
+    /// that changes that cell (`touching`) is a correction, and goes ahead with nothing counted.
+    private func mayMove(touching cells: [Int] = []) -> Bool {
+        guard let u = unrevealed else { return true }
+        unrevealed = nil
+        guard values[u.cell] == UInt8(u.digit), !cells.contains(u.cell) else { return true }
+        revealed = u
+        mistakes += 1
+        segment?.mistakes += 1
+        return false
+    }
+
+    /// A value typed over another: nothing changes; the cell flashes to show what's there.
+    private func refuse(_ c: Int) {
+        flashes[c] += 1
+        refusals += 1
     }
 
     /// The first digit the player places starts a run; it's done once every copy of that digit is on
@@ -436,6 +511,8 @@ final class Game {
         var kind: NoteKind
         var adding: Bool
         var pushedUndo = false
+        /// An unrevealed mistake stopped it (`mayMove`); it changes nothing more.
+        var stopped = false
     }
 
     /// A drag in progress: applying the armed digit (`edit`), or, with nothing armed, selecting.
@@ -508,9 +585,13 @@ final class Game {
             // Adding fills only empty cells; removing clears only this digit.
             changes = e.adding ? values[c] == 0 : values[c] == UInt8(e.digit)
         }
-        guard changes, !isComplete, inSpotlight(c) else { return }
+        guard changes, !e.stopped, !isComplete, inSpotlight(c) else { return }
         if spotlightActive && !e.asNote && e.adding && !answersSpotlight(e.digit, at: c) { bounce(e.digit, at: c); return }
-        if !e.pushedUndo { pushUndo(); e.pushedUndo = true }
+        // Only before the edit's first change: a wrong digit it placed itself doesn't stop it.
+        if !e.pushedUndo {
+            guard mayMove(touching: [c]) else { e.stopped = true; return }
+            pushUndo(); e.pushedUndo = true
+        }
         if e.asNote {
             breakFirstRun()
             notes[c] ^= bit
@@ -573,7 +654,7 @@ final class Game {
 
     /// Adding a note also sets how the cell draws its notes.
     func toggleNote(_ d: Int, at c: Int, kind: NoteKind = .grid) {
-        guard !isComplete, values[c] == 0, inSpotlight(c) else { return }
+        guard !isComplete, values[c] == 0, inSpotlight(c), mayMove() else { return }
         pushUndo()
         breakFirstRun()
         notes[c] ^= Mask.bit(d)
@@ -583,7 +664,7 @@ final class Game {
     func erase() {
         guard !isComplete, !autoCompleting else { return }
         let cells = selectedCells.filter { !isGiven($0) && (values[$0] != 0 || notes[$0] != 0) }
-        guard !cells.isEmpty else { return }
+        guard !cells.isEmpty, mayMove(touching: cells) else { return }
         pushUndo()
         for c in cells {
             if values[c] != 0 { values[c] = 0 } else { notes[c] = 0 }
@@ -593,7 +674,7 @@ final class Game {
 
     /// Fills every empty cell with all candidates that don't conflict with placed values.
     func fillNotes() {
-        guard !isComplete else { return }
+        guard !isComplete, mayMove() else { return }
         pushUndo()
         breakFirstRun()
         // Cells that had no notes get the Manual / Auto notation; cells with notes keep theirs.
@@ -786,6 +867,7 @@ final class Game {
             if let next = HintLevel(rawValue: h.level.rawValue + 1) { h.level = next; hint = h; noteHint(h) }
             return
         }
+        guard mayMove() else { return }
         coach = nil
         let result: Hint
         if spotlightActive, let target = spotlightTargets.first {
@@ -808,6 +890,12 @@ final class Game {
     /// Applies what the current hint shows (fixes mistakes, restores notes or performs the step).
     func applyHint() {
         guard let h = hint else { return }
+        // Wrong digits: go back to before the first of them, notes and all, when undo reaches that far.
+        if case .wrongValues = h.hint, let n = undosToLastCorrect {
+            hint = nil
+            for _ in 0..<n { undo() }
+            return
+        }
         pushUndo()
         applyingHint = true
         defer { applyingHint = false }

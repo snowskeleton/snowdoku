@@ -36,4 +36,6 @@ struct GameRecord: Codable {
     var spotlight: Spotlight?
     /// The opening run of one digit (missing in older saves).
     var firstRun: FirstDigitRun?
+    /// A wrong digit not yet shown or counted (`Game.unrevealed`).
+    var unrevealed: Candidate?
 }

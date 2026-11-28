@@ -13,6 +13,9 @@ struct SettingsView: View {
     @AppStorage("noteNotation") private var noteNotation: NoteNotation = .manual
     @AppStorage("shiftClickNotes") private var shiftClickNotes = true
     @AppStorage("rightClickRemovesNote") private var rightClickRemovesNote = true
+    @AppStorage("protectValues") private var protectValues = true
+    @AppStorage("delayMistakes") private var delayMistakes = true
+    @AppStorage("reenterUndoes") private var reenterUndoes = true
     @State private var showWhatsNew = false
 
     var body: some View {
@@ -21,6 +24,15 @@ struct SettingsView: View {
                 Picker("Show mistakes", selection: $mistakeMode) {
                     ForEach(MistakeMode.allCases) { Text($0.label).tag($0) }
                 }
+            }
+            Section {
+                Toggle("Don't type over digits", isOn: $protectValues)
+                Toggle("Show mistakes one move later", isOn: $delayMistakes)
+                Toggle("Entering a digit again undoes it", isOn: $reenterUndoes)
+            } header: {
+                Text("Typo protection")
+            } footer: {
+                Text("A digit can't replace another until you clear the cell. A wrong digit that breaks no rule isn't marked or counted until your next move, which stops so you can see it; fix it first and it never counts. Entering the digit you just placed again takes it back and restores the notes it cleared.")
             }
             Section {
                 Picker("Layout", selection: $padLayout) {
