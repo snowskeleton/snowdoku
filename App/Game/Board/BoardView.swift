@@ -11,6 +11,12 @@ struct BoardView: View {
     @AppStorage("padLayout") private var padLayout: PadLayout = .twoPads
     /// The last point of the drag in progress, so a fast drag still reaches every cell it crosses.
     @State private var dragLast: CGPoint?
+    /// The cell a long press started on; letting go enters there, in the mode the press switched to.
+    @State private var pressedCell: Int?
+    #if os(macOS)
+    /// The click in progress, timed so holding it becomes a long press.
+    @State private var click: MacClick?
+    #endif
 
     var body: some View {
         let ctx = BoardContext(game: game, mistakeMode: mistakeMode, highlightSame: highlightSame, highlightPeers: highlightPeers)
@@ -40,18 +46,14 @@ struct BoardView: View {
             .gesture(BoardClick { p, shift in
                 game.tapCell(cellIndex(at: p, cell: cell), asNote: shiftClickNotes && shift)
             })
+            // A long press switches between entering values and notes, then letting go enters the
+            // armed digit in the new mode (or selects, with nothing armed), like a tap.
+            .gesture(BoardLongPress { press($0, cell: cell) })
             #else
-            .onTapGesture(coordinateSpace: .local) { p in
-                game.tapCell(cellIndex(at: p, cell: cell), asNote: shiftClickNotes && NSEvent.modifierFlags.contains(.shift))
-            }
-            #endif
-            // A long press switches between entering values and notes.
-            #if os(iOS)
-            .gesture(BoardLongPress { game.switchEntryMode(onePad: padLayout == .onePad) })
-            #else
-            .simultaneousGesture(LongPressGesture(minimumDuration: 0.4).onEnded { _ in
-                game.switchEntryMode(onePad: padLayout == .onePad)
-            })
+            // Clicks and long presses: a zero-distance drag, so a held click can be timed.
+            .simultaneousGesture(DragGesture(minimumDistance: 0, coordinateSpace: .local)
+                .onChanged { macClickChanged($0, cell: cell) }
+                .onEnded { macClickEnded($0, cell: cell) })
             #endif
             // Dragging applies the armed digit to every cell it crosses, or with none armed selects them.
             .boardDrag { drag($0, cell: cell) }
@@ -64,6 +66,50 @@ struct BoardView: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Sudoku board")
     }
+
+    func press(_ e: BoardPressEvent, cell: CGFloat) {
+        switch e {
+        case let .began(p):
+            pressedCell = cellIndex(at: p, cell: cell)
+            game.switchEntryMode(onePad: padLayout == .onePad)
+        case .ended:
+            if let c = pressedCell { game.tapCell(c) }
+            pressedCell = nil
+        }
+    }
+
+    #if os(macOS)
+    struct MacClick {
+        var start: CGPoint
+        var moved = false
+        var timer: Task<Void, Never>?
+    }
+
+    func macClickChanged(_ v: DragGesture.Value, cell: CGFloat) {
+        if click == nil {
+            let start = v.startLocation
+            click = MacClick(start: start, timer: Task { @MainActor in
+                try? await Task.sleep(for: .seconds(BoardPressEvent.holdDuration))
+                guard !Task.isCancelled, click?.moved == false else { return }
+                press(.began(start), cell: cell)
+            })
+        }
+        // Moving turns it into a drag (`boardDrag`), not a click.
+        if hypot(v.translation.width, v.translation.height) >= 4 {
+            click?.moved = true
+            click?.timer?.cancel()
+        }
+    }
+
+    func macClickEnded(_ v: DragGesture.Value, cell: CGFloat) {
+        defer { click = nil }
+        click?.timer?.cancel()
+        if pressedCell != nil { press(.ended, cell: cell); return }
+        guard click?.moved == false else { return }
+        game.tapCell(cellIndex(at: v.startLocation, cell: cell),
+                     asNote: shiftClickNotes && NSEvent.modifierFlags.contains(.shift))
+    }
+    #endif
 
     func drag(_ e: BoardDragEvent, cell: CGFloat) {
         switch e {

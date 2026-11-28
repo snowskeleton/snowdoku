@@ -31,39 +31,40 @@ final class LongPressModeTests: XCTestCase {
         cell(1, 3).press(forDuration: 0.8)
         XCTAssertTrue(app.buttons["Note 4"].isSelected, "the armed 4 moved to the notes pad")
         XCTAssertFalse(bigDigit(4).isSelected)
-        XCTAssertEqual(cell(1, 3).label, "Row 1, column 3, empty", "the long press itself enters nothing")
-        cell(1, 3).tap()
-        XCTAssertEqual(cell(1, 3).label, "Row 1, column 3, notes 4")
+        XCTAssertEqual(cell(1, 3).label, "Row 1, column 3, notes 4", "letting go enters it as a note")
+        cell(1, 4).tap()
+        XCTAssertEqual(cell(1, 4).label, "Row 1, column 4, notes 4", "taps keep entering notes")
 
         cell(2, 3).press(forDuration: 0.8)
         XCTAssertTrue(bigDigit(4).isSelected, "and back to the big pad")
-        cell(2, 3).tap()
-        XCTAssertTrue(cell(2, 3).label.hasPrefix("Row 2, column 3, 4"), cell(2, 3).label)
+        XCTAssertTrue(cell(2, 3).label.hasPrefix("Row 2, column 3, 4"), "entering a value: \(cell(2, 3).label)")
     }
 
-    func testTwoPadsLongPressWithNothingArmedLeavesTheCellAlone() {
+    func testTwoPadsLongPressWithNothingArmedSelectsLikeATap() {
         launch()
         cell(1, 3).press(forDuration: 0.8)
-        XCTAssertFalse(cell(1, 3).isSelected, "a long press doesn't select")
+        XCTAssertTrue(cell(1, 3).isSelected, "letting go selects the cell")
         cell(1, 3).tap()
-        XCTAssertTrue(cell(1, 3).isSelected, "and the next tap still works")
+        XCTAssertFalse(cell(1, 3).isSelected, "and the next tap deselects it, as usual")
     }
 
     func testOnePadLongPressSwitchesDigitsAndNotes() {
         launch(["-padLayout", "onePad"])
         XCTAssertTrue(app.buttons["Digits"].isSelected)
+        // Digit-first: the armed 6 follows the switch, and letting go enters it as a note.
+        bigDigit(6).tap()
         cell(1, 3).press(forDuration: 0.8)
         XCTAssertTrue(app.buttons["Notes"].isSelected)
-        cell(1, 3).tap()
-        app.buttons["Note 6"].tap()
         XCTAssertEqual(cell(1, 3).label, "Row 1, column 3, notes 6")
 
         // Back to Digits, then to Center (the last note mode used) rather than Notes.
-        cell(1, 4).press(forDuration: 0.8)
+        cell(2, 3).press(forDuration: 0.8)
         XCTAssertTrue(app.buttons["Digits"].isSelected)
+        XCTAssertTrue(cell(2, 3).label.hasPrefix("Row 2, column 3, 6"), "back to values: \(cell(2, 3).label)")
         app.buttons["Center"].tap()
         app.buttons["Digits"].tap()
         cell(1, 4).press(forDuration: 0.8)
         XCTAssertTrue(app.buttons["Center"].isSelected, "returns to the last note mode")
+        XCTAssertEqual(cell(1, 4).label, "Row 1, column 4, centered notes 6")
     }
 }

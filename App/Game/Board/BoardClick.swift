@@ -36,20 +36,32 @@ struct BoardClick: NSGestureRecognizerRepresentable {
 }
 #endif
 
-/// A long press on the board (iOS: a touch held in place). It reports once, when the press is
-/// recognized, so the player feels the switch while still holding.
+/// A long press on the board (iOS: a touch held in place), in board-local points: `began` once
+/// the press is recognized, so the player feels it while still holding, then `ended` on release.
+enum BoardPressEvent {
+    case began(CGPoint)
+    case ended
+
+    /// How long a press must be held.
+    static let holdDuration = 0.4
+}
+
 #if os(iOS)
 struct BoardLongPress: UIGestureRecognizerRepresentable {
-    let action: () -> Void
+    let action: (BoardPressEvent) -> Void
 
     func makeUIGestureRecognizer(context: Context) -> UILongPressGestureRecognizer {
         let g = UILongPressGestureRecognizer()
-        g.minimumPressDuration = 0.4
+        g.minimumPressDuration = BoardPressEvent.holdDuration
         return g
     }
 
     func handleUIGestureRecognizerAction(_ g: UILongPressGestureRecognizer, context: Context) {
-        if g.state == .began { action() }
+        switch g.state {
+        case .began: action(.began(context.converter.localLocation))
+        case .ended: action(.ended)
+        default: break
+        }
     }
 }
 #endif
