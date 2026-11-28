@@ -35,7 +35,7 @@ import Testing
             let (p, s) = Generator.makePuzzle(using: &rng)
             let full = Rater.rate(p, solution: s)
             seen.insert(full.difficulty)
-            for tier in Difficulty.allCases where tier != .extreme {
+            for tier in Difficulty.allCases where tier != .impossible {
                 let quick = Rater.rate(p, solution: s, ifIn: tier)
                 #expect(quick == (full.difficulty == tier ? full : nil), "\(p.string) as \(tier.name)")
             }
@@ -51,7 +51,7 @@ import Testing
             let (p, s) = Generator.makePuzzle(using: &rng)
             let full = Rater.rate(p, solution: s)
             seen.insert(full.level)
-            for level in Level.allCases where level != .extreme {
+            for level in Level.allCases where level != .impossible {
                 let quick = Rater.rate(p, solution: s, ifIn: level)
                 #expect(quick == (full.level == level ? full : nil), "\(p.string) as \(level.name)")
             }

@@ -2,7 +2,7 @@
 /// puzzle's tier is its level's tier, bumped up one tier when the whole solve is unusually long for
 /// that tier (see `maxScore`).
 public enum Difficulty: Int, Comparable, CaseIterable, Codable, Sendable {
-    case beginner = 1, easy, medium, hard, expert, master, extreme
+    case beginner = 1, easy, medium, hard, expert, master, impossible
 
     public static func < (a: Difficulty, b: Difficulty) -> Bool { a.rawValue < b.rawValue }
 
@@ -14,14 +14,14 @@ public enum Difficulty: Int, Comparable, CaseIterable, Codable, Sendable {
         case .hard: "Hard"
         case .expert: "Expert"
         case .master: "Master"
-        case .extreme: "Extreme"
+        case .impossible: "Impossible"
         }
     }
 
     /// The largest total solve score (`Rating.totalScore`) a puzzle can have and still sit at this
     /// tier; above it, the puzzle is rated one tier harder. Set near the 98th percentile of random
     /// puzzles at each tier, around the median of the next tier, so a long, grinding solve
-    /// counts as harder even when no single step is. Master is never bumped: Extreme means
+    /// counts as harder even when no single step is. Master is never bumped: Impossible means
     /// forcing chains.
     public var maxScore: Int? {
         switch self {
@@ -30,7 +30,7 @@ public enum Difficulty: Int, Comparable, CaseIterable, Codable, Sendable {
         case .medium: 1050
         case .hard: 1600
         case .expert: 3200
-        case .master, .extreme: nil
+        case .master, .impossible: nil
         }
     }
 }

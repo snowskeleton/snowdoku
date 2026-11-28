@@ -11,7 +11,7 @@ import re
 import sys
 
 tiers_file, vp_file, levels_file = sys.argv[1:4]
-tiers = ["Beginner", "Easy", "Medium", "Hard", "Expert", "Master", "Extreme"]
+tiers = ["Beginner", "Easy", "Medium", "Hard", "Expert", "Master", "Impossible"]
 ours = dict(l.rstrip("\n").split("\t") for l in open(tiers_file) if l.strip())
 
 step_level = {}

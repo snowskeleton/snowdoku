@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import SudokuCore
 
@@ -6,7 +7,7 @@ import Testing
         let listed = Level.allCases.flatMap(\.newTechniques)
         #expect(listed.count == Set(listed).count)
         #expect(Set(listed) == Set(Technique.allCases))
-        #expect(Level.extreme.techniques == Set(Technique.allCases))
+        #expect(Level.impossible.techniques == Set(Technique.allCases))
         #expect(HumanSolver.allStrategies.count == Technique.allCases.count - 1, "every technique but trial and error has a strategy")
         #expect(Set(HumanSolver.allStrategies.map(\.technique)).count == HumanSolver.allStrategies.count)
     }
@@ -16,7 +17,7 @@ import Testing
         let variants: [Technique: Technique] = [.sashimiXWing: .finnedXWing, .sashimiSwordfish: .finnedSwordfish,
                                                 .sashimiJellyfish: .finnedJellyfish, .lockedPair: .nakedPair,
                                                 .lockedTriple: .nakedTriple, .uniqueRectangle5: .uniqueRectangle2]
-        for l in Level.allCases where l != .extreme {
+        for l in Level.allCases where l != .impossible {
             let distinct = Set(l.newTechniques.map { variants[$0] ?? $0 })
             #expect(distinct.count <= 3, "\(l.name)")
         }
@@ -24,11 +25,17 @@ import Testing
 
     @Test func tiersAndNames() {
         #expect(Level.levels(in: .hard).count == 4 && Level.levels(in: .expert).count == 4 && Level.levels(in: .master).count == 3)
-        #expect(Level.levels(in: .extreme) == [.extreme])
-        #expect(Level.medium3.name == "Medium 3" && Level.extreme.name == "Extreme")
-        #expect(Set(Daily.poolSize.keys) == Set(Level.allCases.filter { $0 != .extreme }))
-        #expect(Technique.krakenFish.difficulty == .extreme && Technique.mutantFish.difficulty == .extreme)
+        #expect(Level.levels(in: .impossible) == [.impossible])
+        #expect(Level.medium3.name == "Medium 3" && Level.impossible.name == "Impossible")
+        #expect(Set(Daily.poolSize.keys) == Set(Level.allCases.filter { $0 != .impossible }))
+        #expect(Technique.krakenFish.difficulty == .impossible && Technique.mutantFish.difficulty == .impossible)
         #expect(Technique.remotePair.level == .hard1 && Technique.finnedXWing.level == .medium1)
+    }
+
+    @Test func oldSavesWithExtremeStillDecode() throws {
+        let decoded = try JSONDecoder().decode([Level].self, from: Data(#"["extreme","impossible","hard2"]"#.utf8))
+        #expect(decoded == [.impossible, .impossible, .hard2])
+        #expect(String(decoding: try JSONEncoder().encode([Level.impossible]), as: UTF8.self) == #"["impossible"]"#)
     }
 
     /// A plain X-Wing is found before a finned one, even though both are Medium 1.
@@ -47,7 +54,7 @@ import Testing
             let (p, s) = Generator.makePuzzle(using: &rng)
             let r = Rater.rate(p, solution: s)
             let l = r.techniqueLevel
-            guard l != .extreme else { continue }
+            guard l != .impossible else { continue }
             let only = { (l: Level) in HumanSolver(allowing: l.techniques).solve(Board(p), limit: l) }
             #expect(only(l).solved, "\(p.string) at \(l.name)")
             if l > .beginner1, let below = Level.allCases.last(where: { $0 < l }) {

@@ -16,7 +16,7 @@ import Testing
         #expect(Self.chain(.xyChain, links: 13).level == .master1)
         #expect(Self.chain(.aic, links: 18).level == .master1)
         #expect(Self.chain(.aic, links: 19).level == .master3)
-        #expect(Self.chain(.groupedAIC, links: 60).level == .master3, "a chain is never Extreme")
+        #expect(Self.chain(.groupedAIC, links: 60).level == .master3, "a chain is never Impossible")
         let fish = Step(.xWing, links: Self.chain(.xChain, links: 30).links, explanation: "")
         #expect(fish.score == Technique.xWing.score && fish.level == Technique.xWing.level, "only chains")
     }

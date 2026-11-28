@@ -21,13 +21,13 @@ OUT = os.path.join(HERE, "badges")
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 FONT = "-apple-system, 'SF Pro Rounded', 'Helvetica Neue', sans-serif"
 
-# One color per part: Singles … Extreme, getting deeper as the campaign goes on.
+# One color per part: Singles … Impossible, getting deeper as the campaign goes on.
 PART_COLORS = ["#3FA34D", "#2A9D8F", "#2563D4", "#5B4BD6", "#9C3FC4", "#C2367A", "#C8322B"]
 GOLD = "#D4A12A"
 
 R = lambda r, c: (r, c)
-TIERS = ["Beginner", "Easy", "Medium", "Hard", "Expert", "Master", "Extreme"]
-PARTS = ["Singles", "Notes", "Patterns", "Wings & Fish", "Chains", "Master", "Extreme"]
+TIERS = ["Beginner", "Easy", "Medium", "Hard", "Expert", "Master", "Impossible"]
+PARTS = ["Singles", "Notes", "Patterns", "Wings & Fish", "Chains", "Master", "Impossible"]
 
 
 def medallion(color, inner, label=None, locked_ring=False):

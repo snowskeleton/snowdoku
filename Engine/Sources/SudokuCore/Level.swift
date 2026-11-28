@@ -4,7 +4,7 @@
 /// techniques solve it (`Rating.techniqueLevel`), bumped to the next tier's first level when the
 /// solve is unusually long (`Rating.level`).
 ///
-/// Extreme has no numbered levels: it is the techniques of last resort (forcing chains and nets,
+/// Impossible has no numbered levels: it is the techniques of last resort (forcing chains and nets,
 /// Kraken and Mutant Fish), which no other level expects.
 ///
 /// Raw values are stable identifiers (stored in puzzle banks and saved games).
@@ -15,7 +15,16 @@ public enum Level: String, CaseIterable, Comparable, Codable, Sendable {
     case hard1, hard2, hard3, hard4
     case expert1, expert2, expert3, expert4
     case master1, master2, master3
-    case extreme
+    case impossible
+
+    /// Reads saved games from builds where Impossible was called Extreme.
+    public init(from decoder: Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        guard let level = Level(rawValue: raw == "extreme" ? "impossible" : raw) else {
+            throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "Unknown level \(raw)"))
+        }
+        self = level
+    }
 
     /// Position in `allCases`, easiest first.
     public var index: Int { Self.indices[self]! }
@@ -32,17 +41,17 @@ public enum Level: String, CaseIterable, Comparable, Codable, Sendable {
         case .hard1, .hard2, .hard3, .hard4: .hard
         case .expert1, .expert2, .expert3, .expert4: .expert
         case .master1, .master2, .master3: .master
-        case .extreme: .extreme
+        case .impossible: .impossible
         }
     }
 
-    /// The level's number within its tier (1 for the first), nil for Extreme.
+    /// The level's number within its tier (1 for the first), nil for Impossible.
     public var number: Int? {
-        guard self != .extreme else { return nil }
+        guard self != .impossible else { return nil }
         return index - Self.levels(in: tier)[0].index + 1
     }
 
-    /// "Medium 3"; Extreme is just "Extreme".
+    /// "Medium 3"; Impossible is just "Impossible".
     public var name: String { number.map { "\(tier.name) \($0)" } ?? tier.name }
 
     /// The techniques this level introduces, in teaching order.
@@ -68,7 +77,7 @@ public enum Level: String, CaseIterable, Comparable, Codable, Sendable {
         case .master1: [.discontinuousNiceLoop, .aic, .groupedAIC]
         case .master2: [.alsXZ, .alsXYWing, .sueDeCoq]
         case .master3: [.alsChain, .frankenFish, .deathBlossom]
-        case .extreme: [.mutantFish, .krakenFish, .cellForcingChain, .unitForcingChain,
+        case .impossible: [.mutantFish, .krakenFish, .cellForcingChain, .unitForcingChain,
                         .forcingContradiction, .forcingNet, .bruteForce]
         }
     }
@@ -80,7 +89,7 @@ public enum Level: String, CaseIterable, Comparable, Codable, Sendable {
         return allCases.map { all.formUnion($0.newTechniques); return all }
     }()
 
-    /// The levels of a tier, easiest first (just `.extreme` for Extreme).
+    /// The levels of a tier, easiest first (just `.impossible` for Impossible).
     public static func levels(in tier: Difficulty) -> [Level] { byTier[tier] ?? [] }
     private static let byTier = Dictionary(grouping: allCases, by: \.tier)
 
@@ -88,7 +97,7 @@ public enum Level: String, CaseIterable, Comparable, Codable, Sendable {
     public static func first(in tier: Difficulty) -> Level { levels(in: tier).first! }
     public static func highest(in tier: Difficulty) -> Level { levels(in: tier).last! }
 
-    /// The next level up, nil for Extreme.
+    /// The next level up, nil for Impossible.
     public var next: Level? { index + 1 < Self.allCases.count ? Self.allCases[index + 1] : nil }
 }
 

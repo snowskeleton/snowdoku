@@ -59,7 +59,7 @@ public struct HumanSolver: Sendable {
     /// there in solve order (the step's `level` says which). Nil if nothing up to `limit` applies.
     ///
     /// The default level, Beginner 1, gives the easiest move in the position.
-    public func nextStep(_ board: Board, level: Level = .beginner1, limit: Level = .extreme) -> Step? {
+    public func nextStep(_ board: Board, level: Level = .beginner1, limit: Level = .impossible) -> Step? {
         let ceiling = min(level, limit)
         // Steps of ranked strategies (chains) too long for the ceiling, kept for escalating.
         var found: [Int: [Step]] = [:]
@@ -131,7 +131,7 @@ public struct HumanSolver: Sendable {
     /// moves up only when stuck (see `nextStep`), never past `limit`. If `solution` is supplied and
     /// the solver gets stuck, it falls back to revealing a cell (recorded as `.bruteForce`).
     /// `stop` sees each step as it's taken and can end the solve early by returning true.
-    public func solve(_ start: Board, solution: Grid? = nil, from level: Level = .beginner1, limit: Level = .extreme,
+    public func solve(_ start: Board, solution: Grid? = nil, from level: Level = .beginner1, limit: Level = .impossible,
                       maxSteps: Int = 2000, stop: (Step) -> Bool = { _ in false }) -> SolveLog {
         var board = start
         var steps: [Step] = []

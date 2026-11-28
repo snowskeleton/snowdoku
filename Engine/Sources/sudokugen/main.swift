@@ -10,8 +10,8 @@ sudokugen — Snowdoku puzzle tooling
                                            tier, level, hardest, total score, techniques
   sudokugen generate [options]             Generate and rate puzzles (TSV to stdout)
       --count N         number of puzzles to output (default 10)
-      --difficulty D    beginner|easy|medium|hard|expert|master|extreme
-      --level L         a numbered level instead, e.g. medium3 (or extreme); see `techniques`
+      --difficulty D    beginner|easy|medium|hard|expert|master|impossible
+      --level L         a numbered level instead, e.g. medium3 (or impossible); see `techniques`
       --technique T     require a technique (raw name, e.g. xWing)
       --symmetry S      none|rotational180|rotational90|mirror|diagonal
       --seed N          base seed (default: random)
@@ -30,7 +30,7 @@ sudokugen — Snowdoku puzzle tooling
                                            Per technique, positions where HoDoKu's Find All Steps
                                            removes candidates our detector doesn't, and vice versa
   sudokugen mutate --from FILE [--count N] [--minutes M]
-                                           Find more extreme puzzles (ones that need forcing chains)
+                                           Find more Impossible puzzles (ones that need forcing chains)
                                            by swapping clues in known ones (puzzles to stdout)
   sudokugen drills [options]               Mine "next move is X" training positions (JSON to stdout)
       --per N           drills per technique (default 20)
@@ -431,7 +431,7 @@ case "bank-stats":
             "\(l.name) \(perLevel[l] ?? 0)" + (bumped[l].map { " (\($0) bumped)" } ?? "")
         }.joined(separator: ", "))
     }
-    print("Daily pools pinned (dailies pick a level of the tier evenly): " + Level.allCases.filter { $0 != .extreme }.map { l in
+    print("Daily pools pinned (dailies pick a level of the tier evenly): " + Level.allCases.filter { $0 != .impossible }.map { l in
         "\(l.name) \(Daily.poolSize[l] ?? 0)"
     }.joined(separator: ", ") + "\n")
     print("Puzzles using each technique (\"hardest\": it's the puzzle's hardest technique)\n")
@@ -509,9 +509,9 @@ case "mutate":
     let minutes = Double(option("--minutes", in: args) ?? "") ?? 5
     let threads = Int(option("--threads", in: args) ?? "") ?? ProcessInfo.processInfo.activeProcessorCount
     let seed = UInt64(option("--seed", in: args) ?? "") ?? UInt64.random(in: 0...UInt64.max)
-    // Gets stuck exactly when a puzzle needs an Extreme technique: forcing chains and nets, Kraken or
+    // Gets stuck exactly when a puzzle needs an Impossible technique: forcing chains and nets, Kraken or
     // Mutant Fish (or trial and error).
-    let nonForcing = HumanSolver(allowing: Set(Technique.allCases.filter { $0.difficulty < .extreme }))
+    let nonForcing = HumanSolver(allowing: Set(Technique.allCases.filter { $0.difficulty < .impossible }))
     let candidates = text.split(separator: "\n").compactMap { Grid(String($0.split(separator: "\t").first ?? "")) }
     let keep = Locked([Bool](repeating: false, count: candidates.count))
     DispatchQueue.concurrentPerform(iterations: candidates.count) { i in
@@ -521,7 +521,7 @@ case "mutate":
     }
     let kept = keep.with { $0 }
     let seeds = candidates.indices.filter { kept[$0] }.map { candidates[$0] }
-    guard !seeds.isEmpty else { fail("No extreme puzzles in \(path)") }
+    guard !seeds.isEmpty else { fail("No Impossible puzzles in \(path)") }
     let pool = Locked(seeds)
     let tries = Locked(0)
     let deadline = Date().addingTimeInterval(minutes * 60)
@@ -547,7 +547,7 @@ case "mutate":
             if added { pool.with { _ in print(g.string); fflush(nil) } }
         }
     }
-    FileHandle.standardError.write("\(pool.with { $0.count } - seeds.count) new extreme puzzles from \(tries.with { $0 }) tries\n".data(using: .utf8)!)
+    FileHandle.standardError.write("\(pool.with { $0.count } - seeds.count) new Impossible puzzles from \(tries.with { $0 }) tries\n".data(using: .utf8)!)
 
 case "campaign":
     let minutes = Double(option("--minutes", in: args) ?? "") ?? 5

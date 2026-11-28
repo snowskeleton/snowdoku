@@ -1,5 +1,5 @@
 /// A puzzle mined offline and bundled with the app, stored with its rating so the app never has
-/// to re-rate it (rating an Extreme puzzle takes seconds).
+/// to re-rate it (rating an Impossible puzzle takes seconds).
 ///
 /// The bank is a text file with one puzzle per line, tab-separated:
 ///

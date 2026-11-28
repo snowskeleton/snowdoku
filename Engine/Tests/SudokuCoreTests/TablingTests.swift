@@ -4,9 +4,9 @@ import Testing
 
 /// The ideas borrowed from HoDoKu: score-based tiers, tabled forcing chains, and the extra techniques.
 @Suite struct HoDoKuIdeasTests {
-    static func extremes(_ n: Int) throws -> [Grid] {
+    static func impossibles(_ n: Int) throws -> [Grid] {
         let url = URL(filePath: #filePath).deletingLastPathComponent()
-            .appending(path: "../../Data/extreme-puzzles.txt").standardized
+            .appending(path: "../../Data/impossible-puzzles.txt").standardized
         return try String(contentsOf: url, encoding: .utf8).split(separator: "\n").prefix(n).compactMap { Grid(String($0)) }
     }
 
@@ -16,12 +16,12 @@ import Testing
         let grind = Rating(hardest: .xWing, techniqueLevel: .medium1, totalScore: 2000, counts: [.xWing: 12], stepCount: 50)
         #expect(grind.difficulty == .hard, "one tier up, never two")
         let master = Rating(hardest: .alsXZ, techniqueLevel: .master2, totalScore: 50_000, counts: [.alsXZ: 1], stepCount: 50)
-        #expect(master.difficulty == .master, "long Master solves don't become Extreme")
+        #expect(master.difficulty == .master, "long Master solves don't become Impossible")
     }
 
     /// Chain-mode tables only ever follow single links, so every conclusion has one premise.
     @Test func chainTablesAreChains() throws {
-        let g = try #require(Self.extremes(1).first)
+        let g = try #require(Self.impossibles(1).first)
         let b = Board(g)
         for c in b.emptyCells.prefix(10) {
             for d in Mask.digits(b.candidates[c]) {
@@ -35,7 +35,7 @@ import Testing
     @Test func forcingStepsAreSoundAndExplained() throws {
         let forcing: Set<Technique> = [.cellForcingChain, .unitForcingChain, .forcingContradiction, .forcingNet]
         var seen = 0
-        for g in try Self.extremes(6) {
+        for g in try Self.impossibles(6) {
             let s = try #require(BruteForce.solution(g))
             var board = Board(g)
             for _ in 0..<300 where !board.isSolved {

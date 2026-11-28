@@ -16,19 +16,19 @@ final class GameStore {
         didSet { LastActivity.current = lastActivity }
     }
 
-    /// Tiers offered for random games. Extreme puzzles are too rare to generate on device,
-    /// so Extreme is offered only when the bundled bank has some.
-    static let playable: [Difficulty] = Difficulty.allCases.filter { $0 < .extreme || PuzzleBank.hasPuzzles($0) }
+    /// Tiers offered for random games. Impossible puzzles are too rare to generate on device,
+    /// so Impossible is offered only when the bundled bank has some.
+    static let playable: [Difficulty] = Difficulty.allCases.filter { $0 < .impossible || PuzzleBank.hasPuzzles($0) }
 
-    /// The levels of a tier offered for random games: like tiers, any level below Extreme can
+    /// The levels of a tier offered for random games: like tiers, any level below Impossible can
     /// fall back to generating on device.
     static func playableLevels(_ d: Difficulty) -> [Level] {
-        Level.levels(in: d).filter { $0 < .extreme || PuzzleBank.hasPuzzles($0) }
+        Level.levels(in: d).filter { $0 < .impossible || PuzzleBank.hasPuzzles($0) }
     }
 
     /// A level to play: `level` if it's playable, else the hardest playable one.
     static func playableLevel(_ level: Level) -> Level {
-        level < .extreme || PuzzleBank.hasPuzzles(level) ? level : .master3
+        level < .impossible || PuzzleBank.hasPuzzles(level) ? level : .master3
     }
 
     private let stats: StatsStore

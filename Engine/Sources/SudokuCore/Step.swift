@@ -74,7 +74,7 @@ public struct Step: Sendable {
     /// The level of this step: its technique's, except that a long chain counts as harder. A chain
     /// whose `score` reaches 300 (an X-Chain of 14 links, an XY-Chain of 12) is a Master 1 move, and
     /// one that reaches 400 (an AIC of 19 links) is Master 3. So each level's chain techniques come
-    /// with a length limit. A chain is never Extreme: that is for forcing chains and nets.
+    /// with a length limit. A chain is never Impossible: that is for forcing chains and nets.
     public var level: Level {
         let base = technique.level
         guard technique.isChain else { return base }

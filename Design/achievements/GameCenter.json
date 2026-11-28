@@ -65,8 +65,8 @@
     {
       "id": "snowdoku.part.7",
       "title": "The Cake Is a Lie",
-      "beforeEarned": "Finish every chapter in part 7, Extreme.",
-      "afterEarned": "Finished part 7, Extreme.",
+      "beforeEarned": "Finish every chapter in part 7, Impossible.",
+      "afterEarned": "Finished part 7, Impossible.",
       "points": 30,
       "hidden": false,
       "repeatable": false,
@@ -183,14 +183,14 @@
       "image": "badges/first-master.png"
     },
     {
-      "id": "snowdoku.solve.first.extreme",
-      "title": "Extreme Measures",
-      "beforeEarned": "Solve an Extreme puzzle.",
-      "afterEarned": "Solved your first Extreme puzzle.",
+      "id": "snowdoku.solve.first.impossible",
+      "title": "Mission: Impossible",
+      "beforeEarned": "Solve an Impossible puzzle.",
+      "afterEarned": "Solved your first Impossible puzzle.",
       "points": 1,
       "hidden": false,
       "repeatable": false,
-      "image": "badges/first-extreme.png"
+      "image": "badges/first-impossible.png"
     },
     {
       "id": "snowdoku.solve.everyTier",
@@ -453,54 +453,54 @@
       "image": "badges/solved-master-500.png"
     },
     {
-      "id": "snowdoku.solve.extreme.10",
-      "title": "Kick It Up a Notch",
-      "beforeEarned": "Solve 10 Extreme puzzles.",
-      "afterEarned": "Solved 10 Extreme puzzles.",
+      "id": "snowdoku.solve.impossible.10",
+      "title": "Inconceivable!",
+      "beforeEarned": "Solve 10 Impossible puzzles.",
+      "afterEarned": "Solved 10 Impossible puzzles.",
       "points": 2,
       "hidden": false,
       "repeatable": false,
-      "image": "badges/solved-extreme-10.png"
+      "image": "badges/solved-impossible-10.png"
     },
     {
-      "id": "snowdoku.solve.extreme.50",
-      "title": "Maximum Overdrive",
-      "beforeEarned": "Solve 50 Extreme puzzles.",
-      "afterEarned": "Solved 50 Extreme puzzles.",
+      "id": "snowdoku.solve.impossible.50",
+      "title": "You Keep Using That Word",
+      "beforeEarned": "Solve 50 Impossible puzzles.",
+      "afterEarned": "Solved 50 Impossible puzzles.",
       "points": 5,
       "hidden": false,
       "repeatable": false,
-      "image": "badges/solved-extreme-50.png"
+      "image": "badges/solved-impossible-50.png"
     },
     {
-      "id": "snowdoku.solve.extreme.100",
-      "title": "Ludicrous Speed",
-      "beforeEarned": "Solve 100 Extreme puzzles.",
-      "afterEarned": "Solved 100 Extreme puzzles.",
+      "id": "snowdoku.solve.impossible.100",
+      "title": "Six Impossible Things",
+      "beforeEarned": "Solve 100 Impossible puzzles.",
+      "afterEarned": "Solved 100 Impossible puzzles.",
       "points": 10,
       "hidden": false,
       "repeatable": false,
-      "image": "badges/solved-extreme-100.png"
+      "image": "badges/solved-impossible-100.png"
     },
     {
-      "id": "snowdoku.solve.extreme.250",
-      "title": "These Go to Eleven",
-      "beforeEarned": "Solve 250 Extreme puzzles.",
-      "afterEarned": "Solved 250 Extreme puzzles.",
+      "id": "snowdoku.solve.impossible.250",
+      "title": "I'm Possible",
+      "beforeEarned": "Solve 250 Impossible puzzles.",
+      "afterEarned": "Solved 250 Impossible puzzles.",
       "points": 20,
       "hidden": false,
       "repeatable": false,
-      "image": "badges/solved-extreme-250.png"
+      "image": "badges/solved-impossible-250.png"
     },
     {
-      "id": "snowdoku.solve.extreme.500",
-      "title": "They've Gone to Plaid!",
-      "beforeEarned": "Solve 500 Extreme puzzles.",
-      "afterEarned": "Solved 500 Extreme puzzles.",
+      "id": "snowdoku.solve.impossible.500",
+      "title": "Never Tell Me the Odds",
+      "beforeEarned": "Solve 500 Impossible puzzles.",
+      "afterEarned": "Solved 500 Impossible puzzles.",
       "points": 30,
       "hidden": false,
       "repeatable": false,
-      "image": "badges/solved-extreme-500.png"
+      "image": "badges/solved-impossible-500.png"
     },
     {
       "id": "snowdoku.secret.first.1",

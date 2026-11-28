@@ -5,7 +5,7 @@ snowdoku.part.3	part	Now You're Thinking with Wings	10	no	Finish every chapter i
 snowdoku.part.4	part	There's Always a Bigger Fish	15	no	Finish every chapter in part 4, Wings & Fish.	Finished part 4, Wings & Fish.
 snowdoku.part.5	part	A Chain Link to the Past	20	no	Finish every chapter in part 5, Chains.	Finished part 5, Chains.
 snowdoku.part.6	part	Locked and Loaded	25	no	Finish every chapter in part 6, Master.	Finished part 6, Master.
-snowdoku.part.7	part	The Cake Is a Lie	30	no	Finish every chapter in part 7, Extreme.	Finished part 7, Extreme.
+snowdoku.part.7	part	The Cake Is a Lie	30	no	Finish every chapter in part 7, Impossible.	Finished part 7, Impossible.
 snowdoku.campaign.complete	campaign	Grandmaster	50	no	Finish the whole campaign, from Full House to Forcing Nets.	Finished the whole campaign, from Full House to Forcing Nets.
 snowdoku.daily.first	daily	Hello, World	1	no	Solve a daily puzzle.	Solved your first daily puzzle.
 snowdoku.daily.streak7	daily	Eight Days a Week	7	no	Solve the daily puzzle 7 days in a row.	Solved the daily 7 days in a row.
@@ -17,7 +17,7 @@ snowdoku.solve.first.medium	first	Medium Rare	1	no	Solve a Medium puzzle.	Solved
 snowdoku.solve.first.hard	first	Hard Mode	1	no	Solve a Hard puzzle.	Solved your first Hard puzzle.
 snowdoku.solve.first.expert	first	Expert Witness	1	no	Solve an Expert puzzle.	Solved your first Expert puzzle.
 snowdoku.solve.first.master	first	Master Class	1	no	Solve a Master puzzle.	Solved your first Master puzzle.
-snowdoku.solve.first.extreme	first	Extreme Measures	1	no	Solve an Extreme puzzle.	Solved your first Extreme puzzle.
+snowdoku.solve.first.impossible	first	Mission: Impossible	1	no	Solve an Impossible puzzle.	Solved your first Impossible puzzle.
 snowdoku.solve.everyTier	everyTier	Jack of All Trades	15	no	Solve a puzzle at every tier from Beginner to Master.	Solved a puzzle at every tier from Beginner to Master.
 snowdoku.solve.easy.10	count	Making It Look Easy	2	no	Solve 10 Easy puzzles.	Solved 10 Easy puzzles.
 snowdoku.solve.easy.50	count	Easy Come	5	no	Solve 50 Easy puzzles.	Solved 50 Easy puzzles.
@@ -44,11 +44,11 @@ snowdoku.solve.master.50	count	Master of Solves	5	no	Solve 50 Master puzzles.	So
 snowdoku.solve.master.100	count	Master of Puppets	10	no	Solve 100 Master puzzles.	Solved 100 Master puzzles.
 snowdoku.solve.master.250	count	Master of the Mind	20	no	Solve 250 Master puzzles.	Solved 250 Master puzzles.
 snowdoku.solve.master.500	count	Master of the House	30	no	Solve 500 Master puzzles.	Solved 500 Master puzzles.
-snowdoku.solve.extreme.10	count	Kick It Up a Notch	2	no	Solve 10 Extreme puzzles.	Solved 10 Extreme puzzles.
-snowdoku.solve.extreme.50	count	Maximum Overdrive	5	no	Solve 50 Extreme puzzles.	Solved 50 Extreme puzzles.
-snowdoku.solve.extreme.100	count	Ludicrous Speed	10	no	Solve 100 Extreme puzzles.	Solved 100 Extreme puzzles.
-snowdoku.solve.extreme.250	count	These Go to Eleven	20	no	Solve 250 Extreme puzzles.	Solved 250 Extreme puzzles.
-snowdoku.solve.extreme.500	count	They've Gone to Plaid!	30	no	Solve 500 Extreme puzzles.	Solved 500 Extreme puzzles.
+snowdoku.solve.impossible.10	count	Inconceivable!	2	no	Solve 10 Impossible puzzles.	Solved 10 Impossible puzzles.
+snowdoku.solve.impossible.50	count	You Keep Using That Word	5	no	Solve 50 Impossible puzzles.	Solved 50 Impossible puzzles.
+snowdoku.solve.impossible.100	count	Six Impossible Things	10	no	Solve 100 Impossible puzzles.	Solved 100 Impossible puzzles.
+snowdoku.solve.impossible.250	count	I'm Possible	20	no	Solve 250 Impossible puzzles.	Solved 250 Impossible puzzles.
+snowdoku.solve.impossible.500	count	Never Tell Me the Odds	30	no	Solve 500 Impossible puzzles.	Solved 500 Impossible puzzles.
 snowdoku.secret.first.1	secret	One Is the Loneliest Number	5	yes	A hidden achievement.	Placed every 1 before any other number or note.
 snowdoku.secret.first.2	secret	Two's Company	5	yes	A hidden achievement.	Placed every 2 before any other number or note.
 snowdoku.secret.first.3	secret	Three's a Crowd	5	yes	A hidden achievement.	Placed every 3 before any other number or note.

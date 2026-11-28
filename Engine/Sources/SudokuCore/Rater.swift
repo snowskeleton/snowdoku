@@ -72,13 +72,13 @@ public enum Rater {
     /// The shared fast path: `accept` must hold for the final rating. A rating's final level never
     /// goes below the level the solve has reached, and the total only grows, so the solve stops as
     /// soon as its level is past the highest level `accept` takes, or the total bumps that level's
-    /// tier. Ratings of Extreme are always done in full.
+    /// tier. Ratings of Impossible are always done in full.
     private static func rate(_ puzzle: Grid, solution: Grid, accept: (Rating) -> Bool) -> Rating? {
         // The highest technique level that can still give an accepted rating, found by asking
         // about unbumped ratings of each level. Bumped ratings land on a higher level, so this caps
         // what the solve may reach.
         let probe = { (l: Level) in Rating(hardest: .fullHouse, techniqueLevel: l, totalScore: 0, counts: [:], stepCount: 0) }
-        guard let top = Level.allCases.last(where: { accept(probe($0)) }), top != .extreme else {
+        guard let top = Level.allCases.last(where: { accept(probe($0)) }), top != .impossible else {
             let r = rate(puzzle, solution: solution)
             return accept(r) ? r : nil
         }

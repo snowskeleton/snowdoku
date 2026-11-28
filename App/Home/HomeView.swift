@@ -57,7 +57,7 @@ struct HomeView: View {
                     Label {
                         VStack(alignment: .leading) {
                             Text("Free Play").font(.headline)
-                            Text("Any level, Beginner 1 to Extreme").font(.subheadline).foregroundStyle(.secondary)
+                            Text("Any level, Beginner 1 to Impossible").font(.subheadline).foregroundStyle(.secondary)
                         }
                     } icon: {
                         Image(systemName: "square.grid.3x3")

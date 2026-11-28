@@ -1,7 +1,7 @@
 import SwiftUI
 import SudokuCore
 
-/// Random games: pick a tier, then a level within it (Extreme has no levels, so it starts right
+/// Random games: pick a tier, then a level within it (Impossible has no levels, so it starts right
 /// away). Each tier keeps its own unfinished game.
 struct FreePlayView: View {
     @Environment(GameStore.self) private var store

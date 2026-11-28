@@ -2,7 +2,7 @@ import Foundation
 import SudokuCore
 
 /// Puzzles bundled with the app (`Resources/Puzzles.tsv`, mined with `sudokugen bank`), already
-/// rated, so new games start instantly and Extreme is playable.
+/// rated, so new games start instantly and Impossible is playable.
 enum PuzzleBank {
     /// Puzzles by tier, in file order (dailies index into it). Loaded on first use.
     static let all: [Difficulty: [BankedPuzzle]] = {

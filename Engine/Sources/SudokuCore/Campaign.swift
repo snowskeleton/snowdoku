@@ -24,7 +24,7 @@ public struct CampaignChapter: Hashable, Sendable, Identifiable {
     public var familySet: Set<Technique> { Set(family) }
     public var index: Int { Self.all.firstIndex { $0.id == id }! }
 
-    public static let parts = ["Singles", "Notes", "Patterns", "Wings & Fish", "Chains", "Master", "Extreme"]
+    public static let parts = ["Singles", "Notes", "Patterns", "Wings & Fish", "Chains", "Master", "Impossible"]
 
     /// The core path, in teaching order.
     public static let all: [CampaignChapter] = [
