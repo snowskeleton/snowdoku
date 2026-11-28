@@ -9,6 +9,11 @@ struct BoardView: View {
     @AppStorage("shiftClickNotes") private var shiftClickNotes = true
     @AppStorage("rightClickRemovesNote") private var rightClickRemovesNote = true
     @AppStorage("padLayout") private var padLayout: PadLayout = .twoPads
+    @AppStorage("adaptiveTaps") private var adaptiveTaps = true
+    #if DEBUG
+    /// `-showTapTargets YES`: tint the hit regions while a digit is armed (`TapTargetOverlay`).
+    @AppStorage("showTapTargets") private var showTapTargets = false
+    #endif
     /// The last point of the drag in progress, so a fast drag still reaches every cell it crosses.
     @State private var dragLast: CGPoint?
     /// The cell a long press started on; letting go enters there, in the mode the press switched to.
@@ -38,13 +43,20 @@ struct BoardView: View {
                     .stroke(Color.primary.opacity(0.25), lineWidth: 0.5)
                 GridLines(boxesOnly: true)
                     .stroke(Color.primary.opacity(0.85), lineWidth: 2)
+                #if DEBUG
+                if showTapTargets, adaptiveTaps, game.armed != nil {
+                    TapTargetOverlay(cell: cell) { touchTarget(at: $0, cell: cell) }
+                }
+                #endif
             }
             .frame(width: side, height: side)
             // One tap handler for the whole board, mapped from the tap location to a cell.
             .contentShape(Rectangle())
             #if os(iOS)
-            .gesture(BoardClick { p, shift in
-                game.tapCell(cellIndex(at: p, cell: cell), asNote: shiftClickNotes && shift)
+            .gesture(BoardClick { p, shift, touch in
+                // Touches get adaptive targets; pointer clicks stay exact.
+                let c = touch ? touchTarget(at: p, cell: cell) : cellIndex(at: p, cell: cell)
+                game.tapCell(c, asNote: shiftClickNotes && shift)
             })
             // A long press switches between entering values and notes, then letting go enters the
             // armed digit in the new mode (or selects, with nothing armed), like a tap.
@@ -137,6 +149,17 @@ struct BoardView: View {
     }
 
     func cellIndex(at p: CGPoint, cell: CGFloat) -> Int {
-        min(8, max(0, Int(p.y / cell))) * 9 + min(8, max(0, Int(p.x / cell)))
+        TapTargeting.exactCell(at: p, cell: cell)
+    }
+
+    /// The cell a finger touch at `p` means: with a digit armed, near an edge, notes tip it toward
+    /// the likelier neighbour (`TapTargeting`). Otherwise, the cell under the touch.
+    func touchTarget(at p: CGPoint, cell: CGFloat) -> Int {
+        guard adaptiveTaps, let a = game.armed else { return cellIndex(at: p, cell: cell) }
+        return TapTargeting.cell(at: p, cell: cell) { c in
+            game.inSpotlight(c)
+                ? TapTargeting.weight(value: game.value(c), given: game.isGiven(c), notes: game.notes[c], armed: a)
+                : TapTargeting.filled
+        }
     }
 }

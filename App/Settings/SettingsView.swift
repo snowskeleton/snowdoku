@@ -13,6 +13,7 @@ struct SettingsView: View {
     @AppStorage("noteNotation") private var noteNotation: NoteNotation = .manual
     @AppStorage("shiftClickNotes") private var shiftClickNotes = true
     @AppStorage("rightClickRemovesNote") private var rightClickRemovesNote = true
+    @AppStorage("adaptiveTaps") private var adaptiveTaps = true
     @State private var showWhatsNew = false
 
     var body: some View {
@@ -62,6 +63,15 @@ struct SettingsView: View {
                     Text("With a digit chosen on either pad, Shift-click puts it in a cell as a note, and right-click takes that note out.")
                 }
             }
+            #if os(iOS)
+            Section {
+                Toggle("Adaptive tap targets", isOn: $adaptiveTaps)
+            } header: {
+                Text("Touch")
+            } footer: {
+                Text("With a digit chosen, a tap close to the edge between two cells goes to the one whose notes include that digit. Taps in the middle of a cell always go to that cell.")
+            }
+            #endif
             Section("Display") {
                 Toggle("Show timer", isOn: $showTimer)
             }

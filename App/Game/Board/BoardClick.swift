@@ -1,28 +1,38 @@
 import SwiftUI
 
 /// A tap or click on the board, reported at its location in the view's own space, with whether Shift
-/// was held. `secondary` listens for right-clicks instead. SwiftUI's tap gesture reports neither
+/// was held and whether it was a finger touch (not a pointer). `secondary` listens for right-clicks instead. SwiftUI's tap gesture reports neither
 /// modifiers nor buttons, so this wraps the platform recognizer. (The Mac reads Shift from NSEvent in
 /// a plain SwiftUI tap and uses this only for right-clicks.)
 #if os(iOS)
 struct BoardClick: UIGestureRecognizerRepresentable {
     var secondary = false
-    let action: (CGPoint, _ shift: Bool) -> Void
+    let action: (CGPoint, _ shift: Bool, _ touch: Bool) -> Void
 
-    func makeUIGestureRecognizer(context: Context) -> UITapGestureRecognizer {
-        let g = UITapGestureRecognizer()
+    /// Remembers whether the tap was a finger (`.direct`) rather than a pointer or pencil.
+    final class Recognizer: UITapGestureRecognizer {
+        var direct = false
+
+        override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+            direct = touches.first?.type == .direct
+            super.touchesBegan(touches, with: event)
+        }
+    }
+
+    func makeUIGestureRecognizer(context: Context) -> Recognizer {
+        let g = Recognizer()
         g.buttonMaskRequired = secondary ? .secondary : .primary
         return g
     }
 
-    func handleUIGestureRecognizerAction(_ g: UITapGestureRecognizer, context: Context) {
-        if g.state == .ended { action(context.converter.localLocation, g.modifierFlags.contains(.shift)) }
+    func handleUIGestureRecognizerAction(_ g: Recognizer, context: Context) {
+        if g.state == .ended { action(context.converter.localLocation, g.modifierFlags.contains(.shift), g.direct) }
     }
 }
 #else
 struct BoardClick: NSGestureRecognizerRepresentable {
     var secondary = false
-    let action: (CGPoint, _ shift: Bool) -> Void
+    let action: (CGPoint, _ shift: Bool, _ touch: Bool) -> Void
 
     func makeNSGestureRecognizer(context: Context) -> NSClickGestureRecognizer {
         let g = NSClickGestureRecognizer()
@@ -31,7 +41,7 @@ struct BoardClick: NSGestureRecognizerRepresentable {
     }
 
     func handleNSGestureRecognizerAction(_ g: NSClickGestureRecognizer, context: Context) {
-        if g.state == .ended { action(context.converter.localLocation, NSEvent.modifierFlags.contains(.shift)) }
+        if g.state == .ended { action(context.converter.localLocation, NSEvent.modifierFlags.contains(.shift), false) }
     }
 }
 #endif
@@ -72,10 +82,10 @@ struct RightClick: ViewModifier {
 
     func body(content: Content) -> some View {
         #if os(iOS)
-        content.gesture(BoardClick(secondary: true) { p, _ in action(p) })
+        content.gesture(BoardClick(secondary: true) { p, _, _ in action(p) })
         #else
         if #available(macOS 26, *) {
-            content.gesture(BoardClick(secondary: true) { p, _ in action(p) })
+            content.gesture(BoardClick(secondary: true) { p, _, _ in action(p) })
         } else {
             content
         }
