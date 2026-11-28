@@ -178,6 +178,8 @@ def main():
 
     ids = [a["id"] for a in achievements]
     assert len(ids) == len(set(ids)), "duplicate achievement ids"
+    long = [a["id"] for a in achievements if len(a["title"]) > 30]
+    assert not long, f"titles over Game Center's 30 characters: {long}"
     total = sum(a["points"] for a in achievements)
     assert total <= 1000, f"{total} achievement points; Game Center allows 1000"
     assert len(achievements) <= 100, f"{len(achievements)} achievements; Game Center allows 100"

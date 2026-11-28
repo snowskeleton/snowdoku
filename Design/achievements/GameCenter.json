@@ -24,7 +24,7 @@
     },
     {
       "id": "snowdoku.part.3",
-      "title": "Now You're Solving with Portals",
+      "title": "Now You're Thinking with Wings",
       "beforeEarned": "Finish every chapter in part 3, Patterns.",
       "afterEarned": "Finished part 3, Patterns.",
       "points": 10,
@@ -114,7 +114,7 @@
     },
     {
       "id": "snowdoku.daily.streak365",
-      "title": "You Should Probably Take a Break",
+      "title": "You Should Take a Break",
       "beforeEarned": "Solve the daily puzzle 365 days in a row.",
       "afterEarned": "Solved the daily 365 days in a row.",
       "points": 50,
@@ -394,7 +394,7 @@
     },
     {
       "id": "snowdoku.solve.expert.500",
-      "title": "Expert Times Call for Expert Measures",
+      "title": "Expert Times, Expert Measures",
       "beforeEarned": "Solve 500 Expert puzzles.",
       "afterEarned": "Solved 500 Expert puzzles.",
       "points": 30,
@@ -564,7 +564,7 @@
     },
     {
       "id": "snowdoku.secret.first.7",
-      "title": "The Most Magically Powerful Number",
+      "title": "Most Magically Powerful Number",
       "beforeEarned": "A hidden achievement.",
       "afterEarned": "Placed every 7 before any other number or note.",
       "points": 5,
