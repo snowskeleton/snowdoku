@@ -70,6 +70,33 @@ final class SavedGamesTests: XCTestCase {
         XCTFail("row 1 has no empty cell"); return 0
     }
 
+    /// Undo history is saved with the game, so undo still works after the app is quit and reopened.
+    func testUndoWorksAfterRelaunch() {
+        var app = XCUIApplication()
+        app.launchArguments = ["-resetGames", "-puzzle", BoardInputTests.puzzle]
+        app.launch()
+        XCTAssertTrue(cell(app, 1, 4).waitForExistence(timeout: 10))
+        cell(app, 1, 4).tap()
+        app.buttons["Note 4"].tap()
+        cell(app, 1, 3).tap()
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "4,")).firstMatch.tap()
+        XCTAssertEqual(cell(app, 1, 3).label, "Row 1, column 3, 4")
+        XCTAssertEqual(cell(app, 1, 4).label, "Row 1, column 4, empty")
+        app.terminate()
+
+        app = XCUIApplication()
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Continue"].waitForExistence(timeout: 10))
+        app.staticTexts["Continue"].tap()
+        XCTAssertTrue(cell(app, 1, 3).waitForExistence(timeout: 10))
+        XCTAssertEqual(cell(app, 1, 3).label, "Row 1, column 3, 4")
+        app.buttons["Undo"].firstMatch.tap()
+        XCTAssertEqual(cell(app, 1, 3).label, "Row 1, column 3, empty")
+        XCTAssertEqual(cell(app, 1, 4).label, "Row 1, column 4, notes 4", "the note came back too")
+        app.buttons["Undo"].firstMatch.tap()
+        XCTAssertEqual(cell(app, 1, 4).label, "Row 1, column 4, empty", "and the note's own step is there")
+    }
+
     func testEachTierKeepsItsGame() {
         let app = XCUIApplication()
         app.launchArguments = ["-resetGames"]

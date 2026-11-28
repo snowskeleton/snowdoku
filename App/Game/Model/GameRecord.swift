@@ -38,4 +38,7 @@ struct GameRecord: Codable {
     var firstRun: FirstDigitRun?
     /// A wrong digit not yet shown or counted (`Game.unrevealed`).
     var unrevealed: Candidate?
+    /// Undo and redo history, kept until the game is solved (missing in older saves).
+    var undo: [BoardSnapshot]?
+    var redo: [BoardSnapshot]?
 }

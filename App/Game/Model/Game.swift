@@ -121,11 +121,13 @@ final class Game {
     /// Set the moment the run is done; the puzzle needn't be finished.
     var digitFirst: Int? { firstRun?.done == true ? firstRun?.digit : nil }
 
-    private struct Snapshot { var values: [UInt8]; var notes: [DigitMask]; var centered: CellSet; var auto: CellSet }
-    private var snapshot: Snapshot { Snapshot(values: values, notes: notes, centered: centeredNotes, auto: autoNotes) }
-    private func restore(_ s: Snapshot) { values = s.values; notes = s.notes; centeredNotes = s.centered; autoNotes = s.auto }
-    private var undoStack: [Snapshot] = []
-    private var redoStack: [Snapshot] = []
+    private var snapshot: BoardSnapshot { BoardSnapshot(values: values, notes: notes, centered: centeredNotes, auto: autoNotes) }
+    private func restore(_ s: BoardSnapshot) { values = s.values; notes = s.notes; centeredNotes = s.centered; autoNotes = s.auto }
+    /// Saved with the game until it's solved, so undo reaches back past a relaunch.
+    private var undoStack: [BoardSnapshot] = [] { didSet { revision += 1 } }
+    private var redoStack: [BoardSnapshot] = []
+    /// Bumped by every change to the undo history, which every edit makes: the game saves on it.
+    private(set) var revision = 0
 
     init(_ p: GeneratedPuzzle, dailyKey: String? = nil, practice: Technique? = nil) {
         id = UUID()
@@ -245,6 +247,8 @@ final class Game {
         moves = r.moves ?? []
         firstRun = r.firstRun
         unrevealed = r.unrevealed
+        undoStack = r.undo ?? []
+        redoStack = r.redo ?? []
         refreshAutoComplete()
         if let d = drill, drillState == .searching {
             if spotlight != nil { drillTargets = d.targets(); prepareSpotlight() } else { loadDrillTargets() }
@@ -257,7 +261,8 @@ final class Game {
                    mistakes: mistakes, hintsUsed: hintsUsed, difficulty: difficulty, level: level, techniqueLevel: techniqueLevel, hardest: hardest,
                    techniques: techniques, dailyKey: dailyKey, practice: practice, completed: isComplete,
                    drill: drill, drillState: drill == nil ? nil : drillState, moves: moves, campaign: campaign,
-                   spotlight: spotlight, firstRun: firstRun, unrevealed: unrevealed)
+                   spotlight: spotlight, firstRun: firstRun, unrevealed: unrevealed,
+                   undo: isComplete ? nil : undoStack, redo: isComplete ? nil : redoStack)
     }
 
     var title: String {

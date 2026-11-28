@@ -20,11 +20,14 @@ final class CampaignTests: XCTestCase {
         let target = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", position)).firstMatch
         for d in 1...9 {
             let key = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "\(d),")).firstMatch
-            target.tap()
+            // Select it, however many taps that takes (an open hint can take the first one).
+            for _ in 0..<3 where !target.isSelected { target.tap() }
             key.tap()
-            if app.staticTexts["Solved!"].waitForExistence(timeout: 1) || app.staticTexts["Chapter complete!"].exists { return }
-            // Typo protection keeps digits from replacing each other: take the wrong one back first.
-            target.tap()
+            if app.staticTexts["Solved!"].waitForExistence(timeout: 2) || app.staticTexts["Chapter complete!"].exists { return }
+            // Typo protection keeps digits from replacing each other: take the wrong one back first
+            // (only while it's still there, so a slow completion card never gets these taps).
+            guard target.label.hasPrefix(position + " \(d)") else { continue }
+            for _ in 0..<3 where !target.isSelected { target.tap() }
             key.tap()
         }
         XCTFail("no digit solved the puzzle")
