@@ -36,8 +36,10 @@ struct BoardClick: NSGestureRecognizerRepresentable {
 }
 #endif
 
-/// A long press on the board (iOS: a touch held in place), in board-local points: `began` once
-/// the press is recognized, so the player feels it while still holding, then `ended` on release.
+/// A long press on the board (iOS only; the Mac has keyboard shortcuts), in board-local points:
+/// `began` once the press is recognized, so the player feels it while still holding, then `ended`
+/// on release.
+#if os(iOS)
 enum BoardPressEvent {
     case began(CGPoint)
     case ended
@@ -46,7 +48,6 @@ enum BoardPressEvent {
     static let holdDuration = 0.4
 }
 
-#if os(iOS)
 struct BoardLongPress: UIGestureRecognizerRepresentable {
     let action: (BoardPressEvent) -> Void
 
