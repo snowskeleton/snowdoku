@@ -54,7 +54,7 @@ struct SmartGridView: View {
             } header: {
                 Text("Entry")
             } footer: {
-                Text("When a note you add or take out leaves a cell with one note, or a digit with one spot left in a row, column or box, that digit goes in. Only rows, columns and boxes where every empty cell has notes count, and a first note in an empty cell never fills.")
+                Text("Tap a note your notes have proved, and it goes in as a digit: a cell's only note, or the only place for a digit in a row, column or box. A row, column or box counts only once every empty cell in it has notes.")
             }
         }
         .formStyle(.grouped)

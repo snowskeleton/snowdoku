@@ -526,7 +526,7 @@ final class Game {
     /// Right-click: remove the armed digit's note from a cell (never adds one).
     func removeArmedNote(at c: Int) {
         guard !autoCompleting, let a = armed, notes[c] & Mask.bit(a.digit) != 0 else { return }
-        toggleNote(a.digit, at: c)
+        toggleNote(a.digit, at: c, confirms: false)
     }
 
     // MARK: Drags and multi-selection
@@ -675,27 +675,29 @@ final class Game {
         }
     }
 
-    /// Adding a note also sets how the cell draws its notes.
-    func toggleNote(_ d: Int, at c: Int, kind: NoteKind = .grid) {
+    /// Adding a note also sets how the cell draws its notes. `confirms`: tapping a note the
+    /// player's notes have earned enters it as a digit instead (`enterEarnedNote`); right-click,
+    /// which only ever removes, passes false.
+    func toggleNote(_ d: Int, at c: Int, kind: NoteKind = .grid, confirms: Bool = true) {
         guard !isComplete, values[c] == 0, inSpotlight(c), mayMove() else { return }
+        if confirms && enterEarnedNote(d, at: c) { return }
         pushUndo()
         breakFirstRun()
-        let before = notes[c]
         notes[c] ^= Mask.bit(d)
         if notes[c] & Mask.bit(d) != 0 { setNoteKind(kind, at: c) }
-        fillEarnedDigit(toggled: d, at: c, before: before)
     }
 
-    /// "Fill in earned digits": when one note toggle leaves the player's notes forcing a digit
-    /// (`EarnedDigit`), it goes in as a value, in the same undo step as the note. It reads the
-    /// player's notes, not the solution, so a wrong conclusion fills (and counts) like a typed one.
-    /// Off in drills: they ask for one move and check it themselves.
-    private func fillEarnedDigit(toggled d: Int, at c: Int, before: DigitMask) {
+    /// "Fill in earned digits": tapping a note the player's own notes have proved (`EarnedDigit`:
+    /// the cell's only note, or a row, column or box's only spot for
+    /// it) enters it as a digit, as if typed, instead of removing it. Only the tapped cell, and
+    /// only on a tap: nothing fills by itself. Off in drills, which check one move themselves.
+    private func enterEarnedNote(_ d: Int, at c: Int) -> Bool {
         guard Prefs.fillEarnedDigits, drill == nil,
-              let e = EarnedDigit.find(values: values, notes: notes, cell: c, digit: d, before: before) else { return }
-        writeValue(e.digit, at: e.cell)
-        lastPlaced = e
-        flashes[e.cell] += 1
+              EarnedDigit.isEarned(d, at: c, values: values, notes: notes) else { return false }
+        pushUndo()
+        writeValue(d, at: c)
+        lastPlaced = Candidate(c, d)
+        return true
     }
 
     func erase() {

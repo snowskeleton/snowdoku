@@ -1,8 +1,8 @@
 import XCTest
 
-/// Smart Grid → Fill in earned digits: a note toggle that leaves the player's notes forcing a digit
-/// (one note left in the cell, or one spot left for the digit in a fully noted row, column or box)
-/// enters it. Positions are in `BoardInputTests.puzzle`; Fill gives every empty cell its candidates.
+/// Smart Grid → Fill in earned digits: tapping a note the player's notes have proved (the cell's
+/// only note, or the only spot for the digit in a fully noted row,
+/// column or box) enters it as a digit. Nothing fills by itself, and never in another cell. Positions are in `BoardInputTests.puzzle`; Fill gives every empty cell its candidates.
 final class EarnedDigitTests: XCTestCase {
     var app: XCUIApplication!
 
@@ -24,58 +24,68 @@ final class EarnedDigitTests: XCTestCase {
 
     func label(_ r: Int, _ c: Int) -> String { cell(r, c).label }
 
-    /// Two pads: arm a notes-pad digit, then tap the cell.
-    func removeNote(_ d: Int, _ r: Int, _ c: Int) {
+    /// Two pads: arm a notes-pad digit, tap the cell, disarm.
+    func tapNote(_ d: Int, _ r: Int, _ c: Int) {
         app.buttons["Note \(d)"].tap()
         cell(r, c).tap()
-        app.buttons["Note \(d)"].tap()   // disarm
+        app.buttons["Note \(d)"].tap()
     }
 
     // MARK: Naked singles
 
-    func testRemovingNotesDownToOneFillsTheCell() {
+    func testTappingTheLastNoteLeftEntersIt() {
         launch()
         app.buttons["Fill"].tap()
         XCTAssertEqual(label(2, 3), "Row 2, column 3, notes 2 4 7")
-        removeNote(4, 2, 3)
-        XCTAssertEqual(label(2, 3), "Row 2, column 3, notes 2 7", "two notes left: nothing filled")
-        removeNote(7, 2, 3)
-        XCTAssertEqual(label(2, 3), "Row 2, column 3, 2", "one note left: it goes in")
+        tapNote(4, 2, 3)
+        tapNote(7, 2, 3)
+        XCTAssertEqual(label(2, 3), "Row 2, column 3, notes 2", "one note left: nothing fills by itself")
+        tapNote(2, 2, 3)
+        XCTAssertEqual(label(2, 3), "Row 2, column 3, 2", "tapping it enters it")
         XCTAssertEqual(label(2, 2), "Row 2, column 2, notes 4 7", "and clears its peers' 2s")
     }
 
-    func testALoneFirstNoteStaysANote() {
+    func testTappingALoneNoteEntersIt() {
         launch()
         app.buttons["Note 1"].tap()
         cell(3, 1).tap()
         XCTAssertEqual(label(3, 1), "Row 3, column 1, notes 1")
+        cell(3, 1).tap()
+        XCTAssertEqual(label(3, 1), "Row 3, column 1, 1", "the cell's only note, tapped: it goes in")
     }
 
-    func testCellFirstNoteEntryFillsToo() {
+    func testCellFirstNoteEntry() {
         launch()
         app.buttons["Fill"].tap()
         cell(2, 3).tap()
         app.buttons["Note 4"].tap()
         app.buttons["Note 7"].tap()
+        XCTAssertEqual(label(2, 3), "Row 2, column 3, notes 2")
+        app.buttons["Note 2"].tap()
         XCTAssertEqual(label(2, 3), "Row 2, column 3, 2")
     }
 
     // MARK: Hidden singles
 
-    func testHiddenSingleInARow() {
+    func testRemovingANoteNeverFillsAnotherCell() {
         launch()
         app.buttons["Fill"].tap()
-        // Row 3's 1s are r3c1 and r3c7; box 3 and column 7 still have other 1s.
-        removeNote(1, 3, 7)
+        // Row 3's 1s are r3c1 and r3c7. Taking r3c7's out leaves r3c1 the row's only 1, but
+        // it stays a note until the player taps it.
+        tapNote(1, 3, 7)
         XCTAssertEqual(label(3, 7), "Row 3, column 7, notes 3 4 5 7")
-        XCTAssertEqual(label(3, 1), "Row 3, column 1, 1")
+        XCTAssertEqual(label(3, 1), "Row 3, column 1, notes 1 2")
+        tapNote(1, 3, 1)
+        XCTAssertEqual(label(3, 1), "Row 3, column 1, 1", "the row's only 1, tapped")
     }
 
     func testHiddenSingleInAColumn() {
         launch()
         app.buttons["Fill"].tap()
         // Column 2's 4s are r2c2 and r9c2.
-        removeNote(4, 2, 2)
+        tapNote(4, 2, 2)
+        XCTAssertEqual(label(9, 2), "Row 9, column 2, notes 1 2 4 5")
+        tapNote(4, 9, 2)
         XCTAssertEqual(label(9, 2), "Row 9, column 2, 4")
     }
 
@@ -83,19 +93,17 @@ final class EarnedDigitTests: XCTestCase {
         launch()
         app.buttons["Fill"].tap()
         // Box 6's 2s are r4c8 and r5c8.
-        removeNote(2, 5, 8)
+        tapNote(2, 5, 8)
+        XCTAssertEqual(label(4, 8), "Row 4, column 8, notes 2 4 5 9")
+        tapNote(2, 4, 8)
         XCTAssertEqual(label(4, 8), "Row 4, column 8, 2")
     }
 
-    func testAddingTheOnlySpotForADigitFillsIt() {
+    func testAHiddenSingleRightAfterFill() {
         launch()
         app.buttons["Fill"].tap()
-        // r5c3 is the only 6 in its box. Taking the 6 out leaves no 6 there (nothing to fill);
-        // putting it back makes it the box's only spot again, now marked by the player.
-        app.buttons["Note 6"].tap()
-        cell(5, 3).tap()
-        XCTAssertEqual(label(5, 3), "Row 5, column 3, notes 2 5 9")
-        cell(5, 3).tap()
+        // r5c3 is box 4's only 6 from the start.
+        tapNote(6, 5, 3)
         XCTAssertEqual(label(5, 3), "Row 5, column 3, 6")
     }
 
@@ -106,30 +114,34 @@ final class EarnedDigitTests: XCTestCase {
         app.buttons["Erase"].tap()
         XCTAssertEqual(label(3, 4), "Row 3, column 4, empty")
         cell(3, 4).tap()   // deselect
-        removeNote(1, 3, 7)
-        XCTAssertEqual(label(3, 1), "Row 3, column 1, notes 1 2", "row 3 has an empty cell with no notes")
+        tapNote(1, 3, 7)
+        tapNote(1, 3, 1)
+        XCTAssertEqual(label(3, 1), "Row 3, column 1, notes 2", "row 3 has an empty cell with no notes, so the tap removes the 1")
     }
 
     // MARK: Setting, undo, one pad
 
-    func testOffFillsNothing() {
+    func testOffTapsOnlyToggle() {
         launch(fill: false)
         app.buttons["Fill"].tap()
-        removeNote(1, 3, 7)
-        XCTAssertEqual(label(3, 1), "Row 3, column 1, notes 1 2")
-        removeNote(4, 2, 3)
-        removeNote(7, 2, 3)
-        XCTAssertEqual(label(2, 3), "Row 2, column 3, notes 2")
+        tapNote(1, 3, 7)
+        tapNote(1, 3, 1)
+        XCTAssertEqual(label(3, 1), "Row 3, column 1, notes 2")
+        tapNote(4, 2, 3)
+        tapNote(7, 2, 3)
+        tapNote(2, 2, 3)
+        XCTAssertEqual(label(2, 3), "Row 2, column 3, empty")
     }
 
-    func testOneUndoTakesBackTheNoteAndTheFill() {
+    func testUndoTakesBackTheDigitAndRestoresTheNotes() {
         launch()
         app.buttons["Fill"].tap()
-        removeNote(1, 3, 7)
+        tapNote(1, 3, 7)
+        tapNote(1, 3, 1)
         XCTAssertEqual(label(3, 1), "Row 3, column 1, 1")
         app.buttons["Undo"].tap()
         XCTAssertEqual(label(3, 1), "Row 3, column 1, notes 1 2")
-        XCTAssertEqual(label(3, 7), "Row 3, column 7, notes 1 3 4 5 7")
+        XCTAssertEqual(label(3, 7), "Row 3, column 7, notes 3 4 5 7", "only the fill is undone")
     }
 
     func testOnePadNotesModeArmedDigit() {
@@ -138,6 +150,8 @@ final class EarnedDigitTests: XCTestCase {
         app.buttons["Notes"].tap()
         app.buttons["Note 4"].tap()   // nothing selected: arms the 4
         cell(2, 2).tap()
+        XCTAssertEqual(label(9, 2), "Row 9, column 2, notes 1 2 4 5")
+        cell(9, 2).tap()
         XCTAssertEqual(label(9, 2), "Row 9, column 2, 4")
     }
 
@@ -148,13 +162,13 @@ final class EarnedDigitTests: XCTestCase {
         app.buttons["Center"].tap()
         app.buttons["Center note 4"].tap()
         app.buttons["Center note 7"].tap()
+        app.buttons["Center note 2"].tap()
         XCTAssertEqual(label(2, 3), "Row 2, column 3, 2")
     }
 
-    func testOnePadDigitsModeNeverFillsFromNotes() {
+    func testOnePadDigitsModeIsUnchanged() {
         launch("onePad")
         app.buttons["Fill"].tap()
-        // Digits mode places values; it doesn't toggle notes, so nothing is earned.
         cell(3, 1).tap()
         XCTAssertEqual(label(3, 1), "Row 3, column 1, notes 1 2")
     }
