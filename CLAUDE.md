@@ -85,12 +85,12 @@ Building the campaign (`CampaignTests.bundledCampaignStillWorks` fails when an e
 
 ```bash
 G=Engine/.build/release/sudokugen; T=$(mktemp -d)
-$G campaign --chapter xWing,swordfish --minutes 100 --iterations 300 --bank App/Resources/Puzzles.tsv > $T/a.jsonl   # all kinds; --kind boss,endless for some
+$G campaign --chapter xWing,swordfish --minutes 100 --iterations 300 --bank App/Resources/Puzzles.tsv --drills App/Resources/Drills.json > $T/a.jsonl   # all kinds; --kind boss,endless for some
 xz -dc Engine/Data/campaign-mined.jsonl.xz > $T/old.jsonl
 $G campaign-merge $T/*.jsonl > App/Resources/Campaign.json             # prints each chapter's pool sizes and best use counts
 ```
 
-Pass `--drills App/Resources/Drills.json` too: each spotlight then climbs from puzzles that use its own technique (bank lines and drill givens), which rare members (UR Type 6, Hidden Rectangle) need. Some spotlights are out of reach from givens (UR Type 5, the Avoidable Rectangles, Sue de Coq, Franken Fish): `campaign-cuts` instead walks the solves of puzzles that use the technique and cuts a mid-solve start just before a use, where singles plus the technique finish the puzzle. Feed it more such puzzles with `generate --technique`, rated by `bank`:
+With `--drills`, each spotlight climbs from puzzles that use its own technique (bank lines and drill givens), which rare members (UR Type 6, Hidden Rectangle) need. Some spotlights are out of reach from givens (UR Type 5, the Avoidable Rectangles, Sue de Coq, Franken Fish): `campaign-cuts` instead walks the solves of puzzles that use the technique and cuts a mid-solve start just before a use, where singles plus the technique finish the puzzle. Feed it more such puzzles with `generate --technique`, rated by `bank`:
 
 ```bash
 $G generate --count 400 --technique uniqueRectangle5 > $T/u5.tsv && $G bank $T/u5.tsv > $T/u5r.tsv
