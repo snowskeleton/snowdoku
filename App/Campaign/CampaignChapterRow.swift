@@ -16,7 +16,7 @@ struct CampaignChapterRow: View {
                 Text(levels).font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
-            if progress.isUnlocked(chapter) && !progress.isComplete(chapter) && progress.fraction(chapter) > 0 {
+            if !progress.isComplete(chapter) && progress.fraction(chapter) > 0 {
                 Gauge(value: progress.fraction(chapter)) {}
                     .gaugeStyle(.accessoryCircularCapacity)
                     .scaleEffect(0.5)
@@ -38,14 +38,12 @@ struct CampaignChapterRow: View {
     @ViewBuilder var status: some View {
         if progress.isComplete(chapter) {
             Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
-        } else if progress.isUnlocked(chapter) {
-            Image(systemName: "circle.dashed").foregroundStyle(Color.accentColor)
         } else {
-            Image(systemName: "lock.fill").foregroundStyle(.secondary)
+            Image(systemName: "circle.dashed").foregroundStyle(progress.hasProgress(chapter) ? Color.accentColor : Color.secondary)
         }
     }
 
     var accessibilityStatus: String {
-        progress.isComplete(chapter) ? "Done" : progress.isUnlocked(chapter) ? "Open" : "Locked"
+        progress.isComplete(chapter) ? "Done" : progress.hasProgress(chapter) ? "In progress" : "Not started"
     }
 }

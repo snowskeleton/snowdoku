@@ -40,6 +40,8 @@ struct RootView: View {
         .onChange(of: store.isPlaying) { _, playing in
             if playing {
                 tab = .play
+                // Playing from a lesson replaces it, so leaving the board goes back to the chapter.
+                if case .lesson = playPath.last { playPath.removeLast() }
                 if playPath.last != .game { playPath.append(.game) }
             } else {
                 if playPath.last == .game { playPath.removeLast() }
@@ -87,6 +89,10 @@ struct RootView: View {
                 playPath = [.campaign]
                 if i + 1 < args.count, CampaignChapter.named(args[i + 1]) != nil { playPath.append(.chapter(args[i + 1])) }
             }
+            // `-lesson <chapterId>`: open a chapter's lesson.
+            if let i = args.firstIndex(of: "-lesson"), i + 1 < args.count, CampaignChapter.named(args[i + 1]) != nil {
+                playPath = [.campaign, .chapter(args[i + 1]), .lesson(args[i + 1])]
+            }
             await store.applyDebugArguments()
         }
         #endif
@@ -102,7 +108,7 @@ struct RootView: View {
         switch route {
         case .campaign: CampaignView()
         case .chapter(let id): if let ch = CampaignChapter.named(id) { ChapterView(chapter: ch) }
-        case .lesson(let t): TechniqueDetailView(technique: t)
+        case .lesson(let id): if let ch = CampaignChapter.named(id) { LessonView(chapter: ch) }
         case .freePlay: FreePlayView()
         case .freePlayTier(let d): FreePlayLevelsView(tier: d)
         case .game:

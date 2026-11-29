@@ -5,7 +5,8 @@ import SudokuCore
 enum PlayRoute: Hashable {
     case campaign
     case chapter(String)
-    case lesson(Technique)
+    /// A chapter's lesson, by chapter id.
+    case lesson(String)
     case freePlay
     /// The levels of one tier in Free Play.
     case freePlayTier(Difficulty)

@@ -4,9 +4,10 @@ import SudokuCore
 
 /// The player's way through the campaign, shared by every window and saved in `UserDefaults`.
 ///
-/// Steps open in order. A puzzle step counts only when solved without hints; a hinted solve
-/// marks that puzzle used, so the next try serves a different one. A chapter's boss is open as
-/// soon as the chapter is, and beating it finishes the chapter (the skip).
+/// Every chapter and step is open from the start, so a player can jump to any lesson; progress
+/// only marks what's done and suggests what's next (`upNext`). A puzzle step counts only when
+/// solved without hints; a hinted solve marks that puzzle used, so the next try serves a
+/// different one. Beating a chapter's boss finishes the chapter (the skip).
 @Observable @MainActor
 final class CampaignProgress {
     struct State: Codable {
@@ -78,31 +79,16 @@ final class CampaignProgress {
     /// Finished by beating its boss.
     func isComplete(_ ch: CampaignChapter) -> Bool { isDone(ch, .boss) }
 
-    func isUnlocked(_ ch: CampaignChapter) -> Bool {
-        let i = ch.index
-        if i == 0 || isComplete(CampaignChapter.all[i - 1]) { return true }
-        // A chapter already reached stays open, even if a newer chapter was added before it.
-        return CampaignChapter.all[i...].contains(where: hasProgress)
-    }
-
     /// Whether any step of the chapter has been played to the end.
     func hasProgress(_ ch: CampaignChapter) -> Bool {
         let prefix = "\(ch.id)/"
         return state.completed.contains { $0.hasPrefix(prefix) }
     }
 
-    func isUnlocked(_ ch: CampaignChapter, _ s: CampaignStep) -> Bool {
-        guard isUnlocked(ch) else { return false }
-        switch s {
-        case .boss: return true
-        case .endless: return isComplete(ch)
-        default:
-            if isComplete(ch) { return true }
-            let steps = ch.steps
-            guard let i = steps.firstIndex(of: s), i > 0 else { return true }
-            // A step already reached stays open, even if a newer step was added before it.
-            return isDone(ch, steps[i - 1]) || steps[i...].contains { isDone(ch, $0) }
-        }
+    /// The step the chapter suggests next: the first one not done yet (endless once it's finished).
+    /// Every step is open; this is only where the path points.
+    func upNext(_ ch: CampaignChapter) -> CampaignStep {
+        isComplete(ch) ? .endless : ch.steps.first { $0 != .endless && !isDone(ch, $0) } ?? .boss
     }
 
     /// Steps done out of the steps that count (everything but endless).
@@ -115,14 +101,13 @@ final class CampaignProgress {
     var completedChapters: Int { CampaignChapter.all.filter(isComplete).count }
     var hasStarted: Bool { !state.completed.isEmpty || !state.used.isEmpty }
 
-    /// Where Continue goes: the first open, unfinished step of the first unfinished chapter
+    /// Where Continue goes: the first unfinished step of the first unfinished chapter
     /// (endless in the last chapter once everything is done).
     var nextStep: (chapter: CampaignChapter, step: CampaignStep)? {
         guard let ch = CampaignChapter.all.first(where: { !isComplete($0) }) else {
             return CampaignChapter.all.last.map { ($0, .endless) }
         }
-        let s = ch.steps.first { isUnlocked(ch, $0) && !isDone(ch, $0) } ?? .boss
-        return (ch, s)
+        return (ch, upNext(ch))
     }
 
     func cleanDrills(_ ch: CampaignChapter) -> Int { state.cleanDrills[ch.id] ?? 0 }

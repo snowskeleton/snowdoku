@@ -276,14 +276,12 @@ final class GameStore {
     }
 
     /// Where to go after a campaign game: the same step again after a hinted solve or a drill
-    /// round still short, else the next open step (the next chapter's first once this one is done).
+    /// round still short, else the chapter's next unfinished step (the next chapter's first once this one is done).
     func nextCampaignStep(after g: Game) -> (chapter: CampaignChapter, step: CampaignStep)? {
         guard let c = g.campaign, let ch = c.chapterInfo else { return nil }
         if c.step == .endless { return (ch, .endless) }
         if !campaign.isDone(ch, c.step) { return (ch, c.step) }
-        if let s = ch.steps.first(where: { $0 != .endless && campaign.isUnlocked(ch, $0) && !campaign.isDone(ch, $0) }) {
-            return (ch, s)
-        }
+        if !campaign.isComplete(ch) { return (ch, campaign.upNext(ch)) }
         let i = ch.index
         if campaign.isComplete(ch), i + 1 < CampaignChapter.all.count {
             let next = CampaignChapter.all[i + 1]

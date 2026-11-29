@@ -44,8 +44,7 @@ final class DrillTests: XCTestCase {
         app.tab("Techniques").tap()
         app.scroll(to: app.staticTexts["X-Wing"].firstMatch).tap()
         XCTAssertTrue(app.navigationBars["X-Wing"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "rectangle")).firstMatch.exists,
-                      "the How it works guide is shown")
+        XCTAssertTrue(app.buttons["Learn it step by step"].exists, "the page leads to the campaign lesson")
         app.scroll(to: app.buttons["Drill: find the next move"]).tap()
         XCTAssertTrue(app.staticTexts["Find the next move: X-Wing"].waitForExistence(timeout: 10))
         XCTAssertTrue(board(app).exists)

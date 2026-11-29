@@ -1,6 +1,6 @@
 import XCTest
 
-/// The campaign: steps open in order, a level counts only without hints, and Continue picks up
+/// The campaign: everything is open, lessons stay in the campaign, a level counts only without hints, and Continue picks up
 /// where the player left off (campaign or free play).
 final class CampaignTests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
@@ -39,7 +39,8 @@ final class CampaignTests: XCTestCase {
         return button.label
     }
 
-    func testStepsOpenInOrder() {
+    /// Every chapter and step is open from the start; the chapter points at its next step.
+    func testEverythingIsOpen() {
         let app = XCUIApplication()
         app.launchArguments = ["-padLayout", "twoPads", "-resetGames", "-resetCampaign"]
         app.launch()
@@ -47,36 +48,55 @@ final class CampaignTests: XCTestCase {
         app.staticTexts["Campaign"].tap()
         let first = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '1. Full House'")).firstMatch
         XCTAssertTrue(first.waitForExistence(timeout: 5))
-        XCTAssertTrue(first.isEnabled)
-        let second = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '2. '")).firstMatch
-        XCTAssertFalse(second.isEnabled, "chapter 2 opens only after chapter 1's boss")
         first.tap()
         XCTAssertTrue(app.navigationBars["Full House"].waitForExistence(timeout: 5))
-        // The singles chapters open with the guided lessons.
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'First Steps'")).firstMatch.isEnabled)
-        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Less Help'")).firstMatch.isEnabled)
-        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Spotlight 1'")).firstMatch.isEnabled)
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Boss'")).firstMatch.isEnabled,
-                      "the boss is open at once, so a chapter can be skipped")
-        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Endless'")).firstMatch.isEnabled)
+        let firstSteps = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'First Steps'")).firstMatch
+        XCTAssertTrue(firstSteps.label.contains("Up next"), firstSteps.label)
+        for step in ["First Steps", "Less Help", "Spotlight 1", "Drills", "Boss", "Endless"] {
+            let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", step)).firstMatch
+            app.scroll(to: row)
+            XCTAssertTrue(row.isEnabled, "\(step) is open")
+        }
+        app.navigationBars["Full House"].buttons.firstMatch.tap()
+        let late = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '20. '")).firstMatch
+        app.scroll(to: late)
+        XCTAssertTrue(late.isEnabled, "a chapter far down the path is open before anything is played")
     }
 
-    /// A chapter added before ones the player has finished doesn't lock them again.
-    func testAnInsertedChapterKeepsLaterOnesOpen() {
+    /// The chapter's lesson opens inside the campaign, has pictures and no way out to the
+    /// technique page, and its Play button starts the chapter's next step.
+    func testLessonStaysInTheCampaign() {
         let app = XCUIApplication()
-        app.launchArguments = ["-padLayout", "twoPads", "-resetGames", "-campaignDone", "18", "-campaignUndo", "quads"]
+        app.launchArguments = ["-padLayout", "twoPads", "-resetGames", "-resetCampaign", "-campaignPath", "fullHouse"]
         app.launch()
-        XCTAssertTrue(app.staticTexts["Campaign"].waitForExistence(timeout: 10))
-        app.staticTexts["Campaign"].tap()
-        let quads = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '16. Quads'")).firstMatch
-        app.scroll(to: quads)
-        XCTAssertTrue(quads.isEnabled, "the new chapter is open: the one before it is finished")
-        let next = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '17. '")).firstMatch
-        app.scroll(to: next)
-        XCTAssertTrue(next.isEnabled, "a finished chapter stays open after a chapter is inserted before it")
-        let after = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '20. '")).firstMatch
-        app.scroll(to: after)
-        XCTAssertFalse(after.isEnabled, "chapters not reached yet stay locked")
+        let lesson = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Lesson'")).firstMatch
+        XCTAssertTrue(lesson.waitForExistence(timeout: 10))
+        lesson.tap()
+        XCTAssertTrue(app.staticTexts["Rows, columns and boxes"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Learn it step by step"].exists)
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Drill: find'")).firstMatch.exists,
+                       "the lesson doesn't offer the technique page's practice buttons")
+        let play = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Play: First Steps'")).firstMatch
+        app.scroll(to: play)
+        play.tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Row '")).firstMatch.waitForExistence(timeout: 15))
+        // The back button is named after the screen it returns to: the chapter, not the lesson.
+        let back = app.navigationBars.buttons["Full House"]
+        XCTAssertTrue(back.waitForExistence(timeout: 5), "leaving the board goes back to the chapter")
+        back.tap()
+        XCTAssertTrue(app.navigationBars["Full House"].waitForExistence(timeout: 5))
+    }
+
+    /// A technique page sends the player to its campaign lesson, without a Play button.
+    func testTechniquePageLinksToTheLesson() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-padLayout", "twoPads", "-technique", "hiddenSingleBox"]
+        app.launch()
+        let learn = app.buttons["Learn it step by step"]
+        XCTAssertTrue(learn.waitForExistence(timeout: 10))
+        learn.tap()
+        XCTAssertTrue(app.staticTexts["Follow one digit"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Play:'")).firstMatch.exists)
     }
 
     func testSolvingWithoutHintsOpensTheNextStep() {

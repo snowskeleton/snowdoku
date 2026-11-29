@@ -17,9 +17,21 @@ struct TechniqueDetailView: View {
                     Text("Relies on the puzzle having exactly one solution.").font(.footnote).foregroundStyle(.secondary)
                 }
             }
-            Section("How it works") {
-                ForEach(Array(technique.guide.enumerated()), id: \.offset) { _, paragraph in
-                    Text(LocalizedStringKey(paragraph))
+            if let chapter = CampaignChapter.teaching(technique) {
+                Section {
+                    NavigationLink {
+                        LessonView(chapter: chapter, focus: technique, showsPlay: false)
+                    } label: {
+                        Label("Learn it step by step", systemImage: "book")
+                    }
+                } footer: {
+                    Text("The campaign lesson explains \(technique.name) from the start, with pictures.")
+                }
+            } else {
+                Section("How it works") {
+                    ForEach(Array(technique.guide.enumerated()), id: \.offset) { _, paragraph in
+                        Text(LocalizedStringKey(paragraph))
+                    }
                 }
             }
             if let drill = DrillBank.example(for: technique) {
