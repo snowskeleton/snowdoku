@@ -16,7 +16,7 @@ enum Prefs {
     /// Right-click on a cell removes the armed digit's note.
     static var rightClickRemovesNote: Bool { bool("rightClickRemovesNote", true) }
     /// The note kind for the notes pad, Shift and Fill.
-    static var noteNotation: NoteNotation { NoteNotation(rawValue: UserDefaults.standard.string(forKey: "noteNotation") ?? "") ?? .manual }
+    static var noteNotation: NoteNotation { NoteNotation(rawValue: UserDefaults.standard.string(forKey: "noteNotation") ?? "") ?? .standard }
     /// A value can't be typed over another value; the player clears the cell first.
     static var protectValues: Bool { bool("protectValues", true) }
     /// A wrong digit that breaks no rule isn't shown or counted until the player's next move.
@@ -24,4 +24,16 @@ enum Prefs {
     /// Entering the digit just placed again undoes the placement (notes come back) instead of erasing it.
     static var reenterUndoes: Bool { bool("reenterUndoes", true) }
     static var mistakeMode: MistakeMode { MistakeMode(rawValue: UserDefaults.standard.string(forKey: "mistakeMode") ?? "") ?? .conflicts }
+
+    /// One-time resets of saved settings, for defaults we change on purpose for everyone
+    /// (beta only). Each step runs once per install; `settingsVersion` records the last one run.
+    /// Outside these steps a stored setting is the player's own pick and is never touched.
+    static func migrate() {
+        let defaults = UserDefaults.standard
+        let version = defaults.integer(forKey: "settingsVersion")
+        // 1: Auto note style (the new default) for everyone, whatever they had picked.
+        // Clearing the key, not writing "auto", keeps it a default rather than a pick.
+        if version < 1 { defaults.removeObject(forKey: "noteNotation") }
+        defaults.set(1, forKey: "settingsVersion")
+    }
 }

@@ -8,7 +8,7 @@ import SudokuCore
 struct DigitPads: View {
     @Bindable var game: Game
     @AppStorage("padLayout") private var layout: PadLayout = .standard
-    @AppStorage("noteNotation") private var notation: NoteNotation = .manual
+    @AppStorage("noteNotation") private var notation: NoteNotation = .standard
     @ScaledMetric private var rowKeyHeight = 56.0
     @ScaledMetric private var noteRowKeyHeight = 44.0
     @ScaledMetric private var gridKeyHeight = 48.0

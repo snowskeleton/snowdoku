@@ -10,7 +10,7 @@ struct SettingsView: View {
     @AppStorage("autoComplete") private var autoComplete = true
     @AppStorage("autoCompleteThreshold") private var autoCompleteThreshold = 15
     @AppStorage("padLayout") private var padLayout: PadLayout = .standard
-    @AppStorage("noteNotation") private var noteNotation: NoteNotation = .manual
+    @AppStorage("noteNotation") private var noteNotation: NoteNotation = .standard
     @AppStorage("shiftClickNotes") private var shiftClickNotes = true
     @AppStorage("rightClickRemovesNote") private var rightClickRemovesNote = true
     @AppStorage("protectValues") private var protectValues = true

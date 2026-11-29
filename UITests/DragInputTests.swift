@@ -10,7 +10,7 @@ final class DragInputTests: XCTestCase {
         continueAfterFailure = false
         app = XCUIApplication()
         // Row 1 is 5 3 . . 7 . . . .
-        app.launchArguments = ["-padLayout", "twoPads", "-puzzle", BoardInputTests.puzzle]
+        app.launchArguments = ["-padLayout", "twoPads", "-noteNotation", "manual", "-puzzle", BoardInputTests.puzzle]
         app.launch()
         XCTAssertTrue(cell(1, 3).waitForExistence(timeout: 10))
     }
@@ -72,7 +72,7 @@ final class DragInputTests: XCTestCase {
 
     func testDraggingInOnePadSwitchesToANoteMode() {
         app.terminate()
-        app.launchArguments = ["-puzzle", BoardInputTests.puzzle, "-padLayout", "onePad"]
+        app.launchArguments = ["-puzzle", BoardInputTests.puzzle, "-padLayout", "onePad", "-noteNotation", "manual"]
         app.launch()
         XCTAssertTrue(app.buttons["Digits"].waitForExistence(timeout: 10))
         bigDigit(4).tap()

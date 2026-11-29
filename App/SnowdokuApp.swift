@@ -5,6 +5,8 @@ struct SnowdokuApp: App {
     @State private var stats = StatsStore()
     @State private var campaign = CampaignProgress()
 
+    init() { Prefs.migrate() }
+
     var body: some Scene {
         WindowGroup {
             RootView(stats: stats, campaign: campaign)

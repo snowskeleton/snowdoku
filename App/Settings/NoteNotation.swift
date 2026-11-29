@@ -7,6 +7,9 @@ enum NoteNotation: String, CaseIterable, Identifiable {
     case manual
     /// Centered for up to three notes, the grid from four, changing as notes come and go.
     case auto
+    /// The style for players who never picked one (see `PadLayout.standard`).
+    static let standard: NoteNotation = .auto
+
     var id: String { rawValue }
     var label: String {
         switch self {
