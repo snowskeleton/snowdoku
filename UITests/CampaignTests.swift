@@ -61,6 +61,24 @@ final class CampaignTests: XCTestCase {
         XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Endless'")).firstMatch.isEnabled)
     }
 
+    /// A chapter added before ones the player has finished doesn't lock them again.
+    func testAnInsertedChapterKeepsLaterOnesOpen() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-resetGames", "-campaignDone", "18", "-campaignUndo", "quads"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Campaign"].waitForExistence(timeout: 10))
+        app.staticTexts["Campaign"].tap()
+        let quads = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '16. Quads'")).firstMatch
+        app.scroll(to: quads)
+        XCTAssertTrue(quads.isEnabled, "the new chapter is open: the one before it is finished")
+        let next = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '17. '")).firstMatch
+        app.scroll(to: next)
+        XCTAssertTrue(next.isEnabled, "a finished chapter stays open after a chapter is inserted before it")
+        let after = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '20. '")).firstMatch
+        app.scroll(to: after)
+        XCTAssertFalse(after.isEnabled, "chapters not reached yet stay locked")
+    }
+
     func testSolvingWithoutHintsOpensTheNextStep() {
         let app = XCUIApplication()
         app.launchArguments = ["-resetGames", "-campaignDone", "4", "-campaign", "pointing", "spotlight0", "-prefill", "1"]

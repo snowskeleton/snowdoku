@@ -26,7 +26,8 @@ public struct CampaignChapter: Hashable, Sendable, Identifiable {
 
     public static let parts = ["Singles", "Notes", "Patterns", "Wings & Fish", "Chains", "Master", "Impossible"]
 
-    /// The core path, in teaching order.
+    /// The core path, in teaching order. Parts line up with the tiers: finishing part 3 means
+    /// knowing every technique of Medium, part 4 of Hard, and so on (part 7 is Impossible).
     public static let all: [CampaignChapter] = [
         .init("fullHouse", "Full House", part: 1, [.fullHouse]),
         .init("hiddenSingleBox", "Hidden Single in a Box", part: 1, [.hiddenSingleBox]),
@@ -44,30 +45,41 @@ public struct CampaignChapter: Hashable, Sendable, Identifiable {
         .init("twoStringKite", "2-String Kite", part: 3, [.twoStringKite]),
         .init("turbotFish", "Turbot Fish", part: 3, [.turbotFish]),
         .init("finnedXWing", "Finned X-Wing", part: 3, [.finnedXWing, .sashimiXWing]),
-        .init("remotePair", "Remote Pair", part: 3, [.remotePair]),
         .init("uniqueness", "Unique Rectangles", part: 3,
-              [.uniqueRectangle1, .uniqueRectangle2, .uniqueRectangle4, .hiddenRectangle, .bugPlusOne]),
+              [.uniqueRectangle1, .uniqueRectangle2, .uniqueRectangle5, .uniqueRectangle4, .bugPlusOne]),
+        .init("quads", "Quads", part: 3, [.nakedQuad, .hiddenQuad]),
 
         .init("xyWing", "XY-Wing", part: 4, [.xyWing]),
         .init("xyzWing", "XYZ-Wing", part: 4, [.xyzWing]),
+        .init("remotePair", "Remote Pair", part: 4, [.remotePair]),
         .init("wWing", "W-Wing", part: 4, [.wWing]),
         .init("emptyRectangle", "Empty Rectangle", part: 4, [.emptyRectangle]),
         .init("swordfish", "Swordfish", part: 4, [.swordfish, .jellyfish]),
         .init("rectangles2", "Advanced Rectangles", part: 4,
               [.uniqueRectangleMissing, .uniqueRectangle3, .uniqueRectangle6]),
 
+        .init("rectangles", "Hidden & Avoidable", part: 5,
+              [.hiddenRectangle, .avoidableRectangle, .avoidableRectangle2]),
+        .init("coloring", "Coloring", part: 5, [.simpleColoring, .colorWrap, .multiColoring]),
         .init("xChain", "X-Chain", part: 5, [.xChain]),
         .init("xyChain", "XY-Chain", part: 5, [.xyChain]),
         .init("wxyzWing", "WXYZ-Wing", part: 5, [.wxyzWing]),
         .init("finnedSwordfish", "Finned Swordfish", part: 5,
               [.finnedSwordfish, .sashimiSwordfish, .finnedJellyfish, .sashimiJellyfish]),
-        .init("aic", "Nice Loops & AIC", part: 5, [.niceLoop, .discontinuousNiceLoop, .aic, .groupedAIC]),
+        .init("niceLoop", "Nice Loops", part: 5, [.niceLoop]),
 
+        .init("aic", "AIC", part: 6, [.discontinuousNiceLoop, .aic, .groupedAIC]),
         .init("als", "Almost Locked Sets", part: 6, [.alsXZ, .alsXYWing, .alsChain]),
+        .init("sueDeCoq", "Sue de Coq", part: 6, [.sueDeCoq]),
+        .init("frankenFish", "Franken Fish", part: 6, [.frankenFish]),
 
         .init("forcingChain", "Forcing Chains", part: 7, [.cellForcingChain, .unitForcingChain, .forcingContradiction]),
         .init("forcingNet", "Forcing Nets", part: 7, [.forcingNet]),
     ]
+
+    /// The tier a part teaches: part 1 is Beginner, part 7 Impossible. Every technique of a
+    /// part's chapters belongs to that tier (checked by `CampaignTests`).
+    public static func tier(ofPart part: Int) -> Difficulty { Difficulty(rawValue: part)! }
 
     public static func named(_ id: String) -> CampaignChapter? { all.first { $0.id == id } }
 

@@ -17,6 +17,18 @@ import Testing
         #expect(!taught.contains(.bruteForce))
     }
 
+    /// Parts line up with tiers, and every technique below Impossible has a chapter.
+    @Test func partsCoverTheirTiers() {
+        for ch in CampaignChapter.all {
+            let tier = CampaignChapter.tier(ofPart: ch.part)
+            for t in ch.family { #expect(t.level.tier == tier, "\(ch.id): \(t.rawValue) is \(t.level.name), not in part \(ch.part)") }
+        }
+        let taught = Set(CampaignChapter.all.flatMap(\.family))
+        for t in Technique.allCases where t.level.tier < .impossible {
+            #expect(taught.contains(t), "\(t.rawValue) (\(t.level.name)) has no campaign chapter")
+        }
+    }
+
     @Test func puzzleRoundTripsThroughJSON() throws {
         let p = CampaignPuzzle(chapter: "pointing", kind: .spotlight, member: .pointing,
                                puzzle: Grid(String(repeating: ".", count: 80) + "1")!,

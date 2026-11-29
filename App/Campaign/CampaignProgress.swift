@@ -54,6 +54,11 @@ final class CampaignProgress {
             for ch in CampaignChapter.all.prefix(n) { for s in ch.steps where s != .endless { state.completed.insert(Self.key(ch, s)) } }
             save()
         }
+        // `-campaignUndo <chapterId>`: that chapter unplayed, like one added before finished chapters.
+        if let i = args.firstIndex(of: "-campaignUndo"), i + 1 < args.count {
+            state.completed = state.completed.filter { !$0.hasPrefix("\(args[i + 1])/") }
+            save()
+        }
         #endif
     }
 
@@ -75,7 +80,15 @@ final class CampaignProgress {
 
     func isUnlocked(_ ch: CampaignChapter) -> Bool {
         let i = ch.index
-        return i == 0 || isComplete(CampaignChapter.all[i - 1])
+        if i == 0 || isComplete(CampaignChapter.all[i - 1]) { return true }
+        // A chapter already reached stays open, even if a newer chapter was added before it.
+        return CampaignChapter.all[i...].contains(where: hasProgress)
+    }
+
+    /// Whether any step of the chapter has been played to the end.
+    func hasProgress(_ ch: CampaignChapter) -> Bool {
+        let prefix = "\(ch.id)/"
+        return state.completed.contains { $0.hasPrefix(prefix) }
     }
 
     func isUnlocked(_ ch: CampaignChapter, _ s: CampaignStep) -> Bool {

@@ -46,6 +46,8 @@ sudokugen — Snowdoku puzzle tooling
       --enough N        stop favoring a target once it has N puzzles (endless: 3N; default 60)
       --bank FILE       seed from these puzzles (first column), e.g. App/Resources/Puzzles.tsv;
                         bank puzzles that qualify go straight into the endless pools
+      --drills FILE     also seed from these drills' puzzles (App/Resources/Drills.json); a
+                        spotlight seeds only from puzzles that use its own technique
       --iterations N    hill-climb steps per seed (default 150)
       --seeds FILES     start from the best puzzles already mined for each target (comma-separated
                         JSON-lines files from earlier runs; missing ones are skipped), so climbs
@@ -53,6 +55,9 @@ sudokugen — Snowdoku puzzle tooling
       --elites N        how many of a target's best puzzles to climb from (default 10)
       --coverage       instead, count the --bank puzzles that already qualify for each endless pool
       --seed N, --threads N
+  sudokugen campaign-cuts [--chapter IDs] [--member T,...] [--per N] --bank FILE --drills FILE
+                                           Spotlights cut from real solves (mid-solve starts), for
+                                           techniques the miner can't reach from givens
   sudokugen campaign-chapters              The campaign's chapters as JSON (for Design/achievements)
   sudokugen campaign-merge [--per N] [--endless N] FILE...
                                            Pick the bundled campaign from mined files: the best N per
@@ -608,13 +613,28 @@ case "campaign":
     let targets = chapters.flatMap { CampaignTarget.all(for: $0, kinds: kinds) }
     let target: @Sendable (CampaignTarget) -> Int = { t in t.kind == .endless ? enough * 3 : enough }
     // Bank puzzles that use a chapter's family are good seeds for it.
-    let bankSeeds: [String: [Grid]] = option("--bank", in: args).map { path in
+    let bank: [BankedPuzzle] = option("--bank", in: args).map { path in
         guard let text = try? String(contentsOfFile: path, encoding: .utf8) else { fail("Can't read \(path)") }
-        let bank = BankedPuzzle.parse(text)
-        return Dictionary(uniqueKeysWithValues: chapters.map { ch in
-            (ch.id, bank.filter { !ch.familySet.isDisjoint(with: $0.rating.counts.keys) }.map(\.puzzle))
-        })
+        return BankedPuzzle.parse(text)
+    } ?? []
+    let bankSeeds: [String: [Grid]] = Dictionary(uniqueKeysWithValues: chapters.map { ch in
+        (ch.id, bank.filter { !ch.familySet.isDisjoint(with: $0.rating.counts.keys) }.map(\.puzzle))
+    })
+    // A spotlight climbs from puzzles that use its own member: bank puzzles, plus the givens of
+    // that technique's drills (--drills, e.g. App/Resources/Drills.json), whose solve reaches it.
+    // Rare members (UR Type 5, Avoidable Rectangles) are lost among a family's common ones otherwise.
+    let drillPuzzles: [Technique: [Grid]] = option("--drills", in: args).map { path in
+        guard let data = FileManager.default.contents(atPath: path),
+              let drills = try? JSONDecoder().decode([Drill].self, from: data) else { fail("Can't read drills from \(path)") }
+        return Dictionary(grouping: drills, by: \.technique).mapValues { $0.map(\.puzzle) }
     } ?? [:]
+    let memberSeeds: [Technique: [Grid]] = Dictionary(uniqueKeysWithValues: Set(chapters.flatMap(\.family)).map { m in
+        (m, bank.filter { $0.rating.counts[m] != nil }.map(\.puzzle) + (drillPuzzles[m] ?? []))
+    })
+    @Sendable func seedPuzzles(_ t: CampaignTarget) -> [Grid] {
+        if let m = t.member, let own = memberSeeds[m], !own.isEmpty { return own }
+        return (bankSeeds[t.chapter.id] ?? []) + t.chapter.family.flatMap { drillPuzzles[$0] ?? [] }
+    }
     if args.contains("--coverage") {
         // How many bank puzzles already qualify for each chapter's endless pool.
         for ch in chapters {
@@ -698,7 +718,7 @@ case "campaign":
                 return t
             }
             // Seeds: a bank puzzle, a fresh sparse puzzle, or one of the best found so far (to climb further).
-            let seeds = bankSeeds[t.chapter.id] ?? []
+            let seeds = seedPuzzles(t)
             let carried = seedElites[t] ?? []
             let elites = found.with { f in
                 ((f[t] ?? [:]).values + carried).sorted { $0.score > $1.score }.prefix(eliteCount).map(\.puzzle)
@@ -730,6 +750,72 @@ case "campaign":
     encoder.outputFormatting = [.sortedKeys]
     for p in out { print(String(decoding: try encoder.encode(p), as: UTF8.self)) }
     FileHandle.standardError.write("\(out.count) puzzles from \(climbs.with { $0 }) climbs in \(Int(Date().timeIntervalSince(start)))s\n".data(using: .utf8)!)
+
+case "campaign-cuts":
+    // Spotlights for rare techniques, cut from real solves: walks the full solve of every puzzle
+    // that uses a spotlight's technique (bank lines and drills) and keeps each position just
+    // before a use where singles plus that technique finish the puzzle and singles alone don't.
+    // The position starts mid-solve with its candidates, like a mined spotlight.
+    let chapters: [CampaignChapter] = option("--chapter", in: args).map { list in
+        list.split(separator: ",").map { id in
+            guard let c = CampaignChapter.named(String(id)) else { fail("Unknown chapter \(id)") }
+            return c
+        }
+    } ?? CampaignChapter.all
+    let members = Set(option("--member", in: args)?.split(separator: ",").map(String.init) ?? [])
+    let perMember = Int(option("--per", in: args) ?? "") ?? 60
+    var sources: [(Technique?, Grid)] = []
+    if let path = option("--bank", in: args) {
+        guard let text = try? String(contentsOfFile: path, encoding: .utf8) else { fail("Can't read \(path)") }
+        sources += BankedPuzzle.parse(text).map { (nil, $0.puzzle) }
+    }
+    if let path = option("--drills", in: args) {
+        guard let data = FileManager.default.contents(atPath: path),
+              let drills = try? JSONDecoder().decode([Drill].self, from: data) else { fail("Can't read drills from \(path)") }
+        sources += drills.map { ($0.technique, $0.puzzle) }
+    }
+    let targets = chapters.flatMap { ch in ch.family.map { CampaignTarget(chapter: ch, kind: .spotlight, member: $0) } }
+        .filter { members.isEmpty || members.contains($0.member!.rawValue) }
+    let wanted = Set(targets.map { $0.member! })
+    let cuts = Locked<[Technique: [String: CampaignPuzzle]]>([:])
+    let allSources = sources
+    DispatchQueue.concurrentPerform(iterations: allSources.count) { i in
+        let (hint, puzzle) = allSources[i]
+        if let hint, !wanted.contains(hint) { return }
+        guard let solution = BruteForce.solution(puzzle) else { return }
+        let solver = HumanSolver()
+        var b = Board(puzzle)
+        var level = Level.beginner1
+        var steps = 0
+        while !b.isSolved, steps < 2000, let step = solver.nextStep(b, level: level) {
+            steps += 1
+            level = max(level, step.level)
+            if wanted.contains(step.technique), cuts.with({ ($0[step.technique]?.count ?? 0) < perMember }) {
+                for t in targets where t.member == step.technique {
+                    let a = CampaignAnalysis.analyze(b, allowed: t.allowed, focus: t.focus, routine: t.chapter.routine)
+                    guard a.solved, a.uses >= 1, !HumanSolver(allowing: t.withoutFocus).solve(b).solved else { continue }
+                    let p = CampaignPuzzle(chapter: t.chapter.id, kind: .spotlight, member: t.member, puzzle: puzzle,
+                                           values: b.grid, candidates: b.candidates, uses: a.uses,
+                                           outside: a.outside.sorted(), totalScore: a.totalScore)
+                    // One cut per solution grid and technique (the most uses).
+                    cuts.with { c in
+                        if c[step.technique]?[solution.string].map({ p.uses > $0.uses }) ?? true {
+                            c[step.technique, default: [:]][solution.string] = p
+                        }
+                    }
+                }
+            }
+            b.apply(step)
+        }
+    }
+    let all = cuts.with { $0 }
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = [.sortedKeys]
+    for t in targets {
+        let list = (all[t.member!] ?? [:]).values.sorted { $0.uses > $1.uses }
+        for p in list { print(String(decoding: try encoder.encode(p), as: UTF8.self)) }
+        FileHandle.standardError.write("\(t): \(list.count) cuts; uses max \(list.first?.uses ?? 0)\n".data(using: .utf8)!)
+    }
 
 case "campaign-chapters":
     struct Info: Encodable { var id: String; var title: String; var part: Int; var partName: String; var family: [String] }

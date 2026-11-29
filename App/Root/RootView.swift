@@ -83,6 +83,10 @@ struct RootView: View {
                 tab = .techniques
                 techniquePath = [t]
             }
+            if let i = args.firstIndex(of: "-campaignPath") {
+                playPath = [.campaign]
+                if i + 1 < args.count, CampaignChapter.named(args[i + 1]) != nil { playPath.append(.chapter(args[i + 1])) }
+            }
             await store.applyDebugArguments()
         }
         #endif
