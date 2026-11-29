@@ -28,14 +28,12 @@ targets:
       - package: SudokuCore
         product: SudokuCore
       - sdk: GameKit.framework
-    entitlements:
-      path: Snowdoku.entitlements
-      properties:
-        com.apple.developer.game-center: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: net.snowskeleton.snowdoku
         PRODUCT_NAME: Snowdoku
+        # Game Center. Edit the files directly (both of them); Debug adds the move log's exception.
+        CODE_SIGN_ENTITLEMENTS: Snowdoku.entitlements
         MARKETING_VERSION: "0.1"
         CURRENT_PROJECT_VERSION: "7"
         SWIFT_VERSION: "6.0"
@@ -55,6 +53,10 @@ targets:
         ENABLE_APP_SANDBOX: YES
         # Game Center talks to Apple's servers.
         ENABLE_OUTGOING_NETWORK_CONNECTIONS: YES
+      configs:
+        # Debug adds a sandbox exception for the developer move log (App/Game/Model/MoveLog.swift).
+        Debug:
+          CODE_SIGN_ENTITLEMENTS: Snowdoku-Debug.entitlements
   SnowdokuUITests:
     type: bundle.ui-testing
     platform: iOS

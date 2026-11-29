@@ -22,7 +22,7 @@ final class Game {
     let drill: Drill?
     /// Set for a campaign game (a level, or a drill of a chapter's drill round).
     let campaign: CampaignContext?
-    var drillState: DrillState = .searching
+    var drillState: DrillState = .searching { didSet { traceSet("setDrillState", ["state": drillState.rawValue]) } }
     /// In a campaign drill round: whether this drill counted (set once its move is found).
     var campaignDrillClean: Bool?
     /// Every instance of the drill's technique in the starting position, computed in the background.
@@ -31,7 +31,7 @@ final class Game {
     /// are ignored, and a move inside it that isn't the answer bounces back with `coach` feedback.
     let spotlight: Spotlight?
     /// The coaching card over the controls: a spotlight's intro, or why a move wasn't the answer.
-    var coach: Coach?
+    var coach: Coach? { didSet { if coach == nil { traceSet("closeCoach") } } }
 
     private(set) var values: [UInt8] {
         didSet {
@@ -53,19 +53,22 @@ final class Game {
     private(set) var centeredNotes = CellSet()
     private(set) var autoNotes = CellSet()
     /// The selected cell. Setting it (to anything) ends a multi-selection.
-    var selected: Int? { didSet { multiSelection = CellSet() } }
+    var selected: Int? { didSet { multiSelection = CellSet(); traceSet("setSelected", ["cell": selected ?? -1]) } }
     /// Two or more cells selected by dragging with nothing armed (`selected` is the first of them).
     /// Pad digits, Erase and the note-style switch then apply to all of them at once.
     private(set) var multiSelection = CellSet()
     /// Every selected cell: the multi-selection, else the selected cell.
     var selectedCells: [Int] { multiSelection.isEmpty ? (selected.map { [$0] } ?? []) : multiSelection.array }
-    var armed: ArmedDigit?
+    var armed: ArmedDigit? {
+        didSet { traceSet("setArmed", armed.map { ["digit": $0.digit, "small": $0.small, "kind": "\($0.kind)"] } ?? [:]) }
+    }
     /// One-pad layout: what the pad enters.
     var padMode = PadMode.digits {
         // An armed digit follows the switch, so it keeps applying what the pad now shows.
         didSet {
             if let a = armed { armed = ArmedDigit(digit: a.digit, small: padMode != .digits, kind: padMode.noteKind) }
             if padMode != .digits { lastNoteMode = padMode }
+            traceSet("setPadMode", ["mode": "\(padMode)"])
         }
     }
     /// The note mode a long-press switches back to from Digits.
@@ -80,7 +83,10 @@ final class Game {
     private(set) var hintsUsed: Int
     private(set) var isComplete: Bool
     var hint: HintSession? {
-        didSet { if let h = hint { lastHint = RememberedHint(session: h, values: values, notes: notes) } }
+        didSet {
+            if let h = hint { lastHint = RememberedHint(session: h, values: values, notes: notes) }
+            traceSet(hint == nil ? "closeHint" : "setHint", ["level": hint.map { $0.level.rawValue } ?? -1])
+        }
     }
     /// The last hint shown and the board it was shown on, so reopening it picks up where the player
     /// left off: free while the board is unchanged, at the same level if the same step comes back.
@@ -360,6 +366,7 @@ final class Game {
     }
 
     func undo() {
+        let t = trace("undo"); defer { t.end() }
         guard !autoCompleting, let s = undoStack.popLast() else { return }
         redoStack.append(snapshot)
         untracked = true
@@ -373,6 +380,7 @@ final class Game {
     }
 
     func redo() {
+        let t = trace("redo"); defer { t.end() }
         guard !autoCompleting, let s = redoStack.popLast() else { return }
         undoStack.append(snapshot)
         untracked = true
@@ -388,6 +396,7 @@ final class Game {
     /// Tapping a cell applies the armed digit, or toggles selection.
     /// `asNote`: shift-click, which enters the armed digit as a note whichever pad it was armed from.
     func tapCell(_ c: Int, asNote: Bool = false) {
+        let t = trace("tapCell", ["cell": c, "asNote": asNote]); defer { t.end() }
         guard !autoCompleting, inSpotlight(c) else { return }
         if let a = armed {
             if a.small { toggleNote(a.digit, at: c, kind: a.kind) }
@@ -405,6 +414,7 @@ final class Game {
     /// otherwise arm the digit so it can be applied to many cells. Tapping the armed digit disarms it.
     /// `kind`: how an added note is drawn (the one-pad mode, or the Manual / Auto setting).
     func tapDigit(_ d: Int, small: Bool, kind: NoteKind = .grid) {
+        let t = trace("tapDigit", ["digit": d, "small": small, "kind": "\(kind)"]); defer { t.end() }
         guard !autoCompleting else { return }
         if !multiSelection.isEmpty {
             applyToSelection(d, kind: small ? kind : Prefs.noteNotation.kind)
@@ -428,12 +438,14 @@ final class Game {
     }
 
     func clearSelection() {
+        let t = trace("clearSelection"); defer { t.end() }
         selected = nil
         armed = nil
         lastDigit = nil
     }
 
     func place(_ d: Int, at c: Int) {
+        let t = trace("place", ["digit": d, "cell": c]); defer { t.end() }
         guard !isComplete, !isGiven(c), inSpotlight(c) else { return }
         if spotlightActive && values[c] != UInt8(d) && !answersSpotlight(d, at: c) { bounce(d, at: c); return }
         if values[c] == UInt8(d) {
@@ -525,6 +537,7 @@ final class Game {
 
     /// Right-click: remove the armed digit's note from a cell (never adds one).
     func removeArmedNote(at c: Int) {
+        let t = trace("removeArmedNote", ["cell": c]); defer { t.end() }
         guard !autoCompleting, let a = armed, notes[c] & Mask.bit(a.digit) != 0 else { return }
         toggleNote(a.digit, at: c, confirms: false)
     }
@@ -555,6 +568,7 @@ final class Game {
     /// or removes the note, and every cell it crosses gets the same change. With nothing armed it
     /// selects the cells it crosses.
     func beginStroke(at c: Int, onePad: Bool) {
+        let t = trace("beginStroke", ["cell": c, "onePad": onePad]); defer { t.end() }
         guard !autoCompleting, !isComplete else { return }
         guard inSpotlight(c) else { return }
         guard armed != nil else {
@@ -585,6 +599,7 @@ final class Game {
 
     /// Applies the drag to `c`, once per cell per drag.
     func extendStroke(to c: Int) {
+        let t = trace("extendStroke", ["cell": c]); defer { t.end() }
         guard var s = stroke, !isComplete, !s.visited.contains(c) else { return }
         s.visited.insert(c)
         defer { stroke = s }
@@ -599,7 +614,7 @@ final class Game {
         }
     }
 
-    func endStroke() { stroke = nil }
+    func endStroke() { let t = trace("endStroke"); defer { t.end() }; stroke = nil }
 
     /// A pad digit with several cells selected, always as a note (a big digit too: a value goes in
     /// one cell at a time). It is added to every empty selected cell unless all of them have it, in
@@ -631,6 +646,7 @@ final class Game {
     /// last note mode (Notes or Center) trade places; with two, the armed digit moves to the other pad
     /// (with nothing armed there's no mode to switch).
     func switchEntryMode(onePad: Bool) {
+        let t = trace("switchEntryMode", ["onePad": onePad]); defer { t.end() }
         guard !autoCompleting, !isComplete else { return }
         if onePad {
             padMode = padMode == .digits ? lastNoteMode : .digits
@@ -645,6 +661,7 @@ final class Game {
     /// Picking a mode on the one-pad switch. Notes or Center with selected cells that have notes also
     /// redraws their notes that way, so the button toggles the cells' style (undoably).
     func choosePadMode(_ m: PadMode) {
+        let t = trace("choosePadMode", ["mode": "\(m)"]); defer { t.end() }
         padMode = m
         guard m != .digits, !isComplete else { return }
         let cells = selectedCells.filter { values[$0] == 0 && notes[$0] != 0 && noteKind($0) != m.noteKind }
@@ -679,6 +696,7 @@ final class Game {
     /// player's notes have earned enters it as a digit instead (`enterEarnedNote`); right-click,
     /// which only ever removes, passes false.
     func toggleNote(_ d: Int, at c: Int, kind: NoteKind = .grid, confirms: Bool = true) {
+        let t = trace("toggleNote", ["digit": d, "cell": c, "kind": "\(kind)", "confirms": confirms]); defer { t.end() }
         guard !isComplete, values[c] == 0, inSpotlight(c), mayMove() else { return }
         if confirms && enterEarnedNote(d, at: c) { return }
         pushUndo()
@@ -701,6 +719,7 @@ final class Game {
     }
 
     func erase() {
+        let t = trace("erase"); defer { t.end() }
         guard !isComplete, !autoCompleting else { return }
         let cells = selectedCells.filter { !isGiven($0) && (values[$0] != 0 || notes[$0] != 0) }
         guard !cells.isEmpty, mayMove(touching: cells) else { return }
@@ -713,6 +732,7 @@ final class Game {
 
     /// Fills every empty cell with all candidates that don't conflict with placed values.
     func fillNotes() {
+        let t = trace("fillNotes"); defer { t.end() }
         guard !isComplete, mayMove() else { return }
         pushUndo()
         breakFirstRun()
@@ -731,6 +751,7 @@ final class Game {
     /// Moves the selection one cell, one box (same position in the neighboring box), or to the edge.
     /// Cell and box moves wrap around the board.
     func moveSelection(dr: Int, dc: Int, kind: MoveKind = .cell) {
+        let t = trace("moveSelection", ["dr": dr, "dc": dc, "kind": "\(kind)"]); defer { t.end() }
         let c = selected ?? lastCell ?? 40
         var r = c / 9, col = c % 9
         switch kind {
@@ -793,6 +814,7 @@ final class Game {
 
     /// Fills the rest of the board, one cell at a time unless `animated` is false.
     func autoComplete(animated: Bool) async {
+        let t = trace("autoComplete", ["animated": animated]); defer { t.end() }
         guard let placements = remainingPlacements() else { return }
         pushUndo()
         pauseClock()
@@ -904,6 +926,7 @@ final class Game {
 
     /// First press computes a hint at the nudge level; later presses reveal more.
     func requestHint() {
+        let t = trace("requestHint"); defer { t.end() }
         guard !isComplete else { return }
         if var h = hint {
             if var next = HintLevel(rawValue: h.level.rawValue + 1) {
@@ -943,6 +966,7 @@ final class Game {
 
     /// Applies what the current hint shows (fixes mistakes, restores notes or performs the step).
     func applyHint() {
+        let t = trace("applyHint"); defer { t.end() }
         guard let h = hint else { return }
         // Wrong digits: go back to before the first of them, notes and all, when undo reaches that far.
         if case .wrongValues = h.hint, let n = undosToLastCorrect {

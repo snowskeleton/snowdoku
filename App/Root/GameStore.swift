@@ -7,7 +7,11 @@ import SudokuCore
 /// Statistics are app-wide and live in `StatsStore`.
 @Observable @MainActor
 final class GameStore {
+    #if DEBUG && (os(macOS) || targetEnvironment(simulator))
+    var game: Game? { didSet { MoveLog.watch(game) } }
+    #else
     var game: Game?
+    #endif
     var isPlaying = false
     var generating: String?
     var errorMessage: String?
@@ -49,6 +53,9 @@ final class GameStore {
         if let r = mostRecent?.record {
             game = Game(record: r)
             game?.pauseClock()
+            #if DEBUG && (os(macOS) || targetEnvironment(simulator))
+            MoveLog.watch(game)
+            #endif
         }
     }
 
@@ -361,6 +368,12 @@ final class GameStore {
         // The Mac sidebar mounts the Play stack late and drops a push that's already
         // pending when it appears, so let the window settle first.
         try? await Task.sleep(for: .milliseconds(500))
+        #endif
+        #if os(macOS) || targetEnvironment(simulator)
+        if let path = value(after: "-replay") {
+            await replay(path, steps: value(after: "-replaySteps").flatMap(Int.init))
+            return
+        }
         #endif
         if let p = value(after: "-puzzle"), let grid = Grid(p) {
             start(puzzle: grid)

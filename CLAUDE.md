@@ -167,6 +167,8 @@ sleep 5; xcrun simctl io "$SIM" screenshot <scratchpad>/shot.png
 - `-dumpLessons`: render every lesson picture with its caption to PNGs in the app's temporary folder (`xcrun simctl get_app_container <sim> net.snowskeleton.snowdoku data` + `/tmp/lessons`), for reviewing them all at once
 - `-campaignDone <n>`: the first n chapters finished; `-campaignUndo <chapterId>` then marks one unplayed; `-resetCampaign` clears progress; `-resetGames` clears saved games and what Continue resumes
 
+**Move log** (DEBUG builds on the Mac and in the simulator; never in TestFlight or the App Store): every action on the game on screen is written live, one JSON line each, to `~/Library/Logs/Snowdoku/MoveLogs/` on the Mac (allowed by `Snowdoku-Debug.entitlements`, the Debug configuration's entitlements) or the simulator app's `Library/Application Support/MoveLogs/`. `latest.jsonl` links to the game played last. The first line has the whole `GameRecord` and the settings; each later line has `op`, `args` (cells as indexes 0–80) and the `state` after it (cells named `r1c1`). `-replay <file> [-replaySteps n]` plays one back (a bare name is read from MoveLogs) and writes `replay-report.txt` there, listing every move whose state doesn't match the log. A new input method on `Game` needs `let t = trace("name", [...]); defer { t.end() }` and a case in `GameStore+Replay.swift`.
+
 UI tests find cells by accessibility label `Row r, column c, …` (spotlit cells end with `, in focus`) and big pad digits by a label that starts with `"<d>,"`.
 
 ## Releasing (TestFlight and App Store)
