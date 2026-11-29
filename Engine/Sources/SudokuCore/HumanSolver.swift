@@ -38,9 +38,9 @@ public struct HumanSolver: Sendable {
         ChainStrategy(mode: .x), ChainStrategy(mode: .xy), ChainStrategy(mode: .niceLoop), ChainStrategy(mode: .discontinuous),
         ChainStrategy(mode: .aic), ChainStrategy(mode: .grouped),
         // Almost locked sets and generalized fish.
-        SueDeCoq(), ALSXZ(), ALSXYWing(), ALSChain(), DeathBlossom(), GeneralFish(kind: .franken),
-        // Last resort.
-        GeneralFish(kind: .mutant), KrakenFish(),
+        SueDeCoq(), ALSXZ(), ALSXYWing(), ALSChain(), GeneralFish(kind: .franken),
+        // Last resort: Impossible only, as HoDoKu leaves these out of its default solver.
+        DeathBlossom(), GeneralFish(kind: .mutant), KrakenFish(),
         ForcingChain(kind: .cell), ForcingChain(kind: .unit), ForcingChain(kind: .contradiction), ForcingNet(),
     ]
 

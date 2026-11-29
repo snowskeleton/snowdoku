@@ -26,6 +26,6 @@ extension Technique: @retroactive Identifiable {
 extension Level {
     /// "X-Wing, Finned X-Wing and Sashimi X-Wing": what the level adds.
     var blurb: String {
-        self == .impossible ? "Forcing chains and nets, Kraken and Mutant Fish" : newTechniques.map(\.name).formatted()
+        self == .impossible ? "Forcing chains and nets, Kraken and Mutant Fish, Death Blossom" : newTechniques.map(\.name).formatted()
     }
 }

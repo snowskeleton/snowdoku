@@ -32,6 +32,20 @@ import Testing
         #expect(Technique.remotePair.level == .hard1 && Technique.finnedXWing.level == .medium1)
     }
 
+    /// HoDoKu's default solver leaves out Kraken, Mutant and Franken Jellyfish and Death Blossom, and
+    /// so do we below Impossible: no puzzle rated Master or easier needs them.
+    @Test func hodokuSkippedTechniquesAreImpossibleOnly() throws {
+        for t in [Technique.krakenFish, .mutantFish, .deathBlossom] { #expect(t.level == .impossible, "\(t.name)") }
+        #expect(Technique.frankenFish.level == .master3)
+        // (Franken Fish stops at Swordfish size, `GeneralFish`, so there is no Franken Jellyfish.)
+        let url = URL(filePath: #filePath).deletingLastPathComponent()
+            .appending(path: "../../../App/Resources/Puzzles.tsv").standardized
+        let bank = BankedPuzzle.parse(try String(contentsOf: url, encoding: .utf8))
+        for p in bank where p.level < .impossible {
+            #expect(p.rating.counts.keys.allSatisfy { $0.level < .impossible }, "\(p.puzzle)")
+        }
+    }
+
     @Test func oldSavesWithExtremeStillDecode() throws {
         let decoded = try JSONDecoder().decode([Level].self, from: Data(#"["extreme","impossible","hard2"]"#.utf8))
         #expect(decoded == [.impossible, .impossible, .hard2])

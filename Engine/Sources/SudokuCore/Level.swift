@@ -5,7 +5,9 @@
 /// solve is unusually long (`Rating.level`).
 ///
 /// Impossible has no numbered levels: it is the techniques of last resort (forcing chains and nets,
-/// Kraken and Mutant Fish), which no other level expects.
+/// Kraken and Mutant Fish, Death Blossom), which no other level expects. Like HoDoKu, which leaves
+/// Kraken, Mutant and Franken Jellyfish and Death Blossom out of its default solver, no puzzle
+/// below Impossible needs them. (Our Franken Fish stops at size 3, so it has no Franken Jellyfish.)
 ///
 /// Raw values are stable identifiers (stored in puzzle banks and saved games).
 public enum Level: String, CaseIterable, Comparable, Codable, Sendable {
@@ -76,8 +78,8 @@ public enum Level: String, CaseIterable, Comparable, Codable, Sendable {
         case .expert4: [.finnedSwordfish, .sashimiSwordfish, .finnedJellyfish, .sashimiJellyfish, .niceLoop]
         case .master1: [.discontinuousNiceLoop, .aic, .groupedAIC]
         case .master2: [.alsXZ, .alsXYWing, .sueDeCoq]
-        case .master3: [.alsChain, .frankenFish, .deathBlossom]
-        case .impossible: [.mutantFish, .krakenFish, .cellForcingChain, .unitForcingChain,
+        case .master3: [.alsChain, .frankenFish]
+        case .impossible: [.deathBlossom, .mutantFish, .krakenFish, .cellForcingChain, .unitForcingChain,
                         .forcingContradiction, .forcingNet, .bruteForce]
         }
     }
