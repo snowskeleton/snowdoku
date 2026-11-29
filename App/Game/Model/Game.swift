@@ -111,6 +111,9 @@ final class Game {
     private(set) var revealed: Candidate?
     /// The last move, if it placed this digit here: entering it again undoes it (`Prefs.reenterUndoes`).
     private var lastPlaced: Candidate?
+    /// The last move, if one tap added this note here. Tapping it again takes it back out, even
+    /// when it's earned, so a stray touch and a quick second tap to clear it don't enter a digit.
+    private var justNoted: Candidate?
 
     private var accumulated: Double
     private var resumedAt: Date?
@@ -363,6 +366,7 @@ final class Game {
         redoStack.removeAll()
         hint = nil
         lastPlaced = nil
+        justNoted = nil
     }
 
     func undo() {
@@ -374,6 +378,7 @@ final class Game {
         untracked = false
         hint = nil
         lastPlaced = nil
+        justNoted = nil
         // Undoing the unrevealed digit is a correction: it's never counted.
         if let u = unrevealed, values[u.cell] != UInt8(u.digit) { unrevealed = nil }
         refreshAutoComplete()
@@ -388,6 +393,7 @@ final class Game {
         untracked = false
         hint = nil
         lastPlaced = nil
+        justNoted = nil
         refreshAutoComplete()
     }
 
@@ -698,20 +704,22 @@ final class Game {
     func toggleNote(_ d: Int, at c: Int, kind: NoteKind = .grid, confirms: Bool = true) {
         let t = trace("toggleNote", ["digit": d, "cell": c, "kind": "\(kind)", "confirms": confirms]); defer { t.end() }
         guard !isComplete, values[c] == 0, inSpotlight(c), mayMove() else { return }
-        if confirms && enterEarnedNote(d, at: c) { return }
+        if confirms && justNoted != Candidate(c, d) && enterEarnedNote(d, at: c) { return }
         pushUndo()
         breakFirstRun()
         notes[c] ^= Mask.bit(d)
-        if notes[c] & Mask.bit(d) != 0 { setNoteKind(kind, at: c) }
+        if notes[c] & Mask.bit(d) != 0 { setNoteKind(kind, at: c); justNoted = Candidate(c, d) }
     }
 
     /// "Fill in earned digits": tapping a note the player's own notes have proved (`EarnedDigit`:
-    /// the cell's only note, or a row, column or box's only spot for
-    /// it) enters it as a digit, as if typed, instead of removing it. Only the tapped cell, and
-    /// only on a tap: nothing fills by itself. Off in drills, which check one move themselves.
+    /// the cell's last note after others were ruled out, or the last note of its digit left in a
+    /// row, column or box that was worked out) enters it as a digit, as if typed, instead of
+    /// removing it. Only the tapped cell, and only on a tap: nothing fills by itself, and a note
+    /// the previous tap added comes back out (`justNoted`). Off in drills, which check one move
+    /// themselves.
     private func enterEarnedNote(_ d: Int, at c: Int) -> Bool {
         guard Prefs.fillEarnedDigits, drill == nil,
-              EarnedDigit.isEarned(d, at: c, values: values, notes: notes) else { return false }
+              EarnedDigit.isEarned(d, at: c, values: values, notes: notes, everNoted: everNoted) else { return false }
         pushUndo()
         writeValue(d, at: c)
         lastPlaced = Candidate(c, d)

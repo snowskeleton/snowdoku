@@ -2,17 +2,21 @@ import Testing
 @testable import SudokuCore
 
 @Suite struct EarnedDigitTests {
-    /// An empty board with no notes.
+    /// An empty board with no notes. `everNoted` follows `notes` the way the app's does: a note
+    /// stays in it after it's removed, until the cell gets a digit.
     struct Pos {
         var values = [UInt8](repeating: 0, count: 81)
         var notes = [DigitMask](repeating: 0, count: 81)
+        var everNoted = [DigitMask](repeating: 0, count: 81)
 
         mutating func note(_ cells: [Int], _ digits: [Int]) {
-            for c in cells { notes[c] = Mask.from(digits) }
+            for c in cells { notes[c] = Mask.from(digits); everNoted[c] |= notes[c] }
         }
+        mutating func add(_ d: Int, at c: Int) { notes[c] |= Mask.bit(d); everNoted[c] |= Mask.bit(d) }
         mutating func remove(_ d: Int, at c: Int) { notes[c] &= ~Mask.bit(d) }
+        mutating func place(_ d: Int, at c: Int) { values[c] = UInt8(d); notes[c] = 0; everNoted[c] = 0 }
         func earned(_ d: Int, at c: Int) -> Bool {
-            EarnedDigit.isEarned(d, at: c, values: values, notes: notes)
+            EarnedDigit.isEarned(d, at: c, values: values, notes: notes, everNoted: everNoted)
         }
     }
 
@@ -29,10 +33,11 @@ import Testing
         #expect(p.earned(3, at: 40))
     }
 
-    @Test func aLoneNoteIsEarnedEvenIfItNeverHadCompany() {
+    @Test func aCellThatOnlyEverHadOneNoteProvesNothing() {
+        // One digit at a time across the board: every cell has a single note for a while.
         var p = Pos()
         p.note([40], [3])
-        #expect(p.earned(3, at: 40))
+        #expect(!p.earned(3, at: 40))
     }
 
     @Test func aNoteWithOthersBesideItIsNotANakedSingle() {
@@ -60,12 +65,13 @@ import Testing
 
     @Test func aFilledCellIsNeverEarned() {
         var p = Pos()
-        p.note([40], [3])
+        p.note([40], [3, 8])
+        p.remove(8, at: 40)
         p.values[40] = 2
         #expect(!p.earned(3, at: 40))
     }
 
-    // MARK: Hidden singles
+    // MARK: Last in a house, fully noted
 
     @Test func theOnlyCopyInAFullyNotedRowIsEarned() {
         var p = Pos()
@@ -88,26 +94,57 @@ import Testing
         #expect(p.earned(7, at: 10))
     }
 
-    @Test func aLoneNoteThatIsTheHousesOnlyCopyIsEarned() {
-        var p = Pos()
-        p.note(Self.row0, [1, 2])
-        p.note([4], [5])
-        #expect(p.earned(5, at: 4))
-    }
-
-    @Test func aHouseWithAnUnnotedEmptyCellIsNotWorkedOut() {
-        var p = Pos()
-        p.note(Self.row0.filter { $0 != 7 }, [1, 2])
-        p.note([4], [1, 5])
-        #expect(!p.earned(5, at: 4))
-    }
-
     @Test func placedCellsDontNeedNotes() {
         var p = Pos()
         p.values[0] = 9; p.values[1] = 8; p.values[2] = 7
         p.note(Array(3..<9), [1, 2])
         p.note([4], [1, 5])
         #expect(p.earned(5, at: 4))
+    }
+
+    // MARK: Last in a house, one digit at a time
+
+    @Test func theLastOfADigitsNotesInABoxIsEarned() {
+        // Only 2s noted: two in box 1. Removing one leaves the other the last 2 there.
+        var p = Pos()
+        p.note([0, 10], [2])
+        #expect(!p.earned(2, at: 0), "two 2s in the box: the penultimate isn't earned")
+        #expect(!p.earned(2, at: 10))
+        p.remove(2, at: 10)
+        #expect(p.earned(2, at: 0))
+    }
+
+    @Test func aDigitPlacedInARivalCellLeavesNoTrace() {
+        // A placed cell forgets its notes, so it doesn't show the box was worked out.
+        var p = Pos()
+        p.note([0, 10], [2])
+        p.place(6, at: 10)
+        #expect(!p.earned(2, at: 0))
+    }
+
+    @Test func aNoteClearedByAPlacedDigitCounts() {
+        // r2c3 used to note 2 (the player or a placed digit took it out): r1c1 is box 1's last 2.
+        var p = Pos()
+        p.note([0, 11], [2])
+        p.remove(2, at: 11)
+        #expect(p.earned(2, at: 0))
+    }
+
+    @Test func aFirstNoteInAnUnnotedHouseIsNotTheLastOne() {
+        var p = Pos()
+        p.note([4], [5])
+        #expect(!p.earned(5, at: 4))
+        p.note([4], [1, 5])   // cell by cell, the first cell noted
+        #expect(!p.earned(5, at: 4))
+    }
+
+    @Test func aRemovedRivalElsewhereDoesntCount() {
+        // A 5 removed from r2c1 says nothing about row 1.
+        var p = Pos()
+        p.note([9], [5]); p.remove(5, at: 9)
+        p.note([3], [5])
+        // r2c1 and r1c4 share no house.
+        #expect(!p.earned(5, at: 3))
     }
 
     @Test func aSecondCopyInTheHouseMeansNoSingle() {
@@ -125,8 +162,6 @@ import Testing
     }
 
     @Test func onlyTheTappedCellIsEverEarned() {
-        // Two 5s in the row: removing one leaves the other the row's only 5, but that's earned
-        // only when the player taps it, never as a side effect of the removal.
         var p = Pos()
         p.note(Self.row0, [1, 2])
         p.note([0, 6], [1, 5])

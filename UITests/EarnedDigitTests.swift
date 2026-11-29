@@ -1,8 +1,9 @@
 import XCTest
 
 /// Smart Grid → Fill in earned digits: tapping a note the player's notes have proved (the cell's
-/// only note, or the only spot for the digit in a fully noted row,
-/// column or box) enters it as a digit. Nothing fills by itself, and never in another cell. Positions are in `BoardInputTests.puzzle`; Fill gives every empty cell its candidates.
+/// last note after others were removed, or the last note of its digit in a row, column or box
+/// that was worked out) enters it as a digit. Nothing fills by itself, never in another cell, and
+/// a note the previous tap added comes back out. Positions are in `BoardInputTests.puzzle`; Fill gives every empty cell its candidates.
 final class EarnedDigitTests: XCTestCase {
     var app: XCUIApplication!
 
@@ -45,13 +46,29 @@ final class EarnedDigitTests: XCTestCase {
         XCTAssertEqual(label(2, 2), "Row 2, column 2, notes 4 7", "and clears its peers' 2s")
     }
 
-    func testTappingALoneNoteEntersIt() {
+    func testASecondTapOnANoteJustAddedTakesItBackOut() {
         launch()
+        // Box 1 once had a 1 in r1c3, so a 1 in r3c1 is the box's last one: earned.
+        tapNote(1, 1, 3)
+        tapNote(1, 1, 3)
         app.buttons["Note 1"].tap()
         cell(3, 1).tap()
         XCTAssertEqual(label(3, 1), "Row 3, column 1, notes 1")
         cell(3, 1).tap()
-        XCTAssertEqual(label(3, 1), "Row 3, column 1, 1", "the cell's only note, tapped: it goes in")
+        XCTAssertEqual(label(3, 1), "Row 3, column 1, empty", "a stray touch and a quick tap to clear it enter nothing")
+        cell(3, 1).tap()
+        cell(9, 1).tap()   // another move in between
+        XCTAssertEqual(label(3, 1), "Row 3, column 1, notes 1")
+        cell(3, 1).tap()
+        XCTAssertEqual(label(3, 1), "Row 3, column 1, 1", "tapped later, it's earned")
+    }
+
+    func testAFirstNoteIsNotTheLastOne() {
+        launch()
+        tapNote(1, 3, 1)
+        tapNote(2, 1, 3)
+        tapNote(1, 3, 1)
+        XCTAssertEqual(label(3, 1), "Row 3, column 1, empty", "nothing else in its houses was ever noted")
     }
 
     func testCellFirstNoteEntry() {
@@ -107,16 +124,18 @@ final class EarnedDigitTests: XCTestCase {
         XCTAssertEqual(label(5, 3), "Row 5, column 3, 6")
     }
 
-    func testAHouseWithAnUnnotedCellIsNotWorkedOut() {
+    func testThePenultimateNoteOfADigitInABoxComesOut() {
         launch()
-        app.buttons["Fill"].tap()
-        cell(3, 4).tap()
-        app.buttons["Erase"].tap()
-        XCTAssertEqual(label(3, 4), "Row 3, column 4, empty")
-        cell(3, 4).tap()   // deselect
-        tapNote(1, 3, 7)
-        tapNote(1, 3, 1)
-        XCTAssertEqual(label(3, 1), "Row 3, column 1, notes 2", "row 3 has an empty cell with no notes, so the tap removes the 1")
+        // One digit at a time: only 2s noted, three of them in box 1.
+        app.buttons["Note 2"].tap()
+        cell(1, 3).tap(); cell(2, 2).tap(); cell(3, 1).tap()
+        app.buttons["Note 2"].tap()
+        tapNote(2, 2, 2)
+        XCTAssertEqual(label(2, 2), "Row 2, column 2, empty")
+        tapNote(2, 1, 3)
+        XCTAssertEqual(label(1, 3), "Row 1, column 3, empty", "the penultimate 2 comes out")
+        tapNote(2, 3, 1)
+        XCTAssertEqual(label(3, 1), "Row 3, column 1, 2", "the last 2 left in the box goes in")
     }
 
     // MARK: Setting, undo, one pad
