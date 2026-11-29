@@ -680,8 +680,22 @@ final class Game {
         guard !isComplete, values[c] == 0, inSpotlight(c), mayMove() else { return }
         pushUndo()
         breakFirstRun()
+        let before = notes[c]
         notes[c] ^= Mask.bit(d)
         if notes[c] & Mask.bit(d) != 0 { setNoteKind(kind, at: c) }
+        fillEarnedDigit(toggled: d, at: c, before: before)
+    }
+
+    /// "Fill in earned digits": when one note toggle leaves the player's notes forcing a digit
+    /// (`EarnedDigit`), it goes in as a value, in the same undo step as the note. It reads the
+    /// player's notes, not the solution, so a wrong conclusion fills (and counts) like a typed one.
+    /// Off in drills: they ask for one move and check it themselves.
+    private func fillEarnedDigit(toggled d: Int, at c: Int, before: DigitMask) {
+        guard Prefs.fillEarnedDigits, drill == nil,
+              let e = EarnedDigit.find(values: values, notes: notes, cell: c, digit: d, before: before) else { return }
+        writeValue(e.digit, at: e.cell)
+        lastPlaced = e
+        flashes[e.cell] += 1
     }
 
     func erase() {

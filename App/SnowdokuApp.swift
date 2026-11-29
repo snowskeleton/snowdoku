@@ -20,8 +20,9 @@ struct SnowdokuApp: App {
 
         #if os(macOS)
         Settings {
-            SettingsView()
-                .frame(width: 460)
+            // A stack so the Smart Grid link can open its page in the Settings window.
+            NavigationStack { SettingsView() }
+                .frame(width: 460, height: 620)
         }
         #endif
     }

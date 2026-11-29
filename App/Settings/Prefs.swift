@@ -23,6 +23,8 @@ enum Prefs {
     static var delayMistakes: Bool { bool("delayMistakes", true) }
     /// Entering the digit just placed again undoes the placement (notes come back) instead of erasing it.
     static var reenterUndoes: Bool { bool("reenterUndoes", true) }
+    /// A note toggle that leaves the player's notes forcing a digit enters it (`EarnedDigit`).
+    static var fillEarnedDigits: Bool { bool("fillEarnedDigits", true) }
     static var mistakeMode: MistakeMode { MistakeMode(rawValue: UserDefaults.standard.string(forKey: "mistakeMode") ?? "") ?? .conflicts }
 
     /// One-time resets of saved settings, for defaults we change on purpose for everyone

@@ -7,7 +7,7 @@ final class HintPanelTests: XCTestCase {
 
     func launch(_ extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-puzzle", BoardInputTests.puzzle] + (extra.contains("-padLayout") ? [] : ["-padLayout", "twoPads"]) + extra
+        app.launchArguments = ["-puzzle", BoardInputTests.puzzle] + (extra.contains("-padLayout") ? [] : ["-padLayout", "twoPads"]) + (extra.contains("-noteNotation") ? [] : ["-noteNotation", "manual"]) + extra
         app.launch()
         XCTAssertTrue(app.buttons["Hint"].firstMatch.waitForExistence(timeout: 10))
         return app
@@ -112,7 +112,8 @@ final class HintPanelTests: XCTestCase {
 
     /// A noted answer the player then removed still gets "Restore notes".
     func testRemovedAnswerStillGetsRestore() {
-        let app = launch(["-noteNotation", "manual"])
+        // Removing the 4 leaves one note, which Fill in earned digits would enter.
+        let app = launch(["-noteNotation", "manual", "-fillEarnedDigits", "NO"])
         XCTAssertTrue(cell(app, 1, 3).waitForExistence(timeout: 10))
         cell(app, 1, 3).tap()
         app.buttons["Note 1"].tap()

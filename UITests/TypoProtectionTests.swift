@@ -14,7 +14,7 @@ final class TypoProtectionTests: XCTestCase {
 
     func launch(_ extra: [String] = []) {
         app = XCUIApplication()
-        app.launchArguments = ["-padLayout", "twoPads", "-puzzle", BoardInputTests.puzzle, "-mistakeMode", "solution"] + extra
+        app.launchArguments = ["-padLayout", "twoPads", "-puzzle", BoardInputTests.puzzle, "-mistakeMode", "solution", "-noteNotation", "manual"] + extra
         app.launch()
         XCTAssertTrue(bigDigit(4).waitForExistence(timeout: 10))
     }
