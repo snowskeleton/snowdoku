@@ -53,6 +53,8 @@ public struct CampaignChapter: Hashable, Sendable, Identifiable {
         .init("wWing", "W-Wing", part: 4, [.wWing]),
         .init("emptyRectangle", "Empty Rectangle", part: 4, [.emptyRectangle]),
         .init("swordfish", "Swordfish", part: 4, [.swordfish, .jellyfish]),
+        .init("rectangles2", "Advanced Rectangles", part: 4,
+              [.uniqueRectangleMissing, .uniqueRectangle3, .uniqueRectangle6]),
 
         .init("xChain", "X-Chain", part: 5, [.xChain]),
         .init("xyChain", "XY-Chain", part: 5, [.xyChain]),
