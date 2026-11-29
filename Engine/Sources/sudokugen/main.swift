@@ -71,6 +71,10 @@ sudokugen — Snowdoku puzzle tooling
                                            technique counts, chain lengths (TSV)
   sudokugen chain-lengths POSITIONS        Longest chain each chain technique finds in find-all mode,
                                            per HoDoKu library position (histograms)
+  sudokugen als-bench [--all] [--length N] [--budget N] [--long N] POSITIONS
+                                           ALS Chain search cost over HoDoKu library positions: chains
+                                           found by length, link steps, time; --long N prints chains of
+                                           N or more sets
   sudokugen merge-drills [--per N] FILE...  Combine drill files, drop broken or duplicate drills, and
                                            put the clearest example first for each technique
 """
@@ -287,6 +291,39 @@ case "chain-bench":
     }
     let all = rows.with { $0 }
     for k in all.keys.sorted() { print(all[k]!) }
+
+case "als-bench":
+    // ALS Chain search cost over HoDoKu library positions (e.g. .build/hodoku/positions.txt):
+    // positions with a chain, chain lengths, search nodes, positions out of budget, time. For
+    // tuning `alsChainMaxLength` and `alsChainBudget`.
+    guard let path = args.dropFirst().last, let text = try? String(contentsOfFile: path, encoding: .utf8) else { fail("Can't read positions") }
+    let length = Int(option("--length", in: args) ?? "") ?? alsChainMaxLength
+    let budget = Int(option("--budget", in: args) ?? "") ?? alsChainPathBudget
+    let findAll = args.contains("--all")
+    let lines = text.split(separator: "\n")
+    struct Row { var found = 0, steps = 0, nodes = 0, exhausted = 0, ms = 0.0, maxMs = 0.0; var lengths: [Int: Int] = [:] }
+    let total = Locked(Row())
+    DispatchQueue.concurrentPerform(iterations: lines.count) { i in
+        guard let b = Hodoku.board(fromLibraryLine: lines[i]) else { return }
+        let t0 = DispatchTime.now()
+        let r = alsChainSearch(b, findAll: findAll, maxLength: length, pathBudget: budget)
+        let ms = Double(DispatchTime.now().uptimeNanoseconds - t0.uptimeNanoseconds) / 1e6
+        total.with { t in
+            // --long N: print the positions whose chain has N or more sets, and the chain.
+            if let n = Int(option("--long", in: args) ?? "") {
+                for st in r.steps where st.complexity >= n { print(lines[i]); print(st.explanation) }
+            }
+            if !r.steps.isEmpty { t.found += 1 }
+            t.steps += r.steps.count; t.nodes += r.work; t.ms += ms; t.maxMs = max(t.maxMs, ms)
+            t.exhausted += r.failed
+            for s in r.steps { t.lengths[s.complexity, default: 0] += 1 }
+        }
+    }
+    let t = total.with { $0 }
+    print("\(lines.count) positions, max \(length) sets, path budget \(budget)\(findAll ? " (find all)" : "")")
+    print("with a chain: \(t.found), steps: \(t.steps), by length: \(t.lengths.keys.sorted().map { "\($0):\(t.lengths[$0]!)" }.joined(separator: " "))")
+    print("link steps: \(t.nodes), removals found but no chain of distinct sets: \(t.exhausted)")
+    print(String(format: "time: %.0f ms total, %.2f ms mean, %.1f ms max", t.ms, t.ms / Double(max(1, lines.count)), t.maxMs))
 
 case "chain-lengths":
     // Longest chain each chain technique finds in find-all mode, over HoDoKu library positions.

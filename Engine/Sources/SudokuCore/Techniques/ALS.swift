@@ -11,9 +11,10 @@ struct ALSet {
     var name: String { "\(Geometry.cellsName(list)) {\(Mask.digits(digits).map(String.init).joined())}" }
 }
 
-/// ALS Chain's search limits: at most this many sets, and this many search nodes per position.
-let alsChainMaxLength = 5
-let alsChainBudget = 400_000
+/// ALS Chain's limits: at most this many sets (as in HoDoKu), and this many search nodes for
+/// turning one removal into a chain of distinct sets.
+public let alsChainMaxLength = 7
+public let alsChainPathBudget = 20_000
 
 /// Every ALS on the board. With no size limit (an empty house of n cells can hold ALSs of up to
 /// n - 1 cells): the big ones are what HoDoKu finds and we used to miss, and they cost little.
@@ -48,9 +49,12 @@ func findALS(_ b: Board, maxSize: Int = 8) -> [ALSet] {
 func restrictedCommons(_ a: ALSet, _ b: ALSet) -> DigitMask {
     guard a.cells.isDisjoint(with: b.cells) else { return 0 }
     var r: DigitMask = 0
-    for d in Mask.digits(a.digits & b.digits) {
-        let bx = b.byDigit[d]
-        if a.byDigit[d].allSatisfy({ bx.isSubset(of: Geometry.peerSets[$0]) }) { r |= Mask.bit(d) }
+    var m = a.digits & b.digits
+    while m != 0 {
+        let d = m.trailingZeroBitCount + 1
+        m &= m &- 1
+        // b's instances hold d and lie outside a, so seeing all of a's means being in a.seen[d].
+        if b.byDigit[d].isSubset(of: a.seen[d]) { r |= Mask.bit(d) }
     }
     return r
 }
@@ -199,78 +203,209 @@ struct DeathBlossom: Strategy {
     }
 }
 
-/// Chains of 4 or more ALSs linked by restricted common candidates (shorter ones are ALS-XZ /
-/// ALS-XY-Wing). Neighbors in the chain must not overlap, but other sets may: if a target cell
-/// held z, the first set would lose z and so hold the first link's digit, which pushes each set in
-/// turn onto its next link's digit, until the last set loses both its link digit and z.
+/// Chains of 4 to 7 ALSs linked by restricted common candidates (shorter ones are ALS-XZ /
+/// ALS-XY-Wing; HoDoKu also stops at 7). Neighbors in the chain must not overlap, but other sets
+/// may: if a target cell held z, the first set would lose z and so hold the first link's digit,
+/// which pushes each set in turn onto its next link's digit, until the last set loses both its
+/// link digit and z.
+///
+/// A position can hold tens of thousands of such chains, so instead of walking them one by one
+/// the search works per start set A, in layers: after k links, which (set, link digit it was
+/// entered by) states can be reached, and with which first-link digits (a digit mask per state;
+/// the first link's digit matters because it can't be the removed digit). That costs a few
+/// passes over the links per start, whatever the number of chains, and finds every removal a
+/// chain of up to 7 sets makes. For each removal a guided search through the layers then finds
+/// an actual chain with no set used twice. Shorter chains come first, and the solver's step is
+/// the shortest chain on the board.
 struct ALSChain: Strategy {
     let technique = Technique.alsChain
+    var maxLength = alsChainMaxLength
+    /// Search nodes allowed for turning one reachable removal into a chain of distinct sets.
+    var pathBudget = alsChainPathBudget
 
-    func find(_ b: Board, _ out: inout StepCollector) {
+    func find(_ b: Board, _ out: inout StepCollector) { _ = search(b, &out) }
+
+    /// The search itself; returns the link steps it took and how many removals it found reachable
+    /// but couldn't turn into a chain of distinct sets.
+    func search(_ b: Board, _ out: inout StepCollector) -> (work: Int, failed: Int) {
         let sets = findALS(b)
-        var nbrs: [[(Int, DigitMask)]] = Array(repeating: [], count: sets.count)
-        for i in 0..<sets.count {
-            for j in (i + 1)..<max(i + 1, sets.count) {
+        let count = sets.count
+        guard count >= 4 else { return (0, 0) }
+        var nbrs: [[(Int, DigitMask)]] = Array(repeating: [], count: count)
+        for i in 0..<count {
+            for j in (i + 1)..<count {
                 let r = restrictedCommons(sets[i], sets[j])
                 if r != 0 { nbrs[i].append((j, r)); nbrs[j].append((i, r)) }
             }
         }
-        // Find-all mode (drills, the HoDoKu cross-check) gets a smaller budget: a position can hold
-        // tens of thousands of chains, and the first ones found are as good a drill as any.
-        var budget = out.findAll ? alsChainBudget / 8 : alsChainBudget
-        var path: [Int] = []
-        var rccs: [Int] = []
-        var onPath = [Bool](repeating: false, count: sets.count)
-        var seenElims = Set<[Candidate]>()
+        // Digits each set could remove something with (its instances see some cell outside it).
+        let removable: [DigitMask] = sets.map { s in
+            Mask.digits(s.digits).reduce(0) { s.seen[$1].isEmpty ? $0 : $0 | Mask.bit($1) }
+        }
 
-        /// Whether sets A and Z, joined by a chain whose end links are x1 and xn, remove anything.
-        func eliminates(_ A: ALSet, _ Z: ALSet, _ x1: Int, _ xn: Int) -> Bool {
-            for z in Mask.digits(A.digits & Z.digits & ~Mask.bit(x1) & ~Mask.bit(xn)) {
-                if !(A.seen[z] & Z.seen[z] - A.cells - Z.cells).isEmpty { return true }
+        /// Digits z (other than the excluded ones) whose instances in sets a and z both see a cell.
+        func targets(_ a: Int, _ z: Int, _ excluded: DigitMask) -> DigitMask {
+            var r: DigitMask = 0
+            var m = removable[a] & removable[z] & ~excluded
+            while m != 0 {
+                let d = m.trailingZeroBitCount + 1
+                m &= m &- 1
+                if !(sets[a].seen[d] & sets[z].seen[d] - sets[a].cells - sets[z].cells).isEmpty { r |= Mask.bit(d) }
+            }
+            return r
+        }
+
+        // Find-all mode reports a chain only when it removes something no earlier one did:
+        // every removal once, instead of thousands of chains that repeat the first ones.
+        var covered = [CellSet](repeating: CellSet(), count: 10)
+        func removesNew(_ a: Int, _ z: Int, _ digits: DigitMask) -> Bool {
+            var m = digits
+            while m != 0 {
+                let d = m.trailingZeroBitCount + 1
+                m &= m &- 1
+                if !(sets[a].seen[d] & sets[z].seen[d] - sets[a].cells - sets[z].cells - covered[d]).isEmpty { return true }
             }
             return false
         }
 
-        func dfs(_ cur: Int) -> Bool {
-            let A = sets[path[0]], Z = sets[cur]
-            if path.count >= 4 && eliminates(A, Z, rccs[0], rccs[rccs.count - 1]) {
-                var elims: [Candidate] = []
-                for z in Mask.digits(A.digits & Z.digits & ~Mask.bit(rccs[0]) & ~Mask.bit(rccs[rccs.count - 1])) {
-                    elims += (A.seen[z] & Z.seen[z] - A.cells - Z.cells).map { Candidate($0, z) }
-                }
-                // Many chains remove the same candidates; one step each is enough.
-                guard seenElims.insert(elims).inserted else { return true }
-                let chain = path.map { sets[$0] }
-                var text = chain[0].name
-                for (i, x) in rccs.enumerated() { text += " -\(x)- " + chain[i + 1].name }
-                out.add(Step(technique, eliminations: elims, highlights: alsHighlights(chain, b), complexity: path.count,
-                             explanation: "ALS Chain: \(text). If the first set doesn't hold the common digit, each set in turn becomes locked along the chain, so the last one does: \(describeEliminations(elims))."))
-                if out.done { return false }
-            }
-            if path.count == alsChainMaxLength { return true }
-            let last = path.count == alsChainMaxLength - 1
-            for (n, mask) in nbrs[cur] where !onPath[n] {
-                for x in Mask.digits(mask) where rccs.last != x {
-                    // The last set must be able to remove something with the first.
-                    if last && !eliminates(A, sets[n], rccs.first ?? x, x) { continue }
-                    budget -= 1
-                    if budget <= 0 { return false }
-                    path.append(n); rccs.append(x); onPath[n] = true
-                    let cont = dfs(n)
-                    path.removeLast(); rccs.removeLast(); onPath[n] = false
-                    if !cont { return false }
-                }
-            }
-            return true
+        // Ends for each start: later sets that remove something with it (each chain is found from
+        // its lower-numbered end only).
+        var ends: [[Int]] = Array(repeating: [], count: count)
+        for s in 0..<count where removable[s] != 0 {
+            for z in (s + 1)..<count where removable[s] & removable[z] != 0 && targets(s, z, 0) != 0 { ends[s].append(z) }
         }
 
-        for s in sets.indices {
-            path = [s]; rccs = []; onPath[s] = true
-            let cont = dfs(s)
-            onPath[s] = false
-            if !cont { return }
+        // reach[(k * count + n) * 9 + y - 1]: the first-link digits of walks of k links from the
+        // start that enter set n by digit y. Walks may repeat sets; the path search below doesn't.
+        let maxLinks = max(3, maxLength - 1)
+        var reach = [DigitMask](repeating: 0, count: (maxLinks + 1) * count * 9)
+        var isActive = [Bool](repeating: false, count: (maxLinks + 1) * count)
+        var active: [[Int]] = Array(repeating: [], count: maxLinks + 1)
+        var others = [DigitMask](repeating: 0, count: 9)
+        var onPath = [Bool](repeating: false, count: count)
+        var work = 0, failed = 0
+        var best: (links: Int, step: Step)?
+
+        func mark(_ k: Int, _ m: Int, _ y: Int, _ mask: DigitMask) {
+            reach[(k * count + m) * 9 + y - 1] |= mask
+            if !isActive[k * count + m] { isActive[k * count + m] = true; active[k].append(m) }
         }
+
+        /// A chain from start s to end z of `links` links, the first by x1 and the last by y, with
+        /// no set twice: (sets, link digits), or nil if none turns up within the path budget.
+        func chain(_ s: Int, _ z: Int, _ y: Int, _ x1: Int, _ links: Int) -> ([Int], [Int])? {
+            var path = [z], digits = [y]
+            var nodes = 0
+            onPath[s] = true; onPath[z] = true
+            defer { for n in path { onPath[n] = false }; onPath[s] = false }
+            /// Extends backward from set m, entered by y after k links.
+            func back(_ m: Int, _ y: Int, _ k: Int) -> Bool {
+                if k == 1 { return true }   // m is linked to s by x1 (the layer said so)
+                for (n, r) in nbrs[m] where r & Mask.bit(y) != 0 && !onPath[n] {
+                    let base = ((k - 1) * count + n) * 9
+                    var xs = Mask.all & ~Mask.bit(y)
+                    while xs != 0 {
+                        let x = xs.trailingZeroBitCount + 1
+                        xs &= xs &- 1
+                        guard reach[base + x - 1] & Mask.bit(x1) != 0 else { continue }
+                        nodes += 1
+                        if nodes > pathBudget { return false }
+                        onPath[n] = true; path.append(n); digits.append(x)
+                        if back(n, x, k - 1) { return true }
+                        onPath[n] = false; path.removeLast(); digits.removeLast()
+                    }
+                }
+                return false
+            }
+            guard back(z, y, links) else { return nil }
+            return ([s] + path.reversed(), digits.reversed())
+        }
+
+        func step(_ setIndices: [Int], _ links: [Int], _ zs: DigitMask) -> Step {
+            let chain = setIndices.map { sets[$0] }
+            let A = chain[0], Z = chain[chain.count - 1]
+            var elims: [Candidate] = []
+            for d in Mask.digits(zs) { elims += (A.seen[d] & Z.seen[d] - A.cells - Z.cells).map { Candidate($0, d) } }
+            var text = A.name
+            for (i, x) in links.enumerated() { text += " -\(x)- " + chain[i + 1].name }
+            return Step(technique, eliminations: elims, highlights: alsHighlights(chain, b), complexity: chain.count,
+                        explanation: "ALS Chain: \(text). If the first set doesn't hold the common digit, each set in turn becomes locked along the chain, so the last one does: \(describeEliminations(elims)).")
+        }
+
+        starts: for s in 0..<count where !ends[s].isEmpty {
+            // First-step mode wants the shortest chain on the board: only shorter ones from here on.
+            let limit = best.map { $0.links - 1 } ?? maxLinks
+            guard limit >= 3 else { break }
+            for k in 1...maxLinks {
+                for n in active[k] {
+                    isActive[k * count + n] = false
+                    for y in 0..<9 { reach[(k * count + n) * 9 + y] = 0 }
+                }
+                active[k].removeAll(keepingCapacity: true)
+            }
+            for (m, r) in nbrs[s] {
+                var ys = r
+                while ys != 0 { let y = ys.trailingZeroBitCount + 1; ys &= ys &- 1; mark(1, m, y, Mask.bit(y)) }
+            }
+            for k in 1...limit {
+                if k > 1 {
+                    for n in active[k - 1] {
+                        // For each digit y, the first-link digits of walks entering n by another digit
+                        // (the next link must use a different digit from the one that came in).
+                        let base = ((k - 1) * count + n) * 9
+                        var below: DigitMask = 0
+                        for y in 0..<9 { others[y] = below; below |= reach[base + y] }
+                        var above: DigitMask = 0
+                        for y in stride(from: 8, through: 0, by: -1) { others[y] |= above; above |= reach[base + y] }
+                        for (m, r) in nbrs[n] {
+                            var ys = r
+                            while ys != 0 {
+                                let y = ys.trailingZeroBitCount + 1
+                                ys &= ys &- 1
+                                work += 1
+                                if others[y - 1] != 0 { mark(k, m, y, others[y - 1]) }
+                            }
+                        }
+                    }
+                }
+                guard k >= 3 else { continue }
+                for z in ends[s] where isActive[k * count + z] {
+                    for y in 1...9 {
+                        let x1s = reach[(k * count + z) * 9 + y - 1]
+                        guard x1s != 0 else { continue }
+                        let t = targets(s, z, Mask.bit(y))
+                        var xs = x1s
+                        while xs != 0 {
+                            let x1 = xs.trailingZeroBitCount + 1
+                            xs &= xs &- 1
+                            let zs = t & ~Mask.bit(x1)
+                            guard zs != 0, !out.findAll || removesNew(s, z, zs) else { continue }
+                            guard let (path, links) = chain(s, z, y, x1, k) else { failed += 1; continue }
+                            let found = step(path, links, zs)
+                            if out.findAll {
+                                for d in Mask.digits(zs) { covered[d] |= sets[s].seen[d] & sets[z].seen[d] - sets[s].cells - sets[z].cells }
+                                out.add(found)
+                            } else {
+                                best = (k, found)
+                                if k == 3 { break starts }
+                                continue starts
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if let best { out.add(best.step) }
+        return (work, failed)
     }
+}
+
+/// ALS Chain search statistics for one position, for tuning (`sudokugen als-bench`).
+public func alsChainSearch(_ b: Board, findAll: Bool, maxLength: Int = alsChainMaxLength, pathBudget: Int = alsChainPathBudget)
+    -> (steps: [Step], work: Int, failed: Int) {
+    var out = StepCollector(findAll: findAll)
+    let r = ALSChain(maxLength: maxLength, pathBudget: pathBudget).search(b, &out)
+    return (out.steps, r.work, r.failed)
 }
 
 /// Sue de Coq, in HoDoKu's extended form. C: two or more empty cells of a box/line intersection,

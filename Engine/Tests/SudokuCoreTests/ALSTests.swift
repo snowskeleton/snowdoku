@@ -57,6 +57,35 @@ import Testing
         #expect(removed.contains(Candidate(cell("r4c3"), 8)))
     }
 
+    /// The first ALS Chain found (shortest first), checked against the solution.
+    func firstChain(_ b: Board, sourceLocation: SourceLocation = #_sourceLocation) throws -> Step {
+        let solution = try #require(BruteForce.solution(b.grid), sourceLocation: sourceLocation)
+        var out = StepCollector(findAll: false)
+        ALSChain().find(b, &out)
+        let step = try #require(out.steps.first, sourceLocation: sourceLocation)
+        for e in step.eliminations {
+            #expect(solution[e.cell] != e.digit, "ALS Chain removes the solution digit \(e)", sourceLocation: sourceLocation)
+        }
+        return step
+    }
+
+    @Test func sixSetALSChain() throws {
+        // No chain of 5 or fewer sets removes anything here (the old limit); six sets remove 6
+        // from r1c1, r2c1 and r3c1.
+        let b = board(":0000:x:...9..2.8.+81.+24.5+9.9+27....3..35....68.+5.+9..2..1+94..8.5..42.9+5+8...8..5..495.+8+4...+2:315 615 635 136 745 156 157 366 666 371 771 772 175 681 384 185 187 387 188 797 398 798::")
+        let step = try firstChain(b)
+        #expect(step.complexity == 6)
+        #expect(Set(step.eliminations) == [Candidate(cell("r1c1"), 6), Candidate(cell("r2c1"), 6), Candidate(cell("r3c1"), 6)])
+    }
+
+    @Test func sevenSetALSChain() throws {
+        // r2c1249 -7- r3678c6 -5- r9c25 -1- r12c12,r3c2 -7- r4c127 -2- r6c1 -8- r6c8: 2 leaves r2c8.
+        let b = board(":0000:x:..+36.8+9....8.1........+9.+845..+983+4.6..6+4.29....3.5..4.93.5...2.8..2...7..7..9.+2..4:111 112 719 621 722 324 724 326 231 734 158 558 161 168 768 776 881 685 686 388 389 695 597::")
+        let step = try firstChain(b)
+        #expect(step.complexity == 7)
+        #expect(step.eliminations.contains(Candidate(cell("r2c8"), 2)))
+    }
+
     @Test func sueDeCoqWithDigitsOutsideTheIntersection() throws {
         // r1c79 {1789} with r1c46 {147} in the row and r13c8 {389} in the box: 4 and 3 aren't in
         // the intersection, so each needs one more cell. Removes 3 from r3c9.
