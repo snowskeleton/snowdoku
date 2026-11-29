@@ -162,11 +162,19 @@ extension Step {
         case .region:
             let hs = houses.isEmpty ? Geometry.sharedHouses(patternCells.array) : houses
             if hs.isEmpty { return "Look around \(Geometry.cellsName(patternCells.array.prefix(3)))." }
-            return "Look at \(Array(Set(hs)).sorted().map(Geometry.houseName).joined(separator: ", "))."
+            return "Look at \(Array(Set(hs)).sorted().map(Geometry.houseName).joined(separator: ", "))." + ghostNote
         case .pattern:
-            return "Focus on these cells: \(Geometry.cellsName(patternCells.array))."
+            return "Focus on these cells: \(Geometry.cellsName(patternCells.array))." + ghostNote
         case .answer:
             return explanation
         }
+    }
+
+    /// Explains the dashed ghost notes the board draws for `Highlight.Role.ghost` highlights.
+    var ghostNote: String {
+        let n = highlights.filter { $0.role == .ghost }.count
+        if n == 0 { return "" }
+        return n == 1 ? " The dashed note is a candidate that's gone from its cell but still counts."
+            : " The dashed notes are candidates that are gone from their cells but still count."
     }
 }

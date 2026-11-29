@@ -45,6 +45,19 @@ func libraryBoard(_ grid: String, _ eliminations: String) -> Board {
         #expect(step?.explanation.contains("r6c5 has lost its 9") == true)
     }
 
+    /// The lost 9 in r6c5 comes back as a ghost highlight, so the hint can draw it, and the hint
+    /// text says what the dashed note is. Real candidates stay pattern highlights.
+    @Test func marksTheMissingDigitAsAGhost() throws {
+        var out = StepCollector(findAll: true)
+        UniqueRectangleMissing().find(board(), &out)
+        let step = try #require(out.steps.first { $0.eliminations == [Candidate(49, 7)] })
+        #expect(step.highlights.filter { $0.role == .ghost }.map { Candidate($0.cell, $0.digit) } == [Candidate(49, 9)])
+        #expect(step.highlights.contains(Highlight(49, 8, .pattern)) == false)
+        #expect(step.highlights.contains(Highlight(40, 9, .pattern)))
+        #expect(step.hintText(.pattern).contains("dashed note"))
+        #expect(!step.hintText(.answer).contains("dashed"))
+    }
+
     /// The same rectangle doesn't count when a given rules the missing digit out of the corner:
     /// then the swap could never have worked.
     @Test func ignoresDigitsBlockedByGivens() {

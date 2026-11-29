@@ -20,6 +20,8 @@ struct BoardContext {
     var hintPlacements: Set<Candidate> = []
     var hintWrong: Set<Int> = []
     var hintMissing: Set<Candidate> = []
+    /// Candidates a hint's pattern counts on that the board no longer has (`Highlight.Role.ghost`).
+    var hintGhosts: Set<Candidate> = []
     /// A spotlight question's cells (nil when no spotlight limits the board).
     var spotlight: CellSet?
     /// The digit a bounced move clashes with, and the house they share.
@@ -28,7 +30,7 @@ struct BoardContext {
     /// A hint is drawing on the board. Its colors then stand alone: the selection, peer and
     /// same-digit tints are suppressed so the two kinds of highlighting don't mix.
     var hintOnBoard: Bool {
-        !hintHouses.isEmpty || !hintRoles.isEmpty || !hintWrong.isEmpty || !hintMissing.isEmpty
+        !hintHouses.isEmpty || !hintRoles.isEmpty || !hintWrong.isEmpty || !hintMissing.isEmpty || !hintGhosts.isEmpty
     }
 
     func isSelected(_ c: Int) -> Bool { multiSelection.isEmpty ? selected == c : multiSelection.contains(c) }
@@ -67,9 +69,10 @@ struct BoardContext {
                 let hs = s.houses.isEmpty ? Geometry.sharedHouses(s.patternCells.array) : s.houses
                 for house in hs { hintHouses |= Geometry.houseSets[house] }
                 if hs.isEmpty { hintHouses = s.patternCells }
+                hintGhosts = Set(s.highlights.filter { $0.role == .ghost }.map { Candidate($0.cell, $0.digit) })
             }
             if h.level >= .pattern {
-                for hl in s.highlights { hintRoles[hl.cell, default: [:]][hl.digit] = hl.role }
+                for hl in s.highlights where hl.role != .ghost { hintRoles[hl.cell, default: [:]][hl.digit] = hl.role }
             }
             if h.level >= .answer {
                 hintElims = Set(s.eliminations)

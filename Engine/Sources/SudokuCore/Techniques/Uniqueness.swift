@@ -60,9 +60,10 @@ private func confined(_ b: Board, _ d: Int, _ h: Int, to cells: [Int]) -> Bool {
     b.positionMask(d, h) != 0 && Geometry.houses[h].allSatisfy { !b.has($0, d) || cells.contains($0) }
 }
 
-/// The rectangle's digits as pattern highlights, on the corners that still hold them.
+/// The rectangle's digits as pattern highlights on the corners that still hold them, and as
+/// ghosts on the corners that have lost them (`missingCandidates`).
 private func rectangleHighlights(_ b: Board, _ rect: [Int], _ u: Int, _ v: Int) -> [Highlight] {
-    rect.flatMap { c in [u, v].filter { b.has(c, $0) }.map { Highlight(c, $0, .pattern) } }
+    rect.flatMap { c in [u, v].map { Highlight(c, $0, b.has(c, $0) ? .pattern : .ghost) } }
 }
 
 /// The sentence a missing-candidate step adds: which corners lost which digit, and why the

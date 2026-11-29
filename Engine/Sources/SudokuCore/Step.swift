@@ -15,6 +15,9 @@ public struct Highlight: Hashable, Sendable {
         case colorA, colorB, colorC, colorD
         case chainOn      // candidate that is true in the chain's logic
         case chainOff     // candidate that is false in the chain's logic
+        /// A candidate the pattern counts on that the board no longer has, such as a unique
+        /// rectangle's missing candidate. Drawn as a ghost note, never as a real one.
+        case ghost
     }
     public var cell: Int
     /// 0 means "the whole cell".

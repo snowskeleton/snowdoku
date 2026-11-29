@@ -13,6 +13,7 @@ extension Highlight.Role {
         case .colorD: .teal
         case .chainOn: .green
         case .chainOff: .blue
+        case .ghost: .yellow
         }
     }
 }
