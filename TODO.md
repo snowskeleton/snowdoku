@@ -4,14 +4,14 @@
 
 The app code is done (`App/Shared/GameCenter.swift`) and reports everything, but nothing shows up in Game Center until it's configured on Apple's side. Everything to enter is in `Design/achievements/GameCenter.json`, with badge art in `Design/achievements/badges/`. Identifiers must match exactly.
 
-- [ ] **Xcode signing:** the team (`PK7HCG46US`) is in `project.yml`; check in Xcode that the Game Center capability (`Snowdoku.entitlements`) is accepted for iOS and macOS.
+- [x] **Xcode signing:** the team (`PK7HCG46US`) is in `project.yml`, and automatic signing provisions the Game Center entitlement for iOS (TestFlight build 6) and macOS (checked Nov 28, 2026).
 - [x] **App Store Connect → Snowdoku → Game Center:** enabled (Nov 28, 2026), and turned on for the 1.0 App Store version. iOS and macOS share one app record, so no group is needed.
 - [x] **60 achievements, 728 points** in App Store Connect with en-US text and badges, checked against `GameCenter.json`.
 - [x] **2 leaderboards** (`snowdoku.daily`, recurring daily from Nov 29, 2026, 00:00 UTC; `snowdoku.streak`, classic), with text and badges.
 - [x] **iOS/macOS 26 challenge:** `snowdoku.challenge.daily` on the daily leaderboard, with text and art.
 - [x] **iOS/macOS 26 activities:** `snowdoku.activity.chapter` (property `chapter`, e.g. `fullHouse`) and `snowdoku.activity.daily`, with text and art.
-- [ ] **Sandbox test:** sign in with a sandbox Game Center account on a device or simulator, run a **Release** build, and check that sign-in, achievements and the leaderboards work. Debug builds stay quiet and skip Game Center under the DEBUG launch arguments.
-- [ ] **Signed Mac build:** after the team is set, build macOS without `CODE_SIGN_ENTITLEMENTS=` (ad-hoc signing can't carry the Game Center entitlement).
+- [ ] **Sandbox test:** TestFlight build 6 already has all of this and runs against the Game Center sandbox, so install it on a device (or run a signed **Release** build), and check that sign-in, achievements and the leaderboards work. Debug builds stay quiet and skip Game Center under the DEBUG launch arguments.
+- [x] **Signed Mac build:** `xcodebuild ... -destination 'platform=macOS' -configuration Release -allowProvisioningUpdates build` (no `CODE_SIGN_ENTITLEMENTS=`) signs with the team and carries `com.apple.developer.game-center` (Nov 28, 2026). Still to do: run it and sign in, as part of the sandbox test.
 
 ## Ratings and detectors: what HoDoKu disagrees with
 
