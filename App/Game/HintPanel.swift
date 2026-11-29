@@ -12,6 +12,7 @@ struct HintPanel: View {
                 HStack(alignment: .top) {
                     Image(systemName: "lightbulb.fill").foregroundStyle(.yellow)
                     Text(text(h)).fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("hintText")
                     Spacer(minLength: 0)
                     Button("Close hint", systemImage: "xmark", action: close)
                         .labelStyle(.iconOnly)

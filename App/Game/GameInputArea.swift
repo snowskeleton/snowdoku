@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// Controls and pads. The hint panel, drill result and Finish pill float over them so nothing moves when they
-/// appear. The hint panel sits on the controls row and grows upward over the board, never over the pads, so
-/// the player can act on the hint while it stays open. With one pad (no controls row) it sits just above the pad.
+/// appear. The hint panel is anchored to the bottom of the screen and grows upward. A spotlight's coach card
+/// sits on the controls row (or just above the one pad), clear of the pads.
 struct GameInputArea: View {
     @Bindable var game: Game
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -13,16 +13,23 @@ struct GameInputArea: View {
             // One pad carries its own Undo / Fill / Hint keys.
             if padLayout == .twoPads {
                 ControlsView(game: game)
-                    .overlay(alignment: .bottom) { hintPanel }
+                    .overlay(alignment: .bottom) { coachPanel }
             }
             DigitPads(game: game)
                 .overlay(alignment: .top) {
                     if padLayout == .onePad {
                         // A zero-height anchor on the pad's top edge; the panel's bottom sits just above it.
                         Color.clear.frame(height: 0)
-                            .overlay(alignment: .bottom) { hintPanel.padding(.bottom, 8) }
+                            .overlay(alignment: .bottom) { coachPanel.padding(.bottom, 8) }
                     }
                 }
+        }
+        .overlay(alignment: .bottom) {
+            if game.hint != nil {
+                HintPanel(game: game)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+            }
         }
         .overlay(alignment: .bottom) {
             if game.drillState == .found && game.drill != nil && game.hint == nil && !game.isComplete {
@@ -49,12 +56,8 @@ struct GameInputArea: View {
     }
 
     /// Taller than its anchor, so it overflows upward from the anchor's bottom edge.
-    @ViewBuilder var hintPanel: some View {
-        if game.hint != nil {
-            HintPanel(game: game)
-                .fixedSize(horizontal: false, vertical: true)
-                .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
-        } else if game.coach != nil && game.spotlightActive {
+    @ViewBuilder var coachPanel: some View {
+        if game.hint == nil && game.coach != nil && game.spotlightActive {
             CoachPanel(game: game)
                 .fixedSize(horizontal: false, vertical: true)
                 .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))

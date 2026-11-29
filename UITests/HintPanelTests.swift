@@ -1,6 +1,6 @@
 import XCTest
 
-/// The hint panel floats over the controls row (and the board above it), never over the pads.
+/// The hint panel floats at the bottom of the screen, over the pads, and never moves the board.
 final class HintPanelTests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
     override func tearDown() { XCUIDevice.shared.orientation = .portrait }
@@ -13,27 +13,27 @@ final class HintPanelTests: XCTestCase {
         return app
     }
 
-    func assertPadsUncovered(_ app: XCUIApplication, notes: Bool, file: StaticString = #filePath, line: UInt = #line) {
+    /// Opens the hint and checks the panel sits at the bottom of the screen, below the top of the
+    /// pads, as it grows, and that the board stays where it was.
+    func assertAnchoredAtBottom(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        let board = cell(app, 5, 5)
+        XCTAssertTrue(board.waitForExistence(timeout: 10), file: file, line: line)
+        let boardFrame = board.frame
+        let firstKey = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '1,'")).firstMatch
+        app.buttons["Hint"].firstMatch.tap()
         let more = app.buttons["Show more"]
         XCTAssertTrue(more.waitForExistence(timeout: 5), "hint panel is open", file: file, line: line)
-        for d in 1...9 {
-            let big = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "\(d),")).firstMatch
-            XCTAssertTrue(big.isHittable, "digit \(d) stays tappable under the hint panel", file: file, line: line)
-            XCTAssertFalse(big.frame.intersects(more.frame), "Show more doesn't sit on digit \(d)", file: file, line: line)
-            if notes {
-                XCTAssertTrue(app.buttons["Note \(d)"].isHittable, "note \(d) stays tappable", file: file, line: line)
-            }
+        for reveal in 0..<3 {
+            if reveal > 0 { more.tap() }
+            let window = app.windows.firstMatch.frame
+            XCTAssertGreaterThan(more.frame.maxY, window.maxY - 120, "the panel sits at the bottom of the screen", file: file, line: line)
+            XCTAssertGreaterThan(more.frame.minY, firstKey.frame.minY, "the panel's bottom row is down among the pads", file: file, line: line)
+            XCTAssertEqual(board.frame, boardFrame, "the board doesn't move", file: file, line: line)
         }
     }
 
-    func testHintPanelLeavesTwoPadsTappable() {
-        let app = launch()
-        app.buttons["Hint"].firstMatch.tap()
-        assertPadsUncovered(app, notes: true)
-        // Grows upward as the hint gets longer, still clear of the pads.
-        app.buttons["Show more"].tap()
-        app.buttons["Show more"].tap()
-        assertPadsUncovered(app, notes: true)
+    func testHintPanelSitsAtTheBottomWithTwoPads() {
+        assertAnchoredAtBottom(launch())
     }
 
     /// When the next technique applies in several places, the nudge and technique levels say how many.
@@ -47,19 +47,37 @@ final class HintPanelTests: XCTestCase {
         XCTAssertTrue(technique.waitForExistence(timeout: 5), "the technique level counts its instances")
     }
 
-    func testHintPanelLeavesOnePadTappable() {
-        let app = launch(["-padLayout", "onePad"])
-        app.buttons["Hint"].firstMatch.tap()
-        assertPadsUncovered(app, notes: false)
-        XCTAssertTrue(app.buttons["Undo"].isHittable, "the one pad's own keys stay tappable")
+    func testHintPanelSitsAtTheBottomWithOnePad() {
+        assertAnchoredAtBottom(launch(["-padLayout", "onePad"]))
     }
 
-    func testHintPanelLeavesPadsTappableWhenWide() throws {
+    func testHintPanelSitsAtTheBottomWhenWide() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "iPhone is portrait-only")
         XCUIDevice.shared.orientation = .landscapeLeft
-        let app = launch()
+        assertAnchoredAtBottom(launch())
+    }
+
+    /// Closing and reopening a hint brings it back where the player left off, and rereading it on an
+    /// unchanged board isn't counted as another hint.
+    func testReopeningAHintResumesItWithoutCounting() {
+        let app = launch(["-prefill", "1"])
+        let text = app.staticTexts["hintText"]
         app.buttons["Hint"].firstMatch.tap()
-        assertPadsUncovered(app, notes: true)
+        XCTAssertTrue(text.waitForExistence(timeout: 5))
+        app.buttons["Show more"].tap()
+        let shown = text.label
+        for _ in 0..<2 {
+            app.buttons["Close hint"].tap()
+            XCTAssertTrue(text.waitForNonExistence(timeout: 5))
+            app.buttons["Hint"].firstMatch.tap()
+            XCTAssertTrue(text.waitForExistence(timeout: 5))
+            XCTAssertEqual(text.label, shown, "the reopened hint is at the level the player reached")
+        }
+        while app.buttons["Show more"].exists { app.buttons["Show more"].tap() }
+        app.buttons["Apply"].tap()
+        XCTAssertTrue(app.staticTexts["Solved!"].waitForExistence(timeout: 5))
+        let summary = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '1 hint'")).firstMatch
+        XCTAssertTrue(summary.exists, "three openings of one hint count once")
     }
 
     func cell(_ app: XCUIApplication, _ r: Int, _ c: Int) -> XCUIElement {
@@ -74,7 +92,7 @@ final class HintPanelTests: XCTestCase {
     /// Notes the player hasn't finished (r1c3's answer, 4, never noted) aren't "removed": the hint
     /// says notes are missing, narrows to the box, then the cell, then adds what the box lacks.
     func testUnfinishedNotesAreNotCalledRemoved() {
-        let app = launch()
+        let app = launch(["-noteNotation", "manual"])
         XCTAssertTrue(cell(app, 1, 3).waitForExistence(timeout: 10))
         cell(app, 1, 3).tap()
         app.buttons["Note 1"].tap()
@@ -94,7 +112,7 @@ final class HintPanelTests: XCTestCase {
 
     /// A noted answer the player then removed still gets "Restore notes".
     func testRemovedAnswerStillGetsRestore() {
-        let app = launch()
+        let app = launch(["-noteNotation", "manual"])
         XCTAssertTrue(cell(app, 1, 3).waitForExistence(timeout: 10))
         cell(app, 1, 3).tap()
         app.buttons["Note 1"].tap()

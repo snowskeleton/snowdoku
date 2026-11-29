@@ -79,7 +79,12 @@ final class Game {
     private(set) var mistakes: Int
     private(set) var hintsUsed: Int
     private(set) var isComplete: Bool
-    var hint: HintSession?
+    var hint: HintSession? {
+        didSet { if let h = hint { lastHint = RememberedHint(session: h, values: values, notes: notes) } }
+    }
+    /// The last hint shown and the board it was shown on, so reopening it picks up where the player
+    /// left off: free while the board is unchanged, at the same level if the same step comes back.
+    private var lastHint: RememberedHint?
     /// True when the rest of the puzzle is obvious and the player may finish it with one tap.
     private(set) var canAutoComplete = false
     private(set) var autoCompleting = false
@@ -891,6 +896,12 @@ final class Game {
         }
         guard mayMove() else { return }
         coach = nil
+        // Rereading the hint on an unchanged board isn't another hint.
+        if let last = lastHint, last.values == values, last.notes == notes {
+            hint = last.session
+            noteHint(last.session)
+            return
+        }
         let result: Hint
         if spotlightActive, let target = spotlightTargets.first {
             result = .step(target, instances: 1)
@@ -905,7 +916,9 @@ final class Game {
         case .step, .unfinishedNotes: start = .nudge
         default: start = .answer
         }
-        hint = HintSession(hint: result, level: start)
+        // The same step as last time (the board changed elsewhere): back to how far the player had got.
+        let resumed = lastHint.flatMap { $0.session.hint.sameStep(as: result) ? $0.session.level : nil }
+        hint = HintSession(hint: result, level: max(start, resumed ?? start))
         noteHint(hint!)
     }
 
