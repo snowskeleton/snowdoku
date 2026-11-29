@@ -1,9 +1,14 @@
 import SudokuCore
 
 /// The hand-written lessons: longer than a technique's guide, written for someone meeting the
-/// technique for the first time, with pictures. Techniques without one fall back to the guide.
+/// technique for the first time, with pictures. One file per campaign part.
 extension Technique {
     var writtenLesson: [LessonBlock]? {
+        singlesLesson ?? notesLesson ?? patternsLesson ?? wingsLesson ?? chainsLesson ?? masterLesson
+    }
+
+    /// Part 1: the singles. Their pictures come from the solved grid, so they're real positions.
+    private var singlesLesson: [LessonBlock]? {
         typealias D = LessonDiagram
         switch self {
         case .fullHouse:

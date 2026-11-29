@@ -88,7 +88,7 @@ struct LessonView: View {
     func figure(_ caption: String, @ViewBuilder content: () -> some View) -> some View {
         VStack(spacing: 8) {
             content()
-            Text(caption)
+            Text(LocalizedStringKey(caption))
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)

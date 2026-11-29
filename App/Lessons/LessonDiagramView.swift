@@ -12,20 +12,39 @@ struct LessonDiagramView: View {
     private let maxCell: CGFloat = 46
 
     var body: some View {
-        let ratio = CGFloat(diagram.colCount) / CGFloat(diagram.rowCount)
+        let w = CGFloat(diagram.colCount) + margin, h = CGFloat(diagram.rowCount) + margin
         Canvas { ctx, size in draw(&ctx, size: size) }
-            .aspectRatio(ratio, contentMode: .fit)
-            .frame(maxWidth: maxCell * CGFloat(diagram.colCount), maxHeight: maxCell * CGFloat(diagram.rowCount))
+            .aspectRatio(w / h, contentMode: .fit)
+            .frame(maxWidth: maxCell * w, maxHeight: maxCell * h)
             .frame(maxWidth: .infinity)
             .accessibilityHidden(true)
     }
 
+    /// Room for the row and column numbers, in cells.
+    var margin: CGFloat { diagram.labels ? 0.5 : 0 }
+
     func draw(_ ctx: inout GraphicsContext, size: CGSize) {
         let d = diagram
-        let cell = min(size.width / CGFloat(d.colCount), size.height / CGFloat(d.rowCount))
+        let cell = min(size.width / (CGFloat(d.colCount) + margin), size.height / (CGFloat(d.rowCount) + margin))
         let tint = CellTint(colorScheme: colorScheme, contrast: contrast)
+        if d.labels {
+            let font = Font.system(size: cell * 0.28, weight: .medium)
+            for c in d.cols {
+                ctx.draw(Text("\(c + 1)").font(font).foregroundStyle(.secondary),
+                         at: CGPoint(x: (margin + CGFloat(c - d.cols.lowerBound) + 0.5) * cell, y: margin * cell / 2))
+            }
+            for r in d.rows {
+                ctx.draw(Text("\(r + 1)").font(font).foregroundStyle(.secondary),
+                         at: CGPoint(x: margin * cell / 2, y: (margin + CGFloat(r - d.rows.lowerBound) + 0.5) * cell))
+            }
+            ctx.translateBy(x: margin * cell, y: margin * cell)
+        }
         func rect(_ c: Int) -> CGRect {
             CGRect(x: CGFloat(c % 9 - d.cols.lowerBound) * cell, y: CGFloat(c / 9 - d.rows.lowerBound) * cell, width: cell, height: cell)
+        }
+        func notePoint(_ c: Int, _ n: Int) -> CGPoint {
+            let r = rect(c)
+            return CGPoint(x: r.minX + (CGFloat((n - 1) % 3) + 0.5) * cell / 3, y: r.minY + (CGFloat((n - 1) / 3) + 0.5) * cell / 3)
         }
         func center(_ c: Int) -> CGPoint { CGPoint(x: rect(c).midX, y: rect(c).midY) }
         let cells = d.rows.flatMap { r in d.cols.map { r * 9 + $0 } }
@@ -71,12 +90,54 @@ struct LessonDiagramView: View {
             } else if d.questions.contains(c) {
                 ctx.draw(Text("?").font(.system(size: cell * 0.55, weight: .semibold, design: .rounded)).foregroundStyle(Color.accentColor), at: center(c))
             } else if let ns = d.notes[c] {
-                let r = rect(c)
                 for n in ns {
-                    let p = CGPoint(x: r.minX + (CGFloat((n - 1) % 3) + 0.5) * cell / 3, y: r.minY + (CGFloat((n - 1) / 3) + 0.5) * cell / 3)
-                    ctx.draw(Text("\(n)").font(.system(size: cell * 0.27)).foregroundStyle(.secondary), at: p)
+                    let p = notePoint(c, n)
+                    let mark = d.marks[c]?[n]
+                    if mark == .ghost {
+                        let ring = CGRect(x: p.x - cell * 0.16, y: p.y - cell * 0.16, width: cell * 0.32, height: cell * 0.32)
+                        ctx.stroke(Path(ellipseIn: ring), with: .color(.yellow), style: StrokeStyle(lineWidth: 1.2, dash: [2, 2]))
+                    } else if let mark, mark != .removed {
+                        let disc = CGRect(x: p.x - cell * 0.16, y: p.y - cell * 0.16, width: cell * 0.32, height: cell * 0.32)
+                        ctx.fill(Path(ellipseIn: disc), with: .color(color(mark).opacity(colorScheme == .dark ? 0.75 : 0.6)))
+                    }
+                    let text = Text("\(n)").font(.system(size: cell * 0.27, weight: mark == nil ? .regular : .bold))
+                    switch mark {
+                    case nil: ctx.draw(text.foregroundStyle(.secondary), at: p)
+                    case .removed:
+                        ctx.draw(text.foregroundStyle(.red), at: p)
+                        var strike = Path()
+                        strike.move(to: CGPoint(x: p.x - cell * 0.12, y: p.y + cell * 0.12))
+                        strike.addLine(to: CGPoint(x: p.x + cell * 0.12, y: p.y - cell * 0.12))
+                        ctx.stroke(strike, with: .color(.red), lineWidth: max(1, cell * 0.035))
+                    case .ghost: ctx.draw(text.foregroundStyle(.secondary.opacity(0.6)), at: p)
+                    default: ctx.draw(text.foregroundStyle(.primary), at: p)
+                    }
                 }
             }
+        }
+
+        // Chain links: solid for strong, dashed for weak, bowed a little so they miss other notes.
+        // A link inside one cell (between two of its notes) is too short to read, so it isn't drawn.
+        for l in d.links where l.from != l.to {
+            let a = l.fromDigit.map { notePoint(l.from, $0) } ?? center(l.from)
+            let b = l.toDigit.map { notePoint(l.to, $0) } ?? center(l.to)
+            let dx = b.x - a.x, dy = b.y - a.y
+            let len = hypot(dx, dy)
+            guard len > 0 else { continue }
+            let ux = dx / len, uy = dy / len
+            let inset = cell * 0.17
+            let start = CGPoint(x: a.x + ux * inset, y: a.y + uy * inset)
+            let end = CGPoint(x: b.x - ux * inset, y: b.y - uy * inset)
+            let bow = min(len * 0.12, cell * 0.6)
+            // Bow toward the middle of the picture, so links along an edge stay on the board.
+            let mid = CGPoint(x: (start.x + end.x) / 2, y: (start.y + end.y) / 2)
+            let middle = CGPoint(x: CGFloat(d.colCount) * cell / 2, y: CGFloat(d.rowCount) * cell / 2)
+            let side: CGFloat = ((middle.x - mid.x) * -uy + (middle.y - mid.y) * ux) >= 0 ? 1 : -1
+            let control = CGPoint(x: mid.x - uy * bow * side, y: mid.y + ux * bow * side)
+            var p = Path(); p.move(to: start); p.addQuadCurve(to: end, control: control)
+            let lw = max(1.5, cell * 0.05)
+            ctx.stroke(p, with: .color(.purple.opacity(0.85)),
+                       style: StrokeStyle(lineWidth: lw, lineCap: .round, dash: l.strong ? [] : [lw * 2.2, lw * 2]))
         }
 
         // Rings around the digits doing the work.
@@ -115,6 +176,24 @@ struct LessonDiagramView: View {
         case .house3: .green
         case .ruledOut: .gray
         case .target: .green
+        case .pattern: .orange
+        case .fin: .purple
+        case .colorC: .pink
+        case .colorD: .teal
+        }
+    }
+
+    func color(_ m: LessonDiagram.NoteMark) -> Color {
+        switch m {
+        case .key: .yellow
+        case .other: .orange
+        case .fin: .purple
+        case .a: .blue
+        case .b: .green
+        case .c: .pink
+        case .d: .teal
+        case .removed: .red
+        case .ghost: .yellow
         }
     }
 }

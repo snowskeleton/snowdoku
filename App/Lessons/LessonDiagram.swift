@@ -1,8 +1,9 @@
 import SudokuCore
 
-/// A picture in a lesson: part of a board with tinted cells, digits, notes, crosses and arrows.
-/// Every digit comes from one fixed solved grid (`solution`), so the pictures never contradict
-/// each other or the rules: the builders below only choose which cells to show.
+/// A picture in a lesson: part of a board with tinted cells, digits, notes, crosses, arrows and
+/// chain links. The singles pictures take every digit from one fixed solved grid (`solution`),
+/// so they never contradict each other or the rules. The notes-based pictures
+/// (`LessonDiagram+Spec.swift`) are schematic: they show only the notes the pattern needs.
 struct LessonDiagram: Hashable {
     enum Tint: Hashable {
         /// The house the picture is about (yellow), and two more for showing several at once.
@@ -11,6 +12,32 @@ struct LessonDiagram: Hashable {
         case ruledOut
         /// The cell the move fills (green).
         case target
+        /// The pattern's cells (orange), a fin (purple), and two more chain colors.
+        case pattern, fin, colorC, colorD
+    }
+
+    /// How a note is drawn: plain, or picked out by the pattern.
+    enum NoteMark: Hashable {
+        /// The digit the pattern is about (yellow disc), and a second one (orange).
+        case key, other
+        /// A fin (purple).
+        case fin
+        /// Chain colors: blue, green, pink, teal.
+        case a, b, c, d
+        /// Removed by the move (red, struck through).
+        case removed
+        /// Gone from the cell already but still part of the pattern (faint, dashed ring).
+        case ghost
+    }
+
+    /// A chain link between two cells, or two notes. Strong links (one end must be true) are
+    /// solid; weak links (the ends can't both be true) are dashed.
+    struct Link: Hashable {
+        var from: Int
+        var fromDigit: Int?
+        var to: Int
+        var toDigit: Int?
+        var strong = true
     }
 
     struct Arrow: Hashable {
@@ -41,6 +68,11 @@ struct LessonDiagram: Hashable {
     /// Cells whose digit is circled: the copies doing the work.
     var rings: Set<Int> = []
     var arrows: [Arrow] = []
+    /// Notes picked out, by cell and digit.
+    var marks: [Int: [Int: NoteMark]] = [:]
+    var links: [Link] = []
+    /// Row and column numbers around the picture, so the text can name cells ("r2c5").
+    var labels = false
 
     // MARK: The grid
 

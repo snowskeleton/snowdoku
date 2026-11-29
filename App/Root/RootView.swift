@@ -89,6 +89,7 @@ struct RootView: View {
                 playPath = [.campaign]
                 if i + 1 < args.count, CampaignChapter.named(args[i + 1]) != nil { playPath.append(.chapter(args[i + 1])) }
             }
+            if args.contains("-dumpLessons") { LessonDump.run() }
             // `-lesson <chapterId>`: open a chapter's lesson.
             if let i = args.firstIndex(of: "-lesson"), i + 1 < args.count, CampaignChapter.named(args[i + 1]) != nil {
                 playPath = [.campaign, .chapter(args[i + 1]), .lesson(args[i + 1])]
