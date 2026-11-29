@@ -28,7 +28,7 @@ A sudoku app with no ads and no gimmicks, built to *teach* solving techniques. O
 
 - **Never hand the user setup steps.** Run tooling yourself. After editing `project.yml`, run `xcodegen generate` and commit the regenerated project. New files under `App/` or `UITests/` need no regeneration. **`project.yml` is the source of truth:** before regenerating, check `git diff Snowdoku.xcodeproj` for settings the user changed in Xcode (signing team, capabilities, build settings) and port them into `project.yml` first, or `xcodegen generate` will wipe them.
 - **Always commit and push** (remote: `github.com/snowskeleton/snowdoku`, branch `main`). End commit messages with the `Co-Authored-By` trailer.
-- **Prove UI fixes before claiming them.** A guessed fix once shipped broken. For interaction bugs, write or extend a UI test that reproduces the bug, check it fails on the old code, then fix it.
+- **Prove UI fixes before claiming them.** A guessed fix once shipped broken. For interaction bugs, write or extend a UI test that reproduces the bug, check it fails on the old code, then fix it. Run just that class while iterating, and the full suite in parallel once at the end (see Commands).
 - **Overlays, not layout shifts.** Transient UI (hint panel, Finish pill) floats over the controls or pads and never resizes the board. The user explicitly hated an inline banner.
 - **Ask the user's taste, then commit to it.** v1 decisions are below; don't re-litigate them.
 
@@ -45,8 +45,35 @@ Engine/.build/release/sudokugen bank-stats    # puzzles per level and daily pool
 # App (simulators: "iPhone 18 Pro", "iPad Pro 13-inch (M5)"; runtime iOS 27.2)
 xcodebuild -project Snowdoku.xcodeproj -scheme Snowdoku -destination 'platform=iOS Simulator,name=iPhone 18 Pro' -derivedDataPath .build/xcode build
 xcodebuild -project Snowdoku.xcodeproj -scheme Snowdoku -destination 'platform=macOS' -derivedDataPath .build/xcode build CODE_SIGN_IDENTITY=- CODE_SIGN_ENTITLEMENTS=   # ad-hoc signing can't carry the Game Center entitlement
-xcodebuild test -project Snowdoku.xcodeproj -scheme Snowdoku -destination 'platform=iOS Simulator,name=iPhone 18 Pro' -derivedDataPath .build/xcode
 ```
+
+UI tests (`SnowdokuUITests`): build once, then run without rebuilding. **While working, run only the classes the change touches** (table below); run the **full suite once per feature**, in parallel, before the commit that finishes it:
+
+```bash
+D='platform=iOS Simulator,name=iPhone 18 Pro'
+xcodebuild build-for-testing    -project Snowdoku.xcodeproj -scheme Snowdoku -destination "$D" -derivedDataPath .build/xcode -quiet
+xcodebuild test-without-building -project Snowdoku.xcodeproj -scheme Snowdoku -destination "$D" -derivedDataPath .build/xcode -only-testing:SnowdokuUITests/HintPanelTests   # repeat -only-testing per class, or /Class/testName
+xcodebuild test-without-building -project Snowdoku.xcodeproj -scheme Snowdoku -destination "$D" -derivedDataPath .build/xcode -parallel-testing-enabled YES -parallel-testing-worker-count 5   # full suite, ~7 min (was ~18 serially)
+```
+
+Every test launches the app with `XCUIApplication.forTesting()` (`UITests/XCUIApplication+Launch.swift`), which turns animations off (`SnowdokuApp.noAnimations`, DEBUG only), so nothing waits on a transition. Use it for new tests too. Parallel workers are cloned simulators that each get whole classes, so a test must not depend on another class having run first.
+
+| Change touches | Run |
+|---|---|
+| Board, cell selection, digit entry (`Game/Board/`, `Game/Model/`) | `BoardInputTests`, `DragInputTests`, `LongPressModeTests`, `PointerInputTests`, `TypoProtectionTests`, `EarnedDigitTests` |
+| Pads, controls, layout (`DigitPads`, `ControlsView`, `ActionKey`, `ModeKey`, `GameInputArea`, `PadLayout`) | `PadLayoutTests`, `WideLayoutTests`, `HintPanelTests`, `BoardInputTests` |
+| Notes and note style (`NoteNotation`, Fill) | `NoteNotationTests`, `EarnedDigitTests`, `DragInputTests` |
+| Hints (`HintPanel`, `HintEngine` use) | `HintPanelTests`, `TechniqueSearchTests` |
+| Finish pill / completion | `AutoCompleteTests` |
+| Smart Grid and other settings | the class for that setting (`TypoProtectionTests`, `EarnedDigitTests`, `NoteNotationTests`, `PadLayoutTests`) |
+| Drills, spotlights, coach card (`DrillPanel`, `CoachPanel`) | `DrillTests`, `SpotlightLessonTests` |
+| Campaign and lessons (`Campaign/`, `Lessons/`) | `CampaignTests`, `CampaignSolveTests`, `SpotlightLessonTests` |
+| Home, Free Play, saved games, Continue (`Home/`, `Root/`) | `SavedGamesTests`, `PuzzleBankTests`, `CampaignSolveTests`, `TabNavigationTests` |
+| Technique library and pages (`Techniques/`) | `TechniqueLibraryTests`, `TechniqueSearchTests`, `DrillTests` |
+| Statistics | `TechniqueSkillTests` |
+| Engine only | none: `swift test` covers it, unless the change alters what the app shows |
+
+When unsure, add the neighbouring classes rather than the whole suite; the full run at the end catches the rest.
 
 Updating the drill bank when the solver's order changes (`DrillTests.bundledDrillsStillWork` fails when it does). `merge-drills` re-checks every drill: one whose next move is now a different technique becomes a drill for that technique. So first re-check the existing bank, then mine only the techniques it prints as short:
 
@@ -131,7 +158,7 @@ sleep 5; xcrun simctl io "$SIM" screenshot <scratchpad>/shot.png
 - `-demo <difficulty> [hintLevel]`: generate a game, fill notes, select a cell, and optionally advance the hint (0 = nudge … 4 = answer)
 - `-arm <digit>`: with `-demo`, arm a big digit (digit-first mode)
 - `-puzzle <81 chars>`: start a specific puzzle (no generation wait; UI tests use this)
-- `-prefill <n> [-wrong]`: with `-puzzle`, fill all but the last n empty cells from the solution, optionally with one wrong value
+- `-prefill <n> [-wrong] [-leaveOnes]`: with `-puzzle`, fill all but the last n empty cells from the solution, optionally with one wrong value; `-leaveOnes` leaves cells whose answer is 1 instead, so a test that tries digits in order solves at once
 - `-technique <technique>`: open that technique's page; `-techniquesTab` / `-statsTab`: open the library or Statistics tab; `-whatsNew`: open Settings and the What's New sheet
 - `-drill <technique> [-hint level]`: start a drill from the bundled bank (raw technique name, e.g. `xWing`), optionally advancing the hint
 - `-campaign <chapterId> <stepKey>`: start a campaign step (`lesson0`, `spotlight0`, `context1`, `mixed0`, `drills`, `boss`, `endless`); works with `-prefill`

@@ -7,7 +7,7 @@ final class TabNavigationTests: XCTestCase {
 
     override func setUp() {
         continueAfterFailure = false
-        app = XCUIApplication()
+        app = XCUIApplication.forTesting()
         app.launch()
     }
 

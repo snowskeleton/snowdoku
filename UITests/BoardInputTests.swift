@@ -9,7 +9,7 @@ final class BoardInputTests: XCTestCase {
 
     override func setUp() {
         continueAfterFailure = false
-        app = XCUIApplication()
+        app = XCUIApplication.forTesting()
         app.launchArguments = ["-padLayout", "twoPads", "-puzzle", Self.puzzle]
         app.launch()
     }

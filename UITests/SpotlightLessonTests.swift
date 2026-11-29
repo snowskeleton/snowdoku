@@ -20,7 +20,7 @@ final class SpotlightLessonTests: XCTestCase {
     /// "Which digit fits in this cell?": the cell starts selected, taps elsewhere don't move the
     /// question, wrong digits bounce with their clash named, and the right one finishes it.
     func testNakedSingleQuestion() {
-        let app = XCUIApplication()
+        let app = XCUIApplication.forTesting()
         app.launchArguments = ["-padLayout", "twoPads", "-resetGames", "-resetCampaign", "-campaign", "nakedSingle", "lesson0"]
         app.launch()
         XCTAssertTrue(app.staticTexts["Which digit fits in this cell?"].waitForExistence(timeout: 15))
@@ -59,7 +59,7 @@ final class SpotlightLessonTests: XCTestCase {
 
     /// "Where does the 5 go in this box?": the digit starts armed; only cells in the box take it.
     func testHiddenSingleBoxQuestion() {
-        let app = XCUIApplication()
+        let app = XCUIApplication.forTesting()
         app.launchArguments = ["-padLayout", "twoPads", "-resetGames", "-resetCampaign", "-campaign", "hiddenSingleBox", "lesson0"]
         app.launch()
         let prompt = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Where does the '")).firstMatch

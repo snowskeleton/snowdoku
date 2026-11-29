@@ -6,7 +6,7 @@ final class HintPanelTests: XCTestCase {
     override func tearDown() { XCUIDevice.shared.orientation = .portrait }
 
     func launch(_ extra: [String] = []) -> XCUIApplication {
-        let app = XCUIApplication()
+        let app = XCUIApplication.forTesting()
         app.launchArguments = ["-puzzle", BoardInputTests.puzzle] + (extra.contains("-padLayout") ? [] : ["-padLayout", "twoPads"]) + (extra.contains("-noteNotation") ? [] : ["-noteNotation", "manual"]) + extra
         app.launch()
         XCTAssertTrue(app.buttons["Hint"].firstMatch.waitForExistence(timeout: 10))

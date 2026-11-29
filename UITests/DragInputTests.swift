@@ -8,7 +8,7 @@ final class DragInputTests: XCTestCase {
 
     override func setUp() {
         continueAfterFailure = false
-        app = XCUIApplication()
+        app = XCUIApplication.forTesting()
         // Row 1 is 5 3 . . 7 . . . .
         app.launchArguments = ["-padLayout", "twoPads", "-noteNotation", "manual", "-puzzle", BoardInputTests.puzzle]
         app.launch()

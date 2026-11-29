@@ -5,7 +5,7 @@ final class TechniqueLibraryTests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
 
     func testSwitchingBetweenDifficultyAndCategory() {
-        let app = XCUIApplication()
+        let app = XCUIApplication.forTesting()
         app.launch()
         XCTAssertTrue(app.tab("Techniques").waitForExistence(timeout: 10))
         app.tab("Techniques").tap()

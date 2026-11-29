@@ -10,7 +10,7 @@ final class PointerInputTests: XCTestCase {
     }
 
     func launch(_ extra: [String] = []) {
-        app = XCUIApplication()
+        app = XCUIApplication.forTesting()
         app.launchArguments = ["-padLayout", "twoPads", "-puzzle", BoardInputTests.puzzle] + extra
         app.launch()
         XCTAssertTrue(bigDigit(4).waitForExistence(timeout: 10))

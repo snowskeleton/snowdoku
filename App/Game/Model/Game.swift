@@ -818,8 +818,11 @@ final class Game {
 
     #if DEBUG
     /// Test hook: fill every empty cell from the solution except the last `leaving` ones.
-    func debugPrefill(leaving: Int, wrong: Bool) {
-        let empties = (0..<81).filter { values[$0] == 0 }
+    /// Fills all but `leaving` empty cells from the solution. With `ones`, the cells left are ones
+    /// whose answer is 1 where possible, so a UI test that tries digits in order solves at once.
+    func debugPrefill(leaving: Int, wrong: Bool, ones: Bool = false) {
+        var empties = (0..<81).filter { values[$0] == 0 }
+        if ones { empties = empties.filter { solution[$0] != 1 } + empties.filter { solution[$0] == 1 } }
         untracked = true
         for c in empties.dropLast(leaving) { values[c] = UInt8(solution[c]) }
         if wrong, let c = empties.first { values[c] = UInt8(solution[c] % 9 + 1) }

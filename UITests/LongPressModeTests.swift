@@ -9,7 +9,7 @@ final class LongPressModeTests: XCTestCase {
     }
 
     func launch(_ extra: [String] = []) {
-        app = XCUIApplication()
+        app = XCUIApplication.forTesting()
         app.launchArguments = ["-puzzle", BoardInputTests.puzzle] + (extra.contains("-padLayout") ? [] : ["-padLayout", "twoPads"]) + (extra.contains("-noteNotation") ? [] : ["-noteNotation", "manual"]) + extra
         app.launch()
         XCTAssertTrue(bigDigit(4).waitForExistence(timeout: 10))

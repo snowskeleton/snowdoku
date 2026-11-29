@@ -9,7 +9,7 @@ final class EarnedDigitTests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
 
     func launch(_ layout: String = "twoPads", fill: Bool = true) {
-        app = XCUIApplication()
+        app = XCUIApplication.forTesting()
         app.launchArguments = ["-padLayout", layout, "-puzzle", BoardInputTests.puzzle,
                                "-noteNotation", "manual", "-fillEarnedDigits", fill ? "YES" : "NO"]
         app.launch()
@@ -176,7 +176,7 @@ final class EarnedDigitTests: XCTestCase {
     // MARK: Settings
 
     func testTheSettingLivesOnTheSmartGridPage() {
-        app = XCUIApplication()
+        app = XCUIApplication.forTesting()
         app.launch()
         XCTAssertTrue(app.tab("Settings").waitForExistence(timeout: 10))
         app.tab("Settings").tap()

@@ -8,7 +8,7 @@ final class NoteNotationTests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
 
     func launch(_ notation: String) {
-        app = XCUIApplication()
+        app = XCUIApplication.forTesting()
         app.launchArguments = ["-padLayout", "twoPads", "-puzzle", BoardInputTests.puzzle, "-noteNotation", notation]
         app.launch()
         XCTAssertTrue(app.buttons["Note 1"].waitForExistence(timeout: 10))

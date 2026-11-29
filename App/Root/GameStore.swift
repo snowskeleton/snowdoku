@@ -365,14 +365,14 @@ final class GameStore {
         if let p = value(after: "-puzzle"), let grid = Grid(p) {
             start(puzzle: grid)
             if let n = value(after: "-prefill").flatMap(Int.init) {
-                game?.debugPrefill(leaving: n, wrong: args.contains("-wrong"))
+                game?.debugPrefill(leaving: n, wrong: args.contains("-wrong"), ones: args.contains("-leaveOnes"))
             }
             return
         }
         if let id = value(after: "-campaign"), let ch = CampaignChapter.named(id) {
             let step = args.firstIndex(of: "-campaign").flatMap { $0 + 2 < args.count ? CampaignStep(key: args[$0 + 2]) : nil } ?? .spotlight(0)
             await playCampaign(ch, step)
-            if let n = value(after: "-prefill").flatMap(Int.init) { game?.debugPrefill(leaving: n, wrong: false) }
+            if let n = value(after: "-prefill").flatMap(Int.init) { game?.debugPrefill(leaving: n, wrong: false, ones: args.contains("-leaveOnes")) }
             return
         }
         if let raw = value(after: "-drill"), let t = Technique(rawValue: raw) {

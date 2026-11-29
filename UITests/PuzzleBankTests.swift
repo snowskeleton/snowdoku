@@ -4,7 +4,7 @@ import XCTest
 final class PuzzleBankTests: XCTestCase {
     func testImpossibleIsOfferedAndStartsFromTheBank() {
         continueAfterFailure = false
-        let app = XCUIApplication()
+        let app = XCUIApplication.forTesting()
         app.launch()
         XCTAssertTrue(app.staticTexts["Free Play"].waitForExistence(timeout: 10))
         app.staticTexts["Free Play"].tap()

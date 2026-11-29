@@ -10,7 +10,7 @@ final class WideLayoutTests: XCTestCase {
     func testControlsStayAbovePadsWhenWide() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "iPhone is portrait-only")
         XCUIDevice.shared.orientation = .landscapeLeft
-        let app = XCUIApplication()
+        let app = XCUIApplication.forTesting()
         app.launchArguments = ["-padLayout", "twoPads", "-puzzle", BoardInputTests.puzzle]
         app.launch()
 

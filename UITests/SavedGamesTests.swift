@@ -72,7 +72,7 @@ final class SavedGamesTests: XCTestCase {
 
     /// Undo history is saved with the game, so undo still works after the app is quit and reopened.
     func testUndoWorksAfterRelaunch() {
-        var app = XCUIApplication()
+        var app = XCUIApplication.forTesting()
         app.launchArguments = ["-padLayout", "twoPads", "-noteNotation", "manual", "-resetGames", "-puzzle", BoardInputTests.puzzle]
         app.launch()
         XCTAssertTrue(cell(app, 1, 4).waitForExistence(timeout: 10))
@@ -84,7 +84,7 @@ final class SavedGamesTests: XCTestCase {
         XCTAssertEqual(cell(app, 1, 4).label, "Row 1, column 4, empty")
         app.terminate()
 
-        app = XCUIApplication()
+        app = XCUIApplication.forTesting()
         app.launch()
         XCTAssertTrue(app.staticTexts["Continue"].waitForExistence(timeout: 10))
         app.staticTexts["Continue"].tap()
@@ -98,7 +98,7 @@ final class SavedGamesTests: XCTestCase {
     }
 
     func testEachTierKeepsItsGame() {
-        let app = XCUIApplication()
+        let app = XCUIApplication.forTesting()
         app.launchArguments = ["-padLayout", "twoPads", "-noteNotation", "manual", "-resetGames"]
         app.launch()
         XCTAssertTrue(app.staticTexts["Today's puzzle"].waitForExistence(timeout: 10))
@@ -149,7 +149,7 @@ final class SavedGamesTests: XCTestCase {
     /// Free Play is two steps: a tier, then one of its levels. The board says which level it is,
     /// and the level list marks the one in progress.
     func testTierThenLevel() {
-        let app = XCUIApplication()
+        let app = XCUIApplication.forTesting()
         app.launchArguments = ["-padLayout", "twoPads", "-noteNotation", "manual", "-resetGames"]
         app.launch()
         XCTAssertTrue(app.staticTexts["Today's puzzle"].waitForExistence(timeout: 10))
@@ -171,7 +171,7 @@ final class SavedGamesTests: XCTestCase {
 
     /// "All Medium" serves a puzzle from one of Medium's levels, and the board names that level.
     func testAllOfATier() {
-        let app = XCUIApplication()
+        let app = XCUIApplication.forTesting()
         app.launchArguments = ["-padLayout", "twoPads", "-noteNotation", "manual", "-resetGames"]
         app.launch()
         XCTAssertTrue(app.staticTexts["Today's puzzle"].waitForExistence(timeout: 10))

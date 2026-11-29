@@ -1,0 +1,57 @@
+import XCTest
+
+/// Solving campaign levels: a level counts only without hints, the boss finishes the chapter, and
+/// Continue picks up where the player left off. Split from `CampaignTests` so parallel runs balance.
+final class CampaignSolveTests: XCTestCase {
+    override func setUp() { continueAfterFailure = false }
+
+    func testSolvingWithoutHintsOpensTheNextStep() {
+        let app = XCUIApplication.forTesting()
+        app.launchArguments = ["-padLayout", "twoPads", "-resetGames", "-campaignDone", "4", "-campaign", "pointing", "spotlight0", "-prefill", "1", "-leaveOnes"]
+        app.launch()
+        solveLastCell(app)
+        XCTAssertTrue(app.buttons["Next level"].exists)
+        app.buttons["Back"].tap()
+        XCTAssertTrue(continueSubtitle(app).contains("Pointing · Spotlight 2"), continueSubtitle(app))
+    }
+
+    func testAHintedSolveAsksForAnother() {
+        let app = XCUIApplication.forTesting()
+        app.launchArguments = ["-padLayout", "twoPads", "-resetGames", "-campaignDone", "4", "-campaign", "pointing", "spotlight0", "-prefill", "1", "-leaveOnes"]
+        app.launch()
+        XCTAssertTrue(app.buttons["Hint"].waitForExistence(timeout: 15))
+        app.buttons["Hint"].tap()
+        solveLastCell(app)
+        XCTAssertTrue(app.buttons["Try another"].exists)
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'without hints'")).firstMatch.exists)
+        app.buttons["Back"].tap()
+        XCTAssertTrue(continueSubtitle(app).contains("Pointing · Spotlight 1"), continueSubtitle(app))
+    }
+
+    func testBeatingTheBossOpensTheNextChapter() {
+        let app = XCUIApplication.forTesting()
+        app.launchArguments = ["-padLayout", "twoPads", "-resetGames", "-campaignDone", "4", "-campaign", "pointing", "boss", "-prefill", "1", "-leaveOnes"]
+        app.launch()
+        solveLastCell(app)
+        XCTAssertTrue(app.staticTexts["Chapter complete!"].exists)
+        XCTAssertTrue(app.buttons["Next chapter"].exists)
+        app.buttons["Back"].tap()
+        XCTAssertTrue(continueSubtitle(app).contains("Claiming"), continueSubtitle(app))
+    }
+
+    func testContinueAfterFreePlayStartsAnotherOfThatLevel() throws {
+        let app = XCUIApplication.forTesting()
+        // A Beginner puzzle from the bank.
+        app.launchArguments = ["-padLayout", "twoPads", "-resetGames", "-puzzle",
+                               "...35.2.......8.315.......7..8..4..2.5..8.14.1...9..8......2...69......48....697.", "-prefill", "1", "-leaveOnes"]
+        app.launch()
+        solveLastCell(app)
+        app.buttons["Home"].tap()
+        let subtitle = continueSubtitle(app).replacingOccurrences(of: "Continue, ", with: "")
+        // "Beginner 2 · new game": another game of the level just played.
+        let level = try XCTUnwrap(subtitle.components(separatedBy: " · ").first)
+        XCTAssertTrue(level.hasPrefix("Beginner ") && subtitle.hasSuffix(" · new game"), subtitle)
+        app.buttons["continue"].tap()
+        XCTAssertTrue(app.navigationBars[level].waitForExistence(timeout: 10))
+    }
+}

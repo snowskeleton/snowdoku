@@ -5,7 +5,7 @@ final class TechniqueSearchTests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
 
     func testSearchFiltersTheLibrary() {
-        let app = XCUIApplication()
+        let app = XCUIApplication.forTesting()
         app.launch()
         let tabs = app.tabBars.firstMatch
         XCTAssertTrue(tabs.waitForExistence(timeout: 10))
@@ -23,7 +23,7 @@ final class TechniqueSearchTests: XCTestCase {
     }
 
     func testHintLinksToTheTechnique() {
-        let app = XCUIApplication()
+        let app = XCUIApplication.forTesting()
         app.launchArguments = ["-padLayout", "twoPads", "-drill", "xWing", "-hint", "1"]
         app.launch()
         let learn = app.buttons["Learn X-Wing"]
@@ -36,7 +36,7 @@ final class TechniqueSearchTests: XCTestCase {
     }
 
     func testNudgeDoesNotNameTheTechnique() {
-        let app = XCUIApplication()
+        let app = XCUIApplication.forTesting()
         app.launchArguments = ["-padLayout", "twoPads", "-drill", "xWing", "-hint", "0"]
         app.launch()
         XCTAssertTrue(app.buttons["Show more"].waitForExistence(timeout: 10))

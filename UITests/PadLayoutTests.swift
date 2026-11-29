@@ -6,7 +6,7 @@ final class PadLayoutTests: XCTestCase {
 
     override func setUp() {
         continueAfterFailure = false
-        app = XCUIApplication()
+        app = XCUIApplication.forTesting()
         app.launchArguments = ["-puzzle", BoardInputTests.puzzle, "-padLayout", "onePad"]
         app.launch()
         XCTAssertTrue(app.buttons["Digits"].waitForExistence(timeout: 10))
