@@ -58,6 +58,10 @@ struct BoardContext {
             hintWrong = Set(cells)
         case .missingCandidates(let cs):
             hintMissing = Set(cs)
+        case .unfinishedNotes(let u):
+            if h.level >= .region { hintHouses = Geometry.houseSets[u.box] }
+            if h.level == .pattern { hintRoles[u.cell] = [0: .pattern] }
+            if h.level >= .answer { hintMissing = Set(u.additions) }
         case .step(let s, _):
             if h.level >= .region {
                 let hs = s.houses.isEmpty ? Geometry.sharedHouses(s.patternCells.array) : s.houses

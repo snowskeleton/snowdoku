@@ -33,8 +33,21 @@ final class Game {
     /// The coaching card over the controls: a spotlight's intro, or why a move wasn't the answer.
     var coach: Coach?
 
-    private(set) var values: [UInt8] { didSet { checkDrill(); trackProgress() } }
-    private(set) var notes: [DigitMask] { didSet { checkDrill() } }
+    private(set) var values: [UInt8] {
+        didSet {
+            for c in 0..<81 where values[c] != 0 { everNoted[c] = 0 }
+            checkDrill(); trackProgress()
+        }
+    }
+    private(set) var notes: [DigitMask] {
+        didSet {
+            for c in 0..<81 { everNoted[c] |= notes[c] }
+            checkDrill()
+        }
+    }
+    /// Every note each cell has had since it last held a digit. Hints use it to tell notes the
+    /// player hasn't finished (the answer was never noted) from ones they removed by mistake.
+    private var everNoted: [DigitMask]
     /// How each cell draws its notes (`NoteKind`), set by the note last added to it: cells in
     /// `centeredNotes` are centered, cells in `autoNotes` go by count, the rest use the grid.
     private(set) var centeredNotes = CellSet()
@@ -143,6 +156,7 @@ final class Game {
         self.practice = practice
         values = p.puzzle.cells
         notes = Array(repeating: 0, count: 81)
+        everNoted = Array(repeating: 0, count: 81)
         mistakes = 0
         hintsUsed = 0
         isComplete = false
@@ -175,6 +189,7 @@ final class Game {
         spotlight = nil
         values = (p.values ?? p.puzzle).cells
         notes = p.candidates ?? Array(repeating: 0, count: 81)
+        everNoted = p.candidates ?? Array(repeating: 0, count: 81)
         mistakes = 0
         hintsUsed = 0
         isComplete = false
@@ -204,6 +219,7 @@ final class Game {
         spotlight = sp
         values = d.values.cells
         notes = d.showsNotes ? d.candidates : Array(repeating: 0, count: 81)
+        everNoted = d.showsNotes ? d.candidates : Array(repeating: 0, count: 81)
         mistakes = 0
         hintsUsed = 0
         isComplete = false
@@ -237,6 +253,8 @@ final class Game {
         drillState = r.drillState ?? .searching
         values = r.values
         notes = r.notes
+        // Older saves don't know: count any missing answer as an unfinished note.
+        everNoted = r.everNoted ?? r.notes
         centeredNotes = r.centeredNotes ?? CellSet()
         autoNotes = r.autoNotes ?? CellSet()
         mistakes = r.mistakes
@@ -262,7 +280,8 @@ final class Game {
                    techniques: techniques, dailyKey: dailyKey, practice: practice, completed: isComplete,
                    drill: drill, drillState: drill == nil ? nil : drillState, moves: moves, campaign: campaign,
                    spotlight: spotlight, firstRun: firstRun, unrevealed: unrevealed,
-                   undo: isComplete ? nil : undoStack, redo: isComplete ? nil : redoStack)
+                   undo: isComplete ? nil : undoStack, redo: isComplete ? nil : redoStack,
+                   everNoted: isComplete ? nil : everNoted)
     }
 
     var title: String {
@@ -863,7 +882,11 @@ final class Game {
     func requestHint() {
         guard !isComplete else { return }
         if var h = hint {
-            if let next = HintLevel(rawValue: h.level.rawValue + 1) { h.level = next; hint = h; noteHint(h) }
+            if var next = HintLevel(rawValue: h.level.rawValue + 1) {
+                // Unfinished notes have no technique to name: from the nudge, go straight to the box.
+                if case .unfinishedNotes = h.hint, next == .technique { next = .region }
+                h.level = next; hint = h; noteHint(h)
+            }
             return
         }
         guard mayMove() else { return }
@@ -872,14 +895,14 @@ final class Game {
         if spotlightActive, let target = spotlightTargets.first {
             result = .step(target, instances: 1)
         } else {
-            result = HintEngine.hint(values: values, notes: notes, givens: givens, solution: solution,
+            result = HintEngine.hint(values: values, notes: notes, everNoted: everNoted, givens: givens, solution: solution,
                                      solver: solver, level: techniqueLevel ?? .beginner1, near: selected)
         }
         hintsUsed += 1
         breakFirstRun()
         let start: HintLevel
         switch result {
-        case .step: start = .nudge
+        case .step, .unfinishedNotes: start = .nudge
         default: start = .answer
         }
         hint = HintSession(hint: result, level: start)
@@ -904,6 +927,8 @@ final class Game {
             for c in cells { values[c] = 0 }
         case .missingCandidates(let cs):
             for c in cs { notes[c.cell] |= Mask.bit(c.digit) }
+        case .unfinishedNotes(let u):
+            for c in u.additions { notes[c.cell] |= Mask.bit(c.digit) }
         case .step(let s, _):
             for e in s.eliminations { notes[e.cell] &= ~Mask.bit(e.digit) }
             for p in s.placements {

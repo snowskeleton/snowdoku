@@ -61,4 +61,49 @@ final class HintPanelTests: XCTestCase {
         app.buttons["Hint"].firstMatch.tap()
         assertPadsUncovered(app, notes: true)
     }
+
+    func cell(_ app: XCUIApplication, _ r: Int, _ c: Int) -> XCUIElement {
+        app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH %@", "Row \(r), column \(c),")).firstMatch
+    }
+
+    func text(_ app: XCUIApplication, containing s: String) -> XCUIElement {
+        app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", s)).firstMatch
+    }
+
+    /// Notes the player hasn't finished (r1c3's answer, 4, never noted) aren't "removed": the hint
+    /// says notes are missing, narrows to the box, then the cell, then adds what the box lacks.
+    func testUnfinishedNotesAreNotCalledRemoved() {
+        let app = launch()
+        XCTAssertTrue(cell(app, 1, 3).waitForExistence(timeout: 10))
+        cell(app, 1, 3).tap()
+        app.buttons["Note 1"].tap()
+        XCTAssertEqual(cell(app, 1, 3).label, "Row 1, column 3, notes 1")
+        app.buttons["Hint"].firstMatch.tap()
+        XCTAssertTrue(text(app, containing: "missing notes they need").waitForExistence(timeout: 5), "the hint says notes are unfinished")
+        XCTAssertFalse(text(app, containing: "removed the real answer").exists)
+        app.buttons["Show more"].tap()
+        XCTAssertTrue(text(app, containing: "Look at box 1.").waitForExistence(timeout: 5))
+        app.buttons["Show more"].tap()
+        XCTAssertTrue(text(app, containing: "Look at r1c3.").waitForExistence(timeout: 5))
+        app.buttons["Show more"].tap()
+        XCTAssertTrue(text(app, containing: "Box 1 is missing notes: r1c3 needs 2 and 4.").waitForExistence(timeout: 5))
+        app.buttons["Add notes"].tap()
+        XCTAssertEqual(cell(app, 1, 3).label, "Row 1, column 3, notes 1 2 4")
+    }
+
+    /// A noted answer the player then removed still gets "Restore notes".
+    func testRemovedAnswerStillGetsRestore() {
+        let app = launch()
+        XCTAssertTrue(cell(app, 1, 3).waitForExistence(timeout: 10))
+        cell(app, 1, 3).tap()
+        app.buttons["Note 1"].tap()
+        app.buttons["Note 4"].tap()
+        app.buttons["Note 4"].tap()
+        XCTAssertEqual(cell(app, 1, 3).label, "Row 1, column 3, notes 1")
+        app.buttons["Hint"].firstMatch.tap()
+        XCTAssertTrue(text(app, containing: "removed the real answer").waitForExistence(timeout: 5))
+        app.buttons["Restore notes"].tap()
+        XCTAssertEqual(cell(app, 1, 3).label, "Row 1, column 3, notes 1 4")
+    }
 }

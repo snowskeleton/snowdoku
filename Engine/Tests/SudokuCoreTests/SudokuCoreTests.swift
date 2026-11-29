@@ -185,6 +185,36 @@ func assertSound(_ puzzle: Grid, solution: Grid, solver: HumanSolver = HumanSolv
         #expect(s.technique.difficulty == .beginner)
         #expect(!s.hintText(.technique).isEmpty)
     }
+
+    /// A missing answer the player never noted means unfinished notes; one they had and removed
+    /// means "restore". Unfinished notes narrow to a box and add only digits the cell never had.
+    @Test func tellsUnfinishedNotesFromRemovedOnes() throws {
+        let g = try #require(Grid(classic))
+        let sol = BruteForce.solution(g)!
+        let board = Board(g)
+        var notes = board.candidates
+        let a = (0..<81).first { g[$0] == 0 && board.candidates[$0].nonzeroBitCount >= 3 }!
+        // In `a`, the player once noted every candidate except the answer and one other digit,
+        // then removed that other one: the answer was never there.
+        let other = (1...9).first { $0 != sol[a] && board.candidates[a] & Mask.bit($0) != 0 }!
+        var ever = notes
+        ever[a] &= ~Mask.bit(sol[a])
+        notes[a] &= ~(Mask.bit(sol[a]) | Mask.bit(other))
+        guard case .unfinishedNotes(let u) = HintEngine.hint(values: g.cells, notes: notes, everNoted: ever,
+                                                              givens: board.givens, solution: sol, near: a) else {
+            Issue.record("expected unfinished notes"); return
+        }
+        #expect(u.cells == [a] && u.cell == a && u.box == Geometry.housesOfCell[a][2])
+        #expect(u.additions == [Candidate(a, sol[a])])
+        #expect(u.hintText(.answer).contains(Geometry.cellName(a)))
+
+        // Had the answer once: restore it, as before.
+        guard case .missingCandidates(let cs) = HintEngine.hint(values: g.cells, notes: notes, everNoted: board.candidates,
+                                                                 givens: board.givens, solution: sol) else {
+            Issue.record("expected removed notes"); return
+        }
+        #expect(cs == [Candidate(a, sol[a])])
+    }
 }
 
 @Suite struct BottleneckTests {

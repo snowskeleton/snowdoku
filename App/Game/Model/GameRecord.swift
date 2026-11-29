@@ -41,4 +41,6 @@ struct GameRecord: Codable {
     /// Undo and redo history, kept until the game is solved (missing in older saves).
     var undo: [BoardSnapshot]?
     var redo: [BoardSnapshot]?
+    /// Every note each cell has had since it last held a digit (`Game.everNoted`; missing in older saves).
+    var everNoted: [UInt16]? = nil
 }

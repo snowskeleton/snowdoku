@@ -22,7 +22,7 @@ struct HintPanel: View {
                         .padding(-12) // keep the 44pt target without pushing the text down
                 }
                 HStack {
-                    if case .step = h.hint, h.level < .answer {
+                    if h.steps, h.level < .answer {
                         Button("Show more", action: showMore)
                             .buttonStyle(.bordered)
                     }
@@ -78,6 +78,8 @@ struct HintPanel: View {
             return what + " The last board without \(cells.count == 1 ? "it" : "them") was \(n == 1 ? "1 move" : "\(n) moves") ago."
         case .missingCandidates(let cs):
             return "Some of your notes removed the real answer: \(cs.prefix(4).map(\.description).formatted())\(cs.count > 4 ? "…" : "")."
+        case .unfinishedNotes(let u):
+            return u.hintText(h.level)
         case .step(let s, let instances):
             return s.hintText(h.level, instances: instances)
         }
@@ -86,7 +88,7 @@ struct HintPanel: View {
     func applicable(_ h: HintSession) -> Bool {
         switch h.hint {
         case .solved: false
-        case .step: h.level == .answer
+        case .step, .unfinishedNotes: h.level == .answer
         default: true
         }
     }
@@ -95,6 +97,7 @@ struct HintPanel: View {
         switch h.hint {
         case .wrongValues: game.undosToLastCorrect == nil ? "Clear them" : "Go back"
         case .missingCandidates: "Restore notes"
+        case .unfinishedNotes: "Add notes"
         default: "Apply"
         }
     }
