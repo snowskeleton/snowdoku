@@ -127,4 +127,5 @@ def main():
           f"{len(set(sols[l] for l in picked))} distinct solution grids", file=sys.stderr)
     for l in picked: print(l)
 
-main()
+if __name__ == "__main__":
+    main()

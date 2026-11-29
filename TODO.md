@@ -68,7 +68,7 @@ Easy to Medium added 19 techniques at once. Instead, each headline tier gets num
 Also decided:
 - **Free Play:** pick the headline tier first, then the level within it.
 - **Achievements and dailies stay per headline tier.** A daily of a tier draws from all its levels in equal proportions (changed Nov 28 from "the highest level"); Free Play also has "All <tier>". The 500-puzzle minimum is per headline tier; each level needs enough to play (~200), which means targeted mining for thin ones (Medium 4's quads, Expert 2's coloring, Expert 4, Master 3).
-- [ ] **Revisit: 500-puzzle minimum per headline tier, not per level.** Chosen because achievements count solves per headline tier. With ~200 per level, a player who sticks to one level runs out sooner. Revisit once the levels are mined and we know how many puzzles each level actually gets.
+- [x] **Revisit: 500-puzzle minimum per headline tier, not per level.** Done Nov 29, 2026: every level now has 520 (10,968 puzzles, 2.7 MB, up from 6,381 and 1.6 MB). Plain `generate --level` reached every level within a minute, even Medium 4, Expert 2, Expert 4 and Master 3, so no targeted mining was needed. Lines were only appended, so dailies are unchanged (their pools stay pinned at the old sizes). Note: 234 of Expert 1's 520 are bumped Hard puzzles (long solves), so under half of Expert 1 needs an Expert 1 technique.
 - Long chains (PR #8 makes very long chains Master) mean a level's chain techniques come with a length limit.
 - Measure after re-rating; a level with too few puzzles that truly need its techniques may merge with a neighbor.
 
