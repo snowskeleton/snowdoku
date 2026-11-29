@@ -17,7 +17,7 @@ final class TechniqueSkillTests: XCTestCase {
 
     func testSolvedMovesShowInStatistics() {
         let app = XCUIApplication()
-        app.launchArguments = ["-puzzle", Self.classic, "-prefill", "2"]
+        app.launchArguments = ["-padLayout", "twoPads", "-puzzle", Self.classic, "-prefill", "2"]
         app.launch()
         XCTAssertTrue(cell(app, 9, 6).waitForExistence(timeout: 10))
         // A hint counts against the move being worked on (this once crashed on an exclusivity violation).
@@ -30,7 +30,7 @@ final class TechniqueSkillTests: XCTestCase {
         // Stats persist: relaunch onto Home rather than navigating back, which differs by device.
         sleep(1)
         app.terminate()
-        app.launchArguments = []
+        app.launchArguments = ["-padLayout", "twoPads"]
         app.launch()
         // A tab bar on iPhone, a top bar or sidebar on iPad.
         let statistics = app.buttons.matching(identifier: "Statistics").firstMatch

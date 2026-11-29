@@ -73,7 +73,7 @@ final class SavedGamesTests: XCTestCase {
     /// Undo history is saved with the game, so undo still works after the app is quit and reopened.
     func testUndoWorksAfterRelaunch() {
         var app = XCUIApplication()
-        app.launchArguments = ["-resetGames", "-puzzle", BoardInputTests.puzzle]
+        app.launchArguments = ["-padLayout", "twoPads", "-resetGames", "-puzzle", BoardInputTests.puzzle]
         app.launch()
         XCTAssertTrue(cell(app, 1, 4).waitForExistence(timeout: 10))
         cell(app, 1, 4).tap()
@@ -99,7 +99,7 @@ final class SavedGamesTests: XCTestCase {
 
     func testEachTierKeepsItsGame() {
         let app = XCUIApplication()
-        app.launchArguments = ["-resetGames"]
+        app.launchArguments = ["-padLayout", "twoPads", "-resetGames"]
         app.launch()
         XCTAssertTrue(app.staticTexts["Today's puzzle"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.staticTexts["Continue"].exists)
@@ -136,7 +136,7 @@ final class SavedGamesTests: XCTestCase {
 
         // Saved games survive a relaunch.
         app.terminate()
-        app.launchArguments = []
+        app.launchArguments = ["-padLayout", "twoPads"]
         app.launch()
         XCTAssertTrue(app.staticTexts["Continue"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["Today's puzzle"].waitForExistence(timeout: 10))
@@ -150,7 +150,7 @@ final class SavedGamesTests: XCTestCase {
     /// and the level list marks the one in progress.
     func testTierThenLevel() {
         let app = XCUIApplication()
-        app.launchArguments = ["-resetGames"]
+        app.launchArguments = ["-padLayout", "twoPads", "-resetGames"]
         app.launch()
         XCTAssertTrue(app.staticTexts["Today's puzzle"].waitForExistence(timeout: 10))
         openFreePlay(app)
@@ -172,7 +172,7 @@ final class SavedGamesTests: XCTestCase {
     /// "All Medium" serves a puzzle from one of Medium's levels, and the board names that level.
     func testAllOfATier() {
         let app = XCUIApplication()
-        app.launchArguments = ["-resetGames"]
+        app.launchArguments = ["-padLayout", "twoPads", "-resetGames"]
         app.launch()
         XCTAssertTrue(app.staticTexts["Today's puzzle"].waitForExistence(timeout: 10))
         openFreePlay(app)

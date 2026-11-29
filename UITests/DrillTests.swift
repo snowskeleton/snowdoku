@@ -11,7 +11,7 @@ final class DrillTests: XCTestCase {
 
     func testMakingTheMoveCompletesTheDrill() {
         let app = XCUIApplication()
-        app.launchArguments = ["-drill", "pointing", "-hint", "4"]
+        app.launchArguments = ["-padLayout", "twoPads", "-drill", "pointing", "-hint", "4"]
         app.launch()
         XCTAssertTrue(app.staticTexts["Find the next move: Pointing"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.staticTexts["That's the Pointing!"].exists)
@@ -27,7 +27,7 @@ final class DrillTests: XCTestCase {
 
     func testKeepSolvingDismissesTheCard() {
         let app = XCUIApplication()
-        app.launchArguments = ["-drill", "xWing", "-hint", "4"]
+        app.launchArguments = ["-padLayout", "twoPads", "-drill", "xWing", "-hint", "4"]
         app.launch()
         XCTAssertTrue(app.buttons["Apply"].waitForExistence(timeout: 10))
         app.buttons["Apply"].tap()

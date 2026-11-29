@@ -9,7 +9,7 @@ final class AutoCompleteTests: XCTestCase {
 
     func launch(_ puzzle: String, leaving: Int, wrong: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-puzzle", puzzle, "-prefill", "\(leaving)"] + (wrong ? ["-wrong"] : [])
+        app.launchArguments = ["-padLayout", "twoPads", "-puzzle", puzzle, "-prefill", "\(leaving)"] + (wrong ? ["-wrong"] : [])
         app.launch()
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH '1,'")).firstMatch.waitForExistence(timeout: 10))
         return app

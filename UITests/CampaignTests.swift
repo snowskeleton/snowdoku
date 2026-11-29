@@ -41,7 +41,7 @@ final class CampaignTests: XCTestCase {
 
     func testStepsOpenInOrder() {
         let app = XCUIApplication()
-        app.launchArguments = ["-resetGames", "-resetCampaign"]
+        app.launchArguments = ["-padLayout", "twoPads", "-resetGames", "-resetCampaign"]
         app.launch()
         XCTAssertTrue(app.staticTexts["Campaign"].waitForExistence(timeout: 10))
         app.staticTexts["Campaign"].tap()
@@ -64,7 +64,7 @@ final class CampaignTests: XCTestCase {
     /// A chapter added before ones the player has finished doesn't lock them again.
     func testAnInsertedChapterKeepsLaterOnesOpen() {
         let app = XCUIApplication()
-        app.launchArguments = ["-resetGames", "-campaignDone", "18", "-campaignUndo", "quads"]
+        app.launchArguments = ["-padLayout", "twoPads", "-resetGames", "-campaignDone", "18", "-campaignUndo", "quads"]
         app.launch()
         XCTAssertTrue(app.staticTexts["Campaign"].waitForExistence(timeout: 10))
         app.staticTexts["Campaign"].tap()
@@ -81,7 +81,7 @@ final class CampaignTests: XCTestCase {
 
     func testSolvingWithoutHintsOpensTheNextStep() {
         let app = XCUIApplication()
-        app.launchArguments = ["-resetGames", "-campaignDone", "4", "-campaign", "pointing", "spotlight0", "-prefill", "1"]
+        app.launchArguments = ["-padLayout", "twoPads", "-resetGames", "-campaignDone", "4", "-campaign", "pointing", "spotlight0", "-prefill", "1"]
         app.launch()
         solveLastCell(app)
         XCTAssertTrue(app.buttons["Next level"].exists)
@@ -91,7 +91,7 @@ final class CampaignTests: XCTestCase {
 
     func testAHintedSolveAsksForAnother() {
         let app = XCUIApplication()
-        app.launchArguments = ["-resetGames", "-campaignDone", "4", "-campaign", "pointing", "spotlight0", "-prefill", "1"]
+        app.launchArguments = ["-padLayout", "twoPads", "-resetGames", "-campaignDone", "4", "-campaign", "pointing", "spotlight0", "-prefill", "1"]
         app.launch()
         XCTAssertTrue(app.buttons["Hint"].waitForExistence(timeout: 15))
         app.buttons["Hint"].tap()
@@ -104,7 +104,7 @@ final class CampaignTests: XCTestCase {
 
     func testBeatingTheBossOpensTheNextChapter() {
         let app = XCUIApplication()
-        app.launchArguments = ["-resetGames", "-campaignDone", "4", "-campaign", "pointing", "boss", "-prefill", "1"]
+        app.launchArguments = ["-padLayout", "twoPads", "-resetGames", "-campaignDone", "4", "-campaign", "pointing", "boss", "-prefill", "1"]
         app.launch()
         solveLastCell(app)
         XCTAssertTrue(app.staticTexts["Chapter complete!"].exists)
@@ -116,7 +116,7 @@ final class CampaignTests: XCTestCase {
     func testContinueAfterFreePlayStartsAnotherOfThatLevel() throws {
         let app = XCUIApplication()
         // A Beginner puzzle from the bank.
-        app.launchArguments = ["-resetGames", "-puzzle",
+        app.launchArguments = ["-padLayout", "twoPads", "-resetGames", "-puzzle",
                                "...35.2.......8.315.......7..8..4..2.5..8.14.1...9..8......2...69......48....697.", "-prefill", "1"]
         app.launch()
         solveLastCell(app)

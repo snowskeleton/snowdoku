@@ -6,7 +6,7 @@ import SwiftUI
 struct GameInputArea: View {
     @Bindable var game: Game
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @AppStorage("padLayout") private var padLayout: PadLayout = .twoPads
+    @AppStorage("padLayout") private var padLayout: PadLayout = .standard
 
     var body: some View {
         VStack(spacing: 12) {

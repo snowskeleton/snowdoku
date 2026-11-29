@@ -8,7 +8,7 @@ struct BoardView: View {
     @AppStorage("highlightPeers") private var highlightPeers = true
     @AppStorage("shiftClickNotes") private var shiftClickNotes = true
     @AppStorage("rightClickRemovesNote") private var rightClickRemovesNote = true
-    @AppStorage("padLayout") private var padLayout: PadLayout = .twoPads
+    @AppStorage("padLayout") private var padLayout: PadLayout = .standard
     /// The last point of the drag in progress, so a fast drag still reaches every cell it crosses.
     @State private var dragLast: CGPoint?
     #if os(iOS)

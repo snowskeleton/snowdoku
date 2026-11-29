@@ -24,7 +24,7 @@ final class TechniqueSearchTests: XCTestCase {
 
     func testHintLinksToTheTechnique() {
         let app = XCUIApplication()
-        app.launchArguments = ["-drill", "xWing", "-hint", "1"]
+        app.launchArguments = ["-padLayout", "twoPads", "-drill", "xWing", "-hint", "1"]
         app.launch()
         let learn = app.buttons["Learn X-Wing"]
         XCTAssertTrue(learn.waitForExistence(timeout: 10))
@@ -37,7 +37,7 @@ final class TechniqueSearchTests: XCTestCase {
 
     func testNudgeDoesNotNameTheTechnique() {
         let app = XCUIApplication()
-        app.launchArguments = ["-drill", "xWing", "-hint", "0"]
+        app.launchArguments = ["-padLayout", "twoPads", "-drill", "xWing", "-hint", "0"]
         app.launch()
         XCTAssertTrue(app.buttons["Show more"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["Learn X-Wing"].exists)

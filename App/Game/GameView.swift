@@ -7,7 +7,7 @@ struct GameView: View {
     @Environment(StatsStore.self) private var stats
     @AppStorage("autoComplete") private var autoCompletePref = true
     @AppStorage("autoCompleteThreshold") private var autoCompleteThreshold = 15
-    @AppStorage("padLayout") private var padLayout: PadLayout = .twoPads
+    @AppStorage("padLayout") private var padLayout: PadLayout = .standard
     @AppStorage("noteNotation") private var notation: NoteNotation = .manual
     @FocusState private var focused: Bool
     /// Landscape-ish space: board on the left, controls and pads on the right.

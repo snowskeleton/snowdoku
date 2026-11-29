@@ -11,7 +11,7 @@ final class WideLayoutTests: XCTestCase {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "iPhone is portrait-only")
         XCUIDevice.shared.orientation = .landscapeLeft
         let app = XCUIApplication()
-        app.launchArguments = ["-puzzle", BoardInputTests.puzzle]
+        app.launchArguments = ["-padLayout", "twoPads", "-puzzle", BoardInputTests.puzzle]
         app.launch()
 
         let hint = app.buttons["Hint"]

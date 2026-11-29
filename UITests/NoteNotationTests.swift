@@ -9,7 +9,7 @@ final class NoteNotationTests: XCTestCase {
 
     func launch(_ notation: String) {
         app = XCUIApplication()
-        app.launchArguments = ["-puzzle", BoardInputTests.puzzle, "-noteNotation", notation]
+        app.launchArguments = ["-padLayout", "twoPads", "-puzzle", BoardInputTests.puzzle, "-noteNotation", notation]
         app.launch()
         XCTAssertTrue(app.buttons["Note 1"].waitForExistence(timeout: 10))
     }

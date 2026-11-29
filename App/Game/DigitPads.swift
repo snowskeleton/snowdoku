@@ -7,7 +7,7 @@ import SudokuCore
 /// Wide spaces get single rows; narrower ones get 3x3 grids side by side.
 struct DigitPads: View {
     @Bindable var game: Game
-    @AppStorage("padLayout") private var layout: PadLayout = .twoPads
+    @AppStorage("padLayout") private var layout: PadLayout = .standard
     @AppStorage("noteNotation") private var notation: NoteNotation = .manual
     @ScaledMetric private var rowKeyHeight = 56.0
     @ScaledMetric private var noteRowKeyHeight = 44.0

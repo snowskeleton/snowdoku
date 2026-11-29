@@ -10,7 +10,7 @@ final class DragInputTests: XCTestCase {
         continueAfterFailure = false
         app = XCUIApplication()
         // Row 1 is 5 3 . . 7 . . . .
-        app.launchArguments = ["-puzzle", BoardInputTests.puzzle]
+        app.launchArguments = ["-padLayout", "twoPads", "-puzzle", BoardInputTests.puzzle]
         app.launch()
         XCTAssertTrue(cell(1, 3).waitForExistence(timeout: 10))
     }

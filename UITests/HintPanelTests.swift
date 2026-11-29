@@ -7,7 +7,7 @@ final class HintPanelTests: XCTestCase {
 
     func launch(_ extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-puzzle", BoardInputTests.puzzle] + extra
+        app.launchArguments = ["-puzzle", BoardInputTests.puzzle] + (extra.contains("-padLayout") ? [] : ["-padLayout", "twoPads"]) + extra
         app.launch()
         XCTAssertTrue(app.buttons["Hint"].firstMatch.waitForExistence(timeout: 10))
         return app
