@@ -782,9 +782,9 @@ final class Game {
         refreshAutoComplete()
     }
 
-    /// Fills every empty cell with all candidates that don't conflict with placed values.
-    /// Pressed again, it takes back the notes it added that the player hasn't touched since,
-    /// leaving every note and digit the player entered, before or after.
+    /// The Fill key: fills every empty cell with all candidates that don't conflict with placed
+    /// values. Pressed again, it takes back the notes it added that the player hasn't touched
+    /// since, leaving every note and digit the player entered, before or after.
     func fillNotes() {
         let t = trace("fillNotes"); defer { t.end() }
         guard !isComplete, mayMove() else { return }
@@ -793,8 +793,33 @@ final class Game {
         if canUnfill {
             for c in 0..<81 where filledNotes[c] != 0 { notes[c] &= ~filledNotes[c] }
             filledNotes = Array(repeating: 0, count: 81)
-            return
+        } else {
+            writeAllCandidates()
         }
+    }
+
+    /// Long-press on Fill: fills every candidate, even when Fill would take its notes back.
+    func fillAllNotes() {
+        let t = trace("fillAllNotes"); defer { t.end() }
+        guard !isComplete, mayMove() else { return }
+        pushUndo()
+        restoringFill = true; defer { restoringFill = false }
+        writeAllCandidates()
+    }
+
+    /// Long-press on Fill: removes every note on the board, the player's included. One undo step.
+    func clearAllNotes() {
+        let t = trace("clearAllNotes"); defer { t.end() }
+        guard !isComplete, notes.contains(where: { $0 != 0 }), mayMove() else { return }
+        pushUndo()
+        restoringFill = true; defer { restoringFill = false }
+        notes = Array(repeating: 0, count: 81)
+        filledNotes = Array(repeating: 0, count: 81)
+    }
+
+    /// Every empty cell gets every candidate the placed digits allow. The notes it adds become
+    /// Fill's (`filledNotes`), alongside any of Fill's the player hasn't touched.
+    private func writeAllCandidates() {
         breakFirstRun()
         // Cells that had no notes get the Manual / Auto notation; cells with notes keep theirs.
         let kind = Prefs.noteNotation.kind
@@ -802,7 +827,7 @@ final class Game {
         for c in 0..<81 where values[c] == 0 {
             var m = Mask.all
             for p in Geometry.peers[c] where values[p] != 0 { m &= ~Mask.bit(Int(values[p])) }
-            filledNotes[c] = m & ~notes[c]
+            filledNotes[c] = (filledNotes[c] | m & ~notes[c]) & m
             notes[c] = m
         }
     }

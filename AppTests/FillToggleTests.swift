@@ -80,4 +80,32 @@ import SudokuCore
         resumed.fillNotes()
         #expect(resumed.notes[c] == Mask.bit(4))
     }
+
+    // MARK: Long-press options
+
+    @Test func fillAllFillsEvenWhenUnfillIsOffered() {
+        let c = Self.cell(2, 3)
+        game.fillNotes()
+        game.toggleNote(4, at: c)
+        game.fillAllNotes()
+        #expect(game.notes[c] == Mask.bit(2) | Mask.bit(4) | Mask.bit(7))
+        game.fillNotes()
+        #expect(game.notes.allSatisfy { $0 == 0 }, "notes Fill All put back are Fill's again")
+    }
+
+    @Test func clearAllRemovesThePlayersNotesToo() {
+        let c = Self.cell(2, 3)
+        game.toggleNote(4, at: c)
+        game.fillNotes()
+        game.clearAllNotes()
+        #expect(game.notes.allSatisfy { $0 == 0 })
+        #expect(!game.canUnfill)
+        game.undo()
+        #expect(game.canUnfill && game.notes[c] == Mask.bit(2) | Mask.bit(4) | Mask.bit(7))
+    }
+
+    @Test func clearAllWithNoNotesIsNoMove() {
+        game.clearAllNotes()
+        #expect(!game.canUndo)
+    }
 }

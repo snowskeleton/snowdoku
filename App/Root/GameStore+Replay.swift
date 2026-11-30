@@ -83,6 +83,8 @@ extension GameStore {
         case "toggleNote": g.toggleNote(digit, at: cell, kind: noteKind(), confirms: flag("confirms"))
         case "erase": g.erase()
         case "fillNotes": g.fillNotes()
+        case "fillAllNotes": g.fillAllNotes()
+        case "clearAllNotes": g.clearAllNotes()
         case "moveSelection":
             let kind: Game.MoveKind = switch a["kind"] as? String { case "box": .box; case "edge": .edge; default: .cell }
             g.moveSelection(dr: a["dr"] as? Int ?? 0, dc: a["dc"] as? Int ?? 0, kind: kind)
