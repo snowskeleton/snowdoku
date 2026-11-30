@@ -168,7 +168,7 @@ sleep 5; xcrun simctl io "$SIM" screenshot <scratchpad>/shot.png
 - `-arm <digit>`: with `-demo`, arm a big digit (digit-first mode)
 - `-puzzle <81 chars>`: start a specific puzzle (no generation wait; UI tests use this)
 - `-prefill <n> [-wrong] [-leaveOnes]`: with `-puzzle`, fill all but the last n empty cells from the solution, optionally with one wrong value; `-leaveOnes` leaves cells whose answer is 1 instead, so a test that tries digits in order solves at once
-- `-technique <technique>`: open that technique's page; `-techniquesTab` / `-statsTab`: open the library or Statistics tab; `-whatsNew`: open Settings and the What's New sheet
+- `-technique <technique>`: open that technique's page; `-techniquesTab` / `-statsTab`: open the library or Statistics tab; `-whatsNew`: open Settings and the What's New sheet; `-smartEntryPage [bottom]`: open the Smart Entry tutorial page, optionally scrolled to its last demo
 - `-drill <technique> [-hint level]`: start a drill from the bundled bank (raw technique name, e.g. `xWing`), optionally advancing the hint
 - `-campaign <chapterId> <stepKey>`: start a campaign step (`lesson0`, `spotlight0`, `context1`, `mixed0`, `drills`, `boss`, `endless`); works with `-prefill`
 - `-campaignPath [chapterId]`: open the campaign path, or a chapter's page

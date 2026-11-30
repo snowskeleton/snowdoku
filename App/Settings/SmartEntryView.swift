@@ -5,6 +5,7 @@ struct SmartEntryView: View {
     @AppStorage("smartEntry") private var smartEntry = true
 
     var body: some View {
+        ScrollViewReader { proxy in
         Form {
             Section {
                 Toggle("Smart Entry", isOn: $smartEntry)
@@ -28,8 +29,16 @@ struct SmartEntryView: View {
                 Text("Remove a cell's notes until one is left. Tapping that last one enters it.")
             }
             Section {
+                SmartEntryDemoView(demo: .doubleTap)
+                    .padding(.vertical, 8)
+            } header: {
+                Text("Double-tap to enter a digit")
+            } footer: {
+                Text("Already know the answer? Double-tap it on the notes pad. The first tap adds the note, and the second enters it.")
+            }
+            .id("doubleTap")
+            Section {
                 Label("Nothing fills in by itself. A digit goes in only when you tap its note.", systemImage: "hand.tap")
-                Label("Tap a note you just added and it comes back out, so a stray touch never enters a digit.", systemImage: "arrow.uturn.backward")
                 Label("It goes by your notes, not the answer. A wrong note can enter a wrong digit.", systemImage: "exclamationmark.triangle")
                 Label("Drills and lessons leave it off, so you practice finding the digit yourself.", systemImage: "graduationcap")
             } header: {
@@ -38,6 +47,16 @@ struct SmartEntryView: View {
             .font(.callout)
         }
         .formStyle(.grouped)
+        #if DEBUG
+        // -smartEntryPage bottom: open scrolled down, to screenshot the last demo.
+        .task {
+            if ProcessInfo.processInfo.arguments.contains("bottom") {
+                try? await Task.sleep(for: .milliseconds(300))
+                proxy.scrollTo("doubleTap", anchor: .top)
+            }
+        }
+        #endif
+        }
         .navigationTitle("Smart Entry")
     }
 }

@@ -4,12 +4,14 @@ import Foundation
 /// notes pad under it, and the taps a fingertip makes. Each tap removes one note; the last tap is
 /// on the last note left, and enters it as a digit.
 struct SmartEntryDemo {
-    /// One tap: removes `digit` from `cell`'s notes. On the pad (`onKey`) or on the cell itself.
+    /// One tap: removes `digit` from `cell`'s notes, or adds it (`adds`). On the pad (`onKey`) or
+    /// on the cell itself.
     struct Tap {
         let time: Double
         let cell: Int
         let digit: Int
         let onKey: Bool
+        var adds = false
     }
 
     /// Givens in the row (column index 0–8 → digit).
@@ -56,6 +58,16 @@ struct SmartEntryDemo {
             accessibilityLabel: "A cell with the notes 2, 5 and 8 is selected. A finger taps 2 and 8 on the notes pad, removing them, then taps 5, the last note left, and it goes in as a digit.")
     }()
 
+    /// Double-tap a digit on the notes pad: the first tap adds the note, the second enters it.
+    static let doubleTap = SmartEntryDemo(
+        digits: [0: 3, 2: 5, 3: 1, 6: 2, 7: 8],
+        notes: [1: [4, 6], 5: [4, 6, 9], 8: [4, 6, 9]],
+        armed: nil, selected: 4,
+        taps: [Tap(time: 1.3, cell: 4, digit: 7, onKey: true, adds: true),
+               Tap(time: 1.62, cell: 4, digit: 7, onKey: true)],
+        loop: 4.6,
+        accessibilityLabel: "An empty cell is selected. A finger double-taps 7 on the notes pad: the first tap adds a 7 note, the second enters 7 as a digit.")
+
     /// Where a tap lands, in cells.
     func point(_ tap: Tap) -> CGPoint {
         tap.onKey ? CGPoint(x: Double(tap.digit) - 0.5, y: Self.padTop + Self.keyHeight / 2)
@@ -64,8 +76,19 @@ struct SmartEntryDemo {
 
     /// When `digit` leaves `cell`'s notes (removed, or swept away by the entry), if it does.
     func removal(of digit: Int, in cell: Int) -> Double? {
-        if let tap = taps.first(where: { $0.cell == cell && $0.digit == digit }) { return tap.time }
+        if let tap = taps.first(where: { $0.cell == cell && $0.digit == digit && !$0.adds }) { return tap.time }
         return cell == entry.cell ? entry.time : nil
+    }
+
+    /// When a tap adds `digit` to `cell`'s notes, if one does.
+    func addition(of digit: Int, in cell: Int) -> Double? {
+        taps.first(where: { $0.cell == cell && $0.digit == digit && $0.adds })?.time
+    }
+
+    /// Every note `cell` shows at some point: its starting notes and any a tap adds.
+    func allNotes(_ cell: Int) -> [Int] {
+        let added = taps.filter { $0.adds && $0.cell == cell }.map(\.digit)
+        return Array(Set((notes[cell] ?? []) + added)).sorted()
     }
 
     // MARK: The fingertip

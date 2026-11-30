@@ -36,7 +36,8 @@ struct SmartEntryDemoView: View {
             CGPoint(x: (Double(c) + (Double((n - 1) % 3) + 0.5) / 3) * cell, y: (Double((n - 1) / 3) + 0.5) / 3 * cell)
         }
         func hasNote(_ c: Int, _ d: Int) -> Bool {
-            demo.notes[c]?.contains(d) == true && (demo.removal(of: d, in: c).map { t < $0 } ?? true)
+            demo.allNotes(c).contains(d) && (demo.addition(of: d, in: c).map { t >= $0 } ?? true)
+                && (demo.removal(of: d, in: c).map { t < $0 } ?? true)
         }
 
         // Cell tints: the armed digit's notes, the selected cell and its row.
@@ -79,9 +80,15 @@ struct SmartEntryDemoView: View {
                          at: CGPoint(x: rect(c).midX, y: rect(c).midY))
                 continue
             }
-            for n in demo.notes[c] ?? [] {
+            for n in demo.allNotes(c) {
                 if c == entry.cell && n == entry.digit && entered { continue }
                 var alpha = 1.0, scale = 1.0
+                // An added note pops in.
+                if let added = demo.addition(of: n, in: c) {
+                    guard t >= added else { continue }
+                    let u = min(1, (t - added) / 0.2)
+                    alpha = u; scale = 0.4 + 0.6 * backOut(u)
+                }
                 if let gone = demo.removal(of: n, in: c), t >= gone {
                     let u = (t - gone) / 0.3
                     guard u < 1 else { continue }
