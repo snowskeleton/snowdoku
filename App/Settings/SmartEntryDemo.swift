@@ -51,7 +51,7 @@ struct SmartEntryDemo {
         let taps = [(1.2, 2), (2.2, 8), (3.5, 5)]
         return SmartEntryDemo(
             digits: [0: 6, 2: 9, 5: 4, 7: 3],
-            notes: [1: [1, 2], 3: [1, 7], 4: [2, 5, 8], 6: [2, 7, 8], 8: [1, 8]],
+            notes: [1: [1, 2], 3: [1, 5, 7], 4: [2, 5, 8], 6: [2, 7, 8], 8: [1, 8]],
             armed: nil, selected: 4,
             taps: taps.map { Tap(time: $0.0, cell: 4, digit: $0.1, onKey: true) },
             loop: 6.8,

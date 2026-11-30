@@ -2,9 +2,9 @@
 
 Smart Entry lets you play a whole game in Notes. You never need to switch to Digits. When you tap the last note left, it goes in as a digit instead of disappearing.
 
-It's on by default. Turn it off in Settings → Smart Grid → Smart Entry, which also has animated examples.
+It's on by default. The first time you open the app, a welcome screen shows how it works and lets you practice, or turn it off. You can change it anytime in Settings → Smart Grid → Smart Entry, which has the same animated examples.
 
-## The two ways a note becomes a digit
+## Three ways a note becomes a digit
 
 ### 1. The last one in a row, column or box
 
@@ -15,6 +15,10 @@ This works the same in columns and boxes. You can also select a cell and tap 4 o
 ### 2. The last one in a cell
 
 A cell has the notes 2, 5 and 8. Select it and tap 2, then 8, on the notes pad, and those notes go away. 5 is the only note left. Tap 5 and it goes in.
+
+### 3. Double-tap to enter a digit
+
+Already know the answer? Choose the digit on the notes pad and double-tap the cell. The first tap adds the note and the second enters it. (This one only works when the placed digits already force the digit. Otherwise the second tap takes the note back out, as described below.)
 
 ## What counts as "last"
 

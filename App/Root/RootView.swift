@@ -8,6 +8,7 @@ struct RootView: View {
     @State private var tab: AppTab = .play
     @State private var techniquePath: [Technique] = []
     @State private var playPath: [PlayRoute] = []
+    @State private var showIntro = SmartEntryIntroView.showsAtLaunch
 
     init(stats: StatsStore, campaign: CampaignProgress) {
         _store = State(initialValue: GameStore(stats: stats, campaign: campaign))
@@ -72,6 +73,12 @@ struct RootView: View {
             }
         }
         .alert("Hmm", item: $store.errorMessage) { _ in } message: { Text($0) }
+        // The Smart Entry introduction, once, on first launch.
+        #if os(iOS)
+        .fullScreenCover(isPresented: $showIntro, onDismiss: markIntroSeen) { SmartEntryIntroView() }
+        #else
+        .sheet(isPresented: $showIntro, onDismiss: markIntroSeen) { SmartEntryIntroView() }
+        #endif
         .environment(store)
         #if DEBUG
         .task {
@@ -104,6 +111,8 @@ struct RootView: View {
             if phase == .active { store.game?.resumeClock() } else { store.game?.pauseClock(); store.save() }
         }
     }
+
+    func markIntroSeen() { UserDefaults.standard.set(true, forKey: SmartEntryIntroView.seenKey) }
 
     @ViewBuilder func playDestination(_ route: PlayRoute) -> some View {
         switch route {
