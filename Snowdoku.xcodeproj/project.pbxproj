@@ -19,6 +19,13 @@
 			remoteGlobalIDString = 8703390953BBA4F20D7651D5;
 			remoteInfo = Snowdoku;
 		};
+		71937B92011F7AF12502C962 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A41EADC97C8C91248BBE8D4B /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 8703390953BBA4F20D7651D5;
+			remoteInfo = Snowdoku;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
@@ -26,6 +33,7 @@
 		1A5490CDF41D996F1EA029E7 /* Snowdoku.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Snowdoku.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		D3F1FCFE5ED359508E5BBCAC /* Engine */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Engine; path = Engine; sourceTree = SOURCE_ROOT; };
 		ED3071E21EDBFF887CA4624A /* GameKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = GameKit.framework; path = System/Library/Frameworks/GameKit.framework; sourceTree = SDKROOT; };
+		EFA2A39213087A9A3CBEBD4E /* SnowdokuTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = SnowdokuTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -47,6 +55,15 @@
 			path = App;
 			sourceTree = "<group>";
 		};
+		8D6ED0CA942DF884D775210D /* AppTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			explicitFileTypes = {
+			};
+			explicitFolders = (
+			);
+			path = AppTests;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -66,6 +83,7 @@
 			isa = PBXGroup;
 			children = (
 				1A5490CDF41D996F1EA029E7 /* Snowdoku.app */,
+				EFA2A39213087A9A3CBEBD4E /* SnowdokuTests.xctest */,
 				165E4DFA071995C00EB4AAF1 /* SnowdokuUITests.xctest */,
 			);
 			name = Products;
@@ -83,6 +101,7 @@
 			isa = PBXGroup;
 			children = (
 				829DCDD18435DD9F8D26A0AA /* App */,
+				8D6ED0CA942DF884D775210D /* AppTests */,
 				D2268C9E44C66276BBD7F4A3 /* Packages */,
 				6B54AE75B56E5DF090FAEBAF /* UITests */,
 				9E7A85E6B118A149CA60EAC8 /* Frameworks */,
@@ -101,6 +120,28 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		30FB801ED74DBC8F5906E390 /* SnowdokuTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = EB97EA85156AE70584289703 /* Build configuration list for PBXNativeTarget "SnowdokuTests" */;
+			buildPhases = (
+				EF27BC6583EB5D80D3058F2B /* Sources */,
+				A774363CF816898F54F635F9 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				B583ABD9B51AAD787C60A596 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				8D6ED0CA942DF884D775210D /* AppTests */,
+			);
+			name = SnowdokuTests;
+			packageProductDependencies = (
+			);
+			productName = SnowdokuTests;
+			productReference = EFA2A39213087A9A3CBEBD4E /* SnowdokuTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 		8703390953BBA4F20D7651D5 /* Snowdoku */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 6DAC19D0248CC61197DBB5D0 /* Build configuration list for PBXNativeTarget "Snowdoku" */;
@@ -182,6 +223,7 @@
 			projectRoot = "";
 			targets = (
 				8703390953BBA4F20D7651D5 /* Snowdoku */,
+				30FB801ED74DBC8F5906E390 /* SnowdokuTests */,
 				DA3163CC3A207C27423A965E /* SnowdokuUITests */,
 			);
 		};
@@ -189,6 +231,13 @@
 
 /* Begin PBXResourcesBuildPhase section */
 		112993CA451E2F98D1C13889 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A774363CF816898F54F635F9 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -219,6 +268,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		EF27BC6583EB5D80D3058F2B /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -226,6 +282,11 @@
 			isa = PBXTargetDependency;
 			target = 8703390953BBA4F20D7651D5 /* Snowdoku */;
 			targetProxy = 031D29584C9DDB3AEE033B8B /* PBXContainerItemProxy */;
+		};
+		B583ABD9B51AAD787C60A596 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 8703390953BBA4F20D7651D5 /* Snowdoku */;
+			targetProxy = 71937B92011F7AF12502C962 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -247,6 +308,24 @@
 				TEST_TARGET_NAME = Snowdoku;
 			};
 			name = Debug;
+		};
+		3FF1917441FECB4308D849E5 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = net.snowskeleton.snowdoku.tests;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Snowdoku.app/Snowdoku";
+			};
+			name = Release;
 		};
 		96661D240684E521E163F646 /* Release */ = {
 			isa = XCBuildConfiguration;
@@ -285,6 +364,24 @@
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
+		};
+		AC84CA65EFF5BC8F4D006176 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = net.snowskeleton.snowdoku.tests;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Snowdoku.app/Snowdoku";
+			};
+			name = Debug;
 		};
 		DBFB27A64092C75DA69F4E94 /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -495,6 +592,15 @@
 			buildConfigurations = (
 				FCF5A89572759864ABD43AB5 /* Debug */,
 				EAA627BE270217736E617713 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		EB97EA85156AE70584289703 /* Build configuration list for PBXNativeTarget "SnowdokuTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AC84CA65EFF5BC8F4D006176 /* Debug */,
+				3FF1917441FECB4308D849E5 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;

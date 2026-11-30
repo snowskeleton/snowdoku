@@ -66,7 +66,7 @@ final class EarnedDigitTests: XCTestCase {
     func testAFirstNoteIsNotTheLastOne() {
         launch()
         tapNote(1, 3, 1)
-        tapNote(2, 1, 3)
+        tapNote(2, 9, 7)   // another move, outside r3c1's houses
         tapNote(1, 3, 1)
         XCTAssertEqual(label(3, 1), "Row 3, column 1, empty", "nothing else in its houses was ever noted")
     }

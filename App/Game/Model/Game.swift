@@ -111,9 +111,10 @@ final class Game {
     private(set) var revealed: Candidate?
     /// The last move, if it placed this digit here: entering it again undoes it (`Prefs.reenterUndoes`).
     private var lastPlaced: Candidate?
-    /// The last move, if one tap added this note here. Tapping it again takes it back out, even
-    /// when it's earned, so a stray touch and a quick second tap to clear it don't enter a digit.
-    private var justNoted: Candidate?
+    /// The notes the last move added (one tap, or a drag across cells). Tapping one of them takes
+    /// it back out, even when it's earned, so a stray touch, or a drag that overshot, and a quick
+    /// tap to clear it don't enter a digit.
+    private var justNoted = Set<Candidate>()
 
     private var accumulated: Double
     private var resumedAt: Date?
@@ -148,8 +149,13 @@ final class Game {
     /// Set the moment the run is done; the puzzle needn't be finished.
     var digitFirst: Int? { firstRun?.done == true ? firstRun?.digit : nil }
 
-    private var snapshot: BoardSnapshot { BoardSnapshot(values: values, notes: notes, centered: centeredNotes, auto: autoNotes) }
-    private func restore(_ s: BoardSnapshot) { values = s.values; notes = s.notes; centeredNotes = s.centered; autoNotes = s.auto }
+    private var snapshot: BoardSnapshot {
+        BoardSnapshot(values: values, notes: notes, centered: centeredNotes, auto: autoNotes, everNoted: everNoted)
+    }
+    private func restore(_ s: BoardSnapshot) {
+        values = s.values; notes = s.notes; centeredNotes = s.centered; autoNotes = s.auto
+        if let e = s.everNoted { everNoted = e }
+    }
     /// Saved with the game until it's solved, so undo reaches back past a relaunch.
     private var undoStack: [BoardSnapshot] = [] { didSet { revision += 1 } }
     private var redoStack: [BoardSnapshot] = []
@@ -366,7 +372,7 @@ final class Game {
         redoStack.removeAll()
         hint = nil
         lastPlaced = nil
-        justNoted = nil
+        justNoted = []
     }
 
     func undo() {
@@ -378,7 +384,7 @@ final class Game {
         untracked = false
         hint = nil
         lastPlaced = nil
-        justNoted = nil
+        justNoted = []
         // Undoing the unrevealed digit is a correction: it's never counted.
         if let u = unrevealed, values[u.cell] != UInt8(u.digit) { unrevealed = nil }
         refreshAutoComplete()
@@ -393,7 +399,7 @@ final class Game {
         untracked = false
         hint = nil
         lastPlaced = nil
-        justNoted = nil
+        justNoted = []
         refreshAutoComplete()
     }
 
@@ -562,34 +568,43 @@ final class Game {
     }
 
     /// A drag in progress: applying the armed digit as a note (`edit`), or, with nothing armed, selecting.
+    /// Nothing happens until it leaves its first cell (`start`); until then `visited` is empty.
     private struct Stroke {
+        var start: Int
+        var onePad: Bool
         var edit: Edit?
         var visited = CellSet()
-        var onePad = false
     }
     private var stroke: Stroke?
 
     /// Starts a drag at cell `c`. A drag only ever enters notes: with a big digit armed, it first
     /// switches the pads to notes (`switchToNotes`). The first cell decides whether the drag adds
     /// or removes the note, and every cell it crosses gets the same change. With nothing armed it
-    /// selects the cells it crosses.
+    /// selects the cells it crosses. A drag that never leaves its first cell was a tap that
+    /// wobbled (a click with a moving mouse, a finger rolling), so it does nothing until it leaves,
+    /// and ending there acts as a tap (`endStroke`), "Fill in earned digits" included.
     func beginStroke(at c: Int, onePad: Bool) {
         let t = trace("beginStroke", ["cell": c, "onePad": onePad]); defer { t.end() }
-        guard !autoCompleting, !isComplete else { return }
-        guard inSpotlight(c) else { return }
+        guard !autoCompleting, !isComplete, inSpotlight(c) else { return }
+        stroke = Stroke(start: c, onePad: onePad)
+    }
+
+    /// The drag has left its first cell: it's a drag. Select the first cell, or apply the armed
+    /// digit's note to it.
+    private func commit(_ s: inout Stroke) {
+        let c = s.start
+        s.visited.insert(c)
         guard armed != nil else {
-            stroke = Stroke(onePad: onePad)
             selected = c
             lastCell = c
             lastDigit = nil
-            extendStroke(to: c)
             return
         }
-        switchToNotes(onePad: onePad)
+        switchToNotes(onePad: s.onePad)
         guard let a = armed else { return }
         let adding = values[c] != 0 || notes[c] & Mask.bit(a.digit) == 0
-        stroke = Stroke(edit: Edit(digit: a.digit, kind: a.kind, adding: adding), onePad: onePad)
-        extendStroke(to: c)
+        s.edit = Edit(digit: a.digit, kind: a.kind, adding: adding)
+        apply(&s.edit!, to: c)
     }
 
     /// Switches entry from values to notes, if it isn't already: with one pad, to the last note mode
@@ -607,6 +622,10 @@ final class Game {
     func extendStroke(to c: Int) {
         let t = trace("extendStroke", ["cell": c]); defer { t.end() }
         guard var s = stroke, !isComplete, !s.visited.contains(c) else { return }
+        if s.visited.isEmpty {
+            guard c != s.start else { return }
+            commit(&s)
+        }
         s.visited.insert(c)
         defer { stroke = s }
         if s.edit != nil {
@@ -620,7 +639,12 @@ final class Game {
         }
     }
 
-    func endStroke() { let t = trace("endStroke"); defer { t.end() }; stroke = nil }
+    func endStroke() {
+        let t = trace("endStroke"); defer { t.end() }
+        guard let s = stroke else { return }
+        stroke = nil
+        if s.visited.isEmpty { tapCell(s.start) }
+    }
 
     /// A pad digit with several cells selected, always as a note (a big digit too: a value goes in
     /// one cell at a time). It is added to every empty selected cell unless all of them have it, in
@@ -645,7 +669,7 @@ final class Game {
         }
         breakFirstRun()
         notes[c] ^= bit
-        if e.adding { setNoteKind(e.kind, at: c) }
+        if e.adding { setNoteKind(e.kind, at: c); justNoted.insert(Candidate(c, e.digit)) }
     }
 
     /// Long-press on a cell: switch between entering values and notes. With one pad, Digits and the
@@ -704,22 +728,25 @@ final class Game {
     func toggleNote(_ d: Int, at c: Int, kind: NoteKind = .grid, confirms: Bool = true) {
         let t = trace("toggleNote", ["digit": d, "cell": c, "kind": "\(kind)", "confirms": confirms]); defer { t.end() }
         guard !isComplete, values[c] == 0, inSpotlight(c), mayMove() else { return }
-        if confirms && justNoted != Candidate(c, d) && enterEarnedNote(d, at: c) { return }
+        if confirms && enterEarnedNote(d, at: c) { return }
         pushUndo()
         breakFirstRun()
         notes[c] ^= Mask.bit(d)
-        if notes[c] & Mask.bit(d) != 0 { setNoteKind(kind, at: c); justNoted = Candidate(c, d) }
+        if notes[c] & Mask.bit(d) != 0 { setNoteKind(kind, at: c); justNoted = [Candidate(c, d)] }
     }
 
-    /// "Fill in earned digits": tapping a note the player's own notes have proved (`EarnedDigit`:
-    /// the cell's last note after others were ruled out, or the last note of its digit left in a
-    /// row, column or box that was worked out) enters it as a digit, as if typed, instead of
-    /// removing it. Only the tapped cell, and only on a tap: nothing fills by itself, and a note
-    /// the previous tap added comes back out (`justNoted`). Off in drills, which check one move
-    /// themselves.
+    /// "Fill in earned digits": tapping the last note left, in its cell or of its digit in a row,
+    /// column or box, once the player's notes or the board rule out the rest (`EarnedDigit`),
+    /// enters it as a digit, as if typed, instead of removing it. Only the tapped cell, and only
+    /// on a tap: nothing fills by itself, and a note the previous move added comes back out
+    /// (`justNoted`) unless the placed digits alone force it (`EarnedDigit.isForced`), as a stray
+    /// note can't be wrong there. Off in drills, which check one move themselves.
     private func enterEarnedNote(_ d: Int, at c: Int) -> Bool {
         guard Prefs.fillEarnedDigits, drill == nil,
-              EarnedDigit.isEarned(d, at: c, values: values, notes: notes, everNoted: everNoted) else { return false }
+              notes[c] & Mask.bit(d) != 0,
+              EarnedDigit.isForced(d, at: c, values: values)
+                || !justNoted.contains(Candidate(c, d)) && EarnedDigit.isEarned(d, at: c, values: values, notes: notes, everNoted: everNoted)
+        else { return false }
         pushUndo()
         writeValue(d, at: c)
         lastPlaced = Candidate(c, d)

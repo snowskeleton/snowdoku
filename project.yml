@@ -57,6 +57,20 @@ targets:
         # Debug adds a sandbox exception for the developer move log (App/Game/Model/MoveLog.swift).
         Debug:
           CODE_SIGN_ENTITLEMENTS: Snowdoku-Debug.entitlements
+  SnowdokuTests:
+    # Logic tests of the app's model (Game and friends), hosted in the app. Seconds, not minutes.
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: AppTests
+        type: syncedFolder
+    dependencies:
+      - target: Snowdoku
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: net.snowskeleton.snowdoku.tests
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: "6.0"
   SnowdokuUITests:
     type: bundle.ui-testing
     platform: iOS
@@ -77,4 +91,4 @@ schemes:
       targets:
         Snowdoku: all
     test:
-      targets: [SnowdokuUITests]
+      targets: [SnowdokuTests, SnowdokuUITests]

@@ -1,7 +1,8 @@
 import Foundation
 import SudokuCore
 
-/// The board as one undo step saw it: values, notes and how each cell draws its notes.
+/// The board as one undo step saw it: values, notes, how each cell draws its notes, and every
+/// note each cell has had (`Game.everNoted`, so undoing a filled-in note can fill it again).
 /// Saved with an unfinished game (`GameRecord.undo`), so it's encoded compactly: the values as
 /// an 81-digit string and the notes as raw bytes (base64 in JSON), about 350 bytes a step.
 struct BoardSnapshot: Codable {
@@ -9,15 +10,21 @@ struct BoardSnapshot: Codable {
     var notes: [DigitMask]
     var centered: CellSet
     var auto: CellSet
+    /// Missing in snapshots saved before it was kept.
+    var everNoted: [DigitMask]?
 
-    init(values: [UInt8], notes: [DigitMask], centered: CellSet, auto: CellSet) {
+    init(values: [UInt8], notes: [DigitMask], centered: CellSet, auto: CellSet, everNoted: [DigitMask]) {
         self.values = values
         self.notes = notes
         self.centered = centered
         self.auto = auto
+        self.everNoted = everNoted
     }
 
-    private enum CodingKeys: String, CodingKey { case v, n, c, a }
+    private enum CodingKeys: String, CodingKey { case v, n, c, a, e }
+
+    private static func bytes(_ masks: [DigitMask]) -> Data { Data(masks.flatMap { [UInt8($0 & 0xFF), UInt8($0 >> 8)] }) }
+    private static func masks(_ d: Data) -> [DigitMask] { (0..<81).map { DigitMask(d[2 * $0]) | DigitMask(d[2 * $0 + 1]) << 8 } }
 
     init(from decoder: Decoder) throws {
         let k = try decoder.container(keyedBy: CodingKeys.self)
@@ -27,16 +34,18 @@ struct BoardSnapshot: Codable {
             throw DecodingError.dataCorruptedError(forKey: .v, in: k, debugDescription: "not a board")
         }
         values = v.utf8.map { $0 &- 48 }
-        notes = (0..<81).map { DigitMask(n[2 * $0]) | DigitMask(n[2 * $0 + 1]) << 8 }
+        notes = Self.masks(n)
         centered = try k.decode(CellSet.self, forKey: .c)
         auto = try k.decode(CellSet.self, forKey: .a)
+        if let e = try k.decodeIfPresent(Data.self, forKey: .e), e.count == 162 { everNoted = Self.masks(e) }
     }
 
     func encode(to encoder: Encoder) throws {
         var k = encoder.container(keyedBy: CodingKeys.self)
         try k.encode(String(decoding: values.map { $0 + 48 }, as: UTF8.self), forKey: .v)
-        try k.encode(Data(notes.flatMap { [UInt8($0 & 0xFF), UInt8($0 >> 8)] }), forKey: .n)
+        try k.encode(Self.bytes(notes), forKey: .n)
         try k.encode(centered, forKey: .c)
         try k.encode(auto, forKey: .a)
+        try k.encodeIfPresent(everNoted.map(Self.bytes), forKey: .e)
     }
 }

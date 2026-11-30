@@ -45,6 +45,17 @@
             parallelizable = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
+               BlueprintIdentifier = "30FB801ED74DBC8F5906E390"
+               BuildableName = "SnowdokuTests.xctest"
+               BlueprintName = "SnowdokuTests"
+               ReferencedContainer = "container:Snowdoku.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
                BlueprintIdentifier = "DA3163CC3A207C27423A965E"
                BuildableName = "SnowdokuUITests.xctest"
                BlueprintName = "SnowdokuUITests"

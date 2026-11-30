@@ -40,6 +40,22 @@ import Testing
         #expect(!p.earned(3, at: 40))
     }
 
+    @Test func aSingleNoteWithEveryOtherDigitPlacedAroundItIsEarned() {
+        // Fill (or a drill's candidates) gives a cell its one candidate: nothing was ever removed
+        // from it, but the board shows every other digit in its row, column or box.
+        var p = Pos()
+        for (d, peer) in zip([1, 2, 4, 5, 6, 7, 8, 9], [36, 37, 38, 4, 13, 22, 30, 50]) { p.values[peer] = UInt8(d) }
+        p.note([40], [3])
+        #expect(p.earned(3, at: 40))
+    }
+
+    @Test func aSingleNoteWithADigitStillOpenIsNotEarned() {
+        var p = Pos()
+        for (d, peer) in zip([1, 2, 4, 5, 6, 7, 8], [36, 37, 38, 4, 13, 22, 30]) { p.values[peer] = UInt8(d) }
+        p.note([40], [3])
+        #expect(!p.earned(3, at: 40), "9 could still go there")
+    }
+
     @Test func aNoteWithOthersBesideItIsNotANakedSingle() {
         var p = Pos()
         p.note([40], [3, 8])
@@ -136,6 +152,42 @@ import Testing
         #expect(!p.earned(5, at: 4))
         p.note([4], [1, 5])   // cell by cell, the first cell noted
         #expect(!p.earned(5, at: 4))
+    }
+
+    @Test func aBoxWhoseOtherCellsAllSeeTheDigitIsEarned() {
+        // One digit at a time: the only 2 noted in box 1, where every other cell sees a placed 2
+        // (cross-hatching). It's the first 2 noted there, but the board proves it.
+        var p = Pos()
+        p.values[13] = 2   // r2c5: row 2
+        p.values[26] = 2   // r3c9: row 3
+        p.values[46] = 2   // r6c2: column 2
+        p.values[38] = 2   // r5c3: column 3
+        p.note([0], [2])
+        #expect(p.earned(2, at: 0))
+    }
+
+    @Test func aBoxWithAnUnaccountedCellIsNotDone() {
+        var p = Pos()
+        p.values[13] = 2; p.values[26] = 2; p.values[46] = 2   // r1c3 sees no 2
+        p.note([0], [2])
+        #expect(!p.earned(2, at: 0))
+        p.note([2], [7])   // noting r1c3 without a 2 rules it out
+        #expect(p.earned(2, at: 0))
+    }
+
+    @Test func forcedByThePlacedDigitsAlone() {
+        var p = Pos()
+        // Cross-hatched box (as in aBoxWhoseOtherCellsAllSeeTheDigitIsEarned).
+        for c in [13, 26, 46, 38] { p.values[c] = 2 }
+        #expect(EarnedDigit.isForced(2, at: 0, values: p.values))
+        #expect(!EarnedDigit.isForced(2, at: 2, values: p.values), "r1c3 sees the 2 in column 3")
+        p.values[38] = 0
+        #expect(!EarnedDigit.isForced(2, at: 0, values: p.values), "r1c3 could hold the 2")
+        // Naked single: every other digit among the peers.
+        var q = Pos()
+        for (d, peer) in zip([1, 2, 4, 5, 6, 7, 8, 9], [36, 37, 38, 4, 13, 22, 30, 50]) { q.values[peer] = UInt8(d) }
+        #expect(EarnedDigit.isForced(3, at: 40, values: q.values))
+        #expect(!EarnedDigit.isForced(9, at: 40, values: q.values))
     }
 
     @Test func aRemovedRivalElsewhereDoesntCount() {
