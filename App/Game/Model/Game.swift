@@ -582,7 +582,7 @@ final class Game {
     /// or removes the note, and every cell it crosses gets the same change. With nothing armed it
     /// selects the cells it crosses. A drag that never leaves its first cell was a tap that
     /// wobbled (a click with a moving mouse, a finger rolling), so it does nothing until it leaves,
-    /// and ending there acts as a tap (`endStroke`), "Fill in earned digits" included.
+    /// and ending there acts as a tap (`endStroke`), "Smart Entry" included.
     func beginStroke(at c: Int, onePad: Bool) {
         let t = trace("beginStroke", ["cell": c, "onePad": onePad]); defer { t.end() }
         guard !autoCompleting, !isComplete, inSpotlight(c) else { return }
@@ -723,29 +723,29 @@ final class Game {
     }
 
     /// Adding a note also sets how the cell draws its notes. `confirms`: tapping a note the
-    /// player's notes have earned enters it as a digit instead (`enterEarnedNote`); right-click,
+    /// player's notes have earned enters it as a digit instead (`smartEnter`); right-click,
     /// which only ever removes, passes false.
     func toggleNote(_ d: Int, at c: Int, kind: NoteKind = .grid, confirms: Bool = true) {
         let t = trace("toggleNote", ["digit": d, "cell": c, "kind": "\(kind)", "confirms": confirms]); defer { t.end() }
         guard !isComplete, values[c] == 0, inSpotlight(c), mayMove() else { return }
-        if confirms && enterEarnedNote(d, at: c) { return }
+        if confirms && smartEnter(d, at: c) { return }
         pushUndo()
         breakFirstRun()
         notes[c] ^= Mask.bit(d)
         if notes[c] & Mask.bit(d) != 0 { setNoteKind(kind, at: c); justNoted = [Candidate(c, d)] }
     }
 
-    /// "Fill in earned digits": tapping the last note left, in its cell or of its digit in a row,
-    /// column or box, once the player's notes or the board rule out the rest (`EarnedDigit`),
+    /// "Smart Entry": tapping the last note left, in its cell or of its digit in a row,
+    /// column or box, once the player's notes or the board rule out the rest (`SmartEntry`),
     /// enters it as a digit, as if typed, instead of removing it. Only the tapped cell, and only
     /// on a tap: nothing fills by itself, and a note the previous move added comes back out
-    /// (`justNoted`) unless the placed digits alone force it (`EarnedDigit.isForced`), as a stray
+    /// (`justNoted`) unless the placed digits alone force it (`SmartEntry.isForced`), as a stray
     /// note can't be wrong there. Off in drills, which check one move themselves.
-    private func enterEarnedNote(_ d: Int, at c: Int) -> Bool {
-        guard Prefs.fillEarnedDigits, drill == nil,
+    private func smartEnter(_ d: Int, at c: Int) -> Bool {
+        guard Prefs.smartEntry, drill == nil,
               notes[c] & Mask.bit(d) != 0,
-              EarnedDigit.isForced(d, at: c, values: values)
-                || !justNoted.contains(Candidate(c, d)) && EarnedDigit.isEarned(d, at: c, values: values, notes: notes, everNoted: everNoted)
+              SmartEntry.isForced(d, at: c, values: values)
+                || !justNoted.contains(Candidate(c, d)) && SmartEntry.isEarned(d, at: c, values: values, notes: notes, everNoted: everNoted)
         else { return false }
         pushUndo()
         writeValue(d, at: c)

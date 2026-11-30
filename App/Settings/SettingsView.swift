@@ -8,6 +8,7 @@ struct SettingsView: View {
     @AppStorage("shiftClickNotes") private var shiftClickNotes = true
     @AppStorage("rightClickRemovesNote") private var rightClickRemovesNote = true
     @State private var showWhatsNew = false
+    @State private var showSmartEntry = false
 
     var body: some View {
         Form {
@@ -30,7 +31,7 @@ struct SettingsView: View {
             Section {
                 NavigationLink("Smart Grid") { SmartGridView() }
             } footer: {
-                Text("Notes, typo protection, highlighting, finishing endgames and filling in digits your notes have earned.")
+                Text("Notes, typo protection, highlighting, finishing endgames, and Smart Entry.")
             }
             if showsPointerSettings {
                 Section {
@@ -54,8 +55,10 @@ struct SettingsView: View {
         .navigationTitle("Settings")
         .sheet(isPresented: $showWhatsNew) { WhatsNewView() }
         #if DEBUG
+        .navigationDestination(isPresented: $showSmartEntry) { SmartEntryView() }
         .task {
             if ProcessInfo.processInfo.arguments.contains("-whatsNew") { showWhatsNew = true }
+            if ProcessInfo.processInfo.arguments.contains("-smartEntryPage") { showSmartEntry = true }
         }
         #endif
     }

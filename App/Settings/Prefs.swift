@@ -23,8 +23,8 @@ enum Prefs {
     static var delayMistakes: Bool { bool("delayMistakes", true) }
     /// Entering the digit just placed again undoes the placement (notes come back) instead of erasing it.
     static var reenterUndoes: Bool { bool("reenterUndoes", true) }
-    /// A note toggle that leaves the player's notes forcing a digit enters it (`EarnedDigit`).
-    static var fillEarnedDigits: Bool { bool("fillEarnedDigits", true) }
+    /// A note toggle that leaves the player's notes forcing a digit enters it (`SmartEntry`).
+    static var smartEntry: Bool { bool("smartEntry", true) }
     static var mistakeMode: MistakeMode { MistakeMode(rawValue: UserDefaults.standard.string(forKey: "mistakeMode") ?? "") ?? .conflicts }
 
     /// One-time resets of saved settings, for defaults we change on purpose for everyone
@@ -36,6 +36,11 @@ enum Prefs {
         // 1: Auto note style (the new default) for everyone, whatever they had picked.
         // Clearing the key, not writing "auto", keeps it a default rather than a pick.
         if version < 1 { defaults.removeObject(forKey: "noteNotation") }
-        defaults.set(1, forKey: "settingsVersion")
+        // 2: "Fill in earned digits" became Smart Entry; carry a player's pick over to the new key.
+        if version < 2, let old = defaults.object(forKey: "fillEarnedDigits") {
+            defaults.set(old, forKey: "smartEntry")
+            defaults.removeObject(forKey: "fillEarnedDigits")
+        }
+        defaults.set(2, forKey: "settingsVersion")
     }
 }

@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Settings → Smart Grid: how the board helps while you play (notes, typo protection,
-/// highlighting, finishing and filling in digits your notes have earned).
+/// highlighting, finishing and Smart Entry).
 struct SmartGridView: View {
     @AppStorage("noteNotation") private var noteNotation: NoteNotation = .standard
     @AppStorage("protectValues") private var protectValues = true
@@ -12,7 +12,7 @@ struct SmartGridView: View {
     @AppStorage("highlightPeers") private var highlightPeers = true
     @AppStorage("autoComplete") private var autoComplete = true
     @AppStorage("autoCompleteThreshold") private var autoCompleteThreshold = 15
-    @AppStorage("fillEarnedDigits") private var fillEarnedDigits = true
+    @AppStorage("smartEntry") private var smartEntry = true
 
     var body: some View {
         Form {
@@ -50,11 +50,15 @@ struct SmartGridView: View {
                 Text("Shows a Finish button when only singles are left and nothing is wrong. Not offered on Beginner puzzles.")
             }
             Section {
-                Toggle("Fill in earned digits", isOn: $fillEarnedDigits)
+                NavigationLink {
+                    SmartEntryView()
+                } label: {
+                    LabeledContent("Smart Entry", value: smartEntry ? "On" : "Off")
+                }
             } header: {
                 Text("Entry")
             } footer: {
-                Text("Tap a note your notes have proved, and it goes in as a digit: a cell's last note after you removed the others, or the last note of a digit left in a row, column or box after the others were removed. Tapping a note you just added takes it back out.")
+                Text("Stay in Notes the whole game: tap the last note left and it goes in as a digit.")
             }
         }
         .formStyle(.grouped)

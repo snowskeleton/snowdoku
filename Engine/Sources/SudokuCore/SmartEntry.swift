@@ -1,4 +1,4 @@
-/// The app's "Fill in earned digits", which lets a player stay in Notes the whole game: tapping
+/// The app's "Smart Entry", which lets a player stay in Notes the whole game: tapping
 /// the last note left (in its cell, or of its digit in a row, column or box) enters it as a digit
 /// instead of removing it. Nothing ever fills by itself; the player confirms each digit by
 /// tapping its note, in that cell.
@@ -19,7 +19,7 @@
 /// Never earned: a digit that clashes with one already placed in the cell's houses. It reads only
 /// the player's notes and digits, never the solution, so a wrong conclusion is entered (and
 /// counted) just as if the player had typed it.
-public enum EarnedDigit {
+public enum SmartEntry {
     /// - Parameters:
     ///   - values: the board's digits (0 = empty).
     ///   - notes: every cell's notes, before the tap.

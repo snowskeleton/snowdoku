@@ -3,9 +3,9 @@ import Testing
 import SudokuCore
 @testable import Snowdoku
 
-/// "Fill in earned digits" as `Game` applies it: taps, drags, undo. The rule itself is tested in
-/// the engine (`EarnedDigitTests`). Same puzzle as the UI tests (`BoardInputTests.puzzle`).
-@MainActor @Suite(.serialized) struct EarnedDigitGameTests {
+/// "Smart Entry" as `Game` applies it: taps, drags, undo. The rule itself is tested in
+/// the engine (`SmartEntryTests`). Same puzzle as the UI tests (`BoardInputTests.puzzle`).
+@MainActor @Suite(.serialized) struct SmartEntryGameTests {
     static let puzzle = "530070000600195000098000060800060003400803001700020006060000280000419005000080079"
 
     let game: Game
@@ -13,7 +13,7 @@ import SudokuCore
     init() {
         // The argument domain wins over saved settings and is never written to disk, so these
         // don't leak into the simulator's app (and from there into the UI tests).
-        UserDefaults.standard.setVolatileDomain(["fillEarnedDigits": true, "autoRemoveNotes": true, "delayMistakes": false],
+        UserDefaults.standard.setVolatileDomain(["smartEntry": true, "autoRemoveNotes": true, "delayMistakes": false],
                                                 forName: UserDefaults.argumentDomain)
         let grid = Grid(Self.puzzle)!
         guard case .unique(let solution) = BruteForce.analyze(grid) else { fatalError("not unique") }

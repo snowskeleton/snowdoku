@@ -112,8 +112,8 @@ final class HintPanelTests: XCTestCase {
 
     /// A noted answer the player then removed still gets "Restore notes".
     func testRemovedAnswerStillGetsRestore() {
-        // Removing the 4 leaves one note, which Fill in earned digits would enter.
-        let app = launch(["-noteNotation", "manual", "-fillEarnedDigits", "NO"])
+        // Removing the 4 leaves one note, which Smart Entry would enter.
+        let app = launch(["-noteNotation", "manual", "-smartEntry", "NO"])
         XCTAssertTrue(cell(app, 1, 3).waitForExistence(timeout: 10))
         cell(app, 1, 3).tap()
         app.buttons["Note 1"].tap()

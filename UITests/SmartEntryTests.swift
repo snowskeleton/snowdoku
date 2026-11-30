@@ -1,10 +1,10 @@
 import XCTest
 
-/// Smart Grid → Fill in earned digits: tapping a note the player's notes have proved (the cell's
+/// Smart Grid → Smart Entry: tapping a note the player's notes have proved (the cell's
 /// last note after others were removed, or the last note of its digit in a row, column or box
 /// that was worked out) enters it as a digit. Nothing fills by itself, never in another cell, and
 /// a note the previous tap added comes back out. Positions are in `BoardInputTests.puzzle`; Fill gives every empty cell its candidates.
-final class EarnedDigitTests: XCTestCase {
+final class SmartEntryTests: XCTestCase {
     var app: XCUIApplication!
 
     override func setUp() { continueAfterFailure = false }
@@ -12,7 +12,7 @@ final class EarnedDigitTests: XCTestCase {
     func launch(_ layout: String = "twoPads", fill: Bool = true) {
         app = XCUIApplication.forTesting()
         app.launchArguments = ["-padLayout", layout, "-puzzle", BoardInputTests.puzzle,
-                               "-noteNotation", "manual", "-fillEarnedDigits", fill ? "YES" : "NO"]
+                               "-noteNotation", "manual", "-smartEntry", fill ? "YES" : "NO"]
         app.launch()
         XCTAssertTrue(cell(1, 3).waitForExistence(timeout: 10))
     }
@@ -200,15 +200,16 @@ final class EarnedDigitTests: XCTestCase {
         XCTAssertTrue(app.tab("Settings").waitForExistence(timeout: 10))
         app.tab("Settings").tap()
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.switches["Fill in earned digits"].exists)
+        XCTAssertFalse(app.switches["Smart Entry"].exists)
         XCTAssertFalse(app.switches["Don't type over digits"].exists, "typo protection moved")
         app.scroll(to: app.buttons["Smart Grid"]).tap()
         XCTAssertTrue(app.navigationBars["Smart Grid"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Note style"].exists || app.staticTexts["Note style"].exists)
         XCTAssertTrue(app.switches["Don't type over digits"].exists)
         XCTAssertTrue(app.switches["Remove notes when placing a digit"].exists)
-        let toggle = app.scroll(to: app.switches["Fill in earned digits"])
-        XCTAssertEqual(toggle.value as? String, "1", "on by default")
         XCTAssertTrue(app.scroll(to: app.switches["Offer to finish obvious endgames"]).exists)
+        app.scroll(to: app.buttons["Smart Entry, On"]).tap()
+        XCTAssertTrue(app.navigationBars["Smart Entry"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.switches["Smart Entry"].value as? String, "1", "on by default")
     }
 }

@@ -1,7 +1,7 @@
 import Testing
 @testable import SudokuCore
 
-@Suite struct EarnedDigitTests {
+@Suite struct SmartEntryTests {
     /// An empty board with no notes. `everNoted` follows `notes` the way the app's does: a note
     /// stays in it after it's removed, until the cell gets a digit.
     struct Pos {
@@ -16,7 +16,7 @@ import Testing
         mutating func remove(_ d: Int, at c: Int) { notes[c] &= ~Mask.bit(d) }
         mutating func place(_ d: Int, at c: Int) { values[c] = UInt8(d); notes[c] = 0; everNoted[c] = 0 }
         func earned(_ d: Int, at c: Int) -> Bool {
-            EarnedDigit.isEarned(d, at: c, values: values, notes: notes, everNoted: everNoted)
+            SmartEntry.isEarned(d, at: c, values: values, notes: notes, everNoted: everNoted)
         }
     }
 
@@ -179,15 +179,15 @@ import Testing
         var p = Pos()
         // Cross-hatched box (as in aBoxWhoseOtherCellsAllSeeTheDigitIsEarned).
         for c in [13, 26, 46, 38] { p.values[c] = 2 }
-        #expect(EarnedDigit.isForced(2, at: 0, values: p.values))
-        #expect(!EarnedDigit.isForced(2, at: 2, values: p.values), "r1c3 sees the 2 in column 3")
+        #expect(SmartEntry.isForced(2, at: 0, values: p.values))
+        #expect(!SmartEntry.isForced(2, at: 2, values: p.values), "r1c3 sees the 2 in column 3")
         p.values[38] = 0
-        #expect(!EarnedDigit.isForced(2, at: 0, values: p.values), "r1c3 could hold the 2")
+        #expect(!SmartEntry.isForced(2, at: 0, values: p.values), "r1c3 could hold the 2")
         // Naked single: every other digit among the peers.
         var q = Pos()
         for (d, peer) in zip([1, 2, 4, 5, 6, 7, 8, 9], [36, 37, 38, 4, 13, 22, 30, 50]) { q.values[peer] = UInt8(d) }
-        #expect(EarnedDigit.isForced(3, at: 40, values: q.values))
-        #expect(!EarnedDigit.isForced(9, at: 40, values: q.values))
+        #expect(SmartEntry.isForced(3, at: 40, values: q.values))
+        #expect(!SmartEntry.isForced(9, at: 40, values: q.values))
     }
 
     @Test func aRemovedRivalElsewhereDoesntCount() {
