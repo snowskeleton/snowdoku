@@ -38,7 +38,7 @@ final class CampaignTests: XCTestCase {
         let lesson = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Lesson'")).firstMatch
         XCTAssertTrue(lesson.waitForExistence(timeout: 10))
         lesson.tap()
-        XCTAssertTrue(app.staticTexts["Rows, columns and boxes"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Rows, columns, and boxes"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["Learn it step by step"].exists)
         XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Drill: find'")).firstMatch.exists,
                        "the lesson doesn't offer the technique page's practice buttons")

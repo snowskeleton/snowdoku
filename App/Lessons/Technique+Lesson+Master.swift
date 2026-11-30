@@ -36,7 +36,7 @@ extension Technique {
             return [
                 .heading("A loop that doesn't close"),
                 .text("A nice loop comes back to its start with the links still alternating. A **discontinuous** nice loop comes back to the same cell, but the alternation breaks there. That break tells you something about that one cell."),
-                .diagram(loop, caption: "A chain from r2c2's 4, round through column 2, row 6, column 7 and row 2, back to r2c2's 3."),
+                .diagram(loop, caption: "A chain from r2c2's 4, round through column 2, row 6, column 7, and row 2, back to r2c2's 3."),
                 .text("Suppose r2c2 were 4. Then r6c2 isn't 4, so it's 6. Then r6c7 isn't 6, so r2c7 is (column 7 has two spots). Then r2c7 isn't 3, so r2c2 is (row 2 has two spots). But we started with r2c2 being 4. It can't be both, so **r2c2 isn't 4**."),
                 .diagram(move, caption: "The 4 goes from r2c2."),
                 .text("The other kinds: if both links at the cell are strong on the same digit, that digit goes in. If both are weak on the same digit, it goes."),
@@ -77,7 +77,7 @@ extension Technique {
                 .heading("Almost locked"),
                 .text("A naked pair is two cells with two digits: they're **locked**, every digit has to be used. An **almost locked set** (ALS) is a group of cells in one house with one digit too many: N cells, N + 1 digits. Take away any one digit, and the rest lock."),
                 .text("A single two-note cell is the smallest ALS: one cell, two digits."),
-                .diagram(als, caption: "Two almost locked sets. Blue: r4c8 alone, with 5 and 9. Green: r4c4 and r6c4 in column 4, with 5, 8 and 9."),
+                .diagram(als, caption: "Two almost locked sets. Blue: r4c8 alone, with 5 and 9. Green: r4c4 and r6c4 in column 4, with 5, 8, and 9."),
 
                 .heading("A shared digit that links them"),
                 .text("The 5 is in both sets, and every 5 in one sees every 5 in the other (they're all in row 4). So at most one of the sets can have the 5. That's a **restricted common** digit."),
@@ -98,7 +98,7 @@ extension Technique {
             return [
                 .heading("An XY-Wing of sets"),
                 .text("An **ALS-XY-Wing** is an XY-Wing where the pivot and pincers can be almost locked sets instead of single cells."),
-                .diagram(wing, caption: "Pivot r5c5 (1, 2). Blue set: r5c1 and r6c2 in the left box, with 1, 3 and 4. Green: r2c5 (2, 3)."),
+                .diagram(wing, caption: "Pivot r5c5 (1, 2). Blue set: r5c1 and r6c2 in the left box, with 1, 3, and 4. Green: r2c5 (2, 3)."),
                 .text("The pivot is 1 or 2. If it's 1, the blue set can't have the 1 (r5c1 is in its row), so it locks on 3 and 4, and its only 3 is r6c2. If the pivot is 2, r2c5 can't be 2, so it's 3. **Either r6c2 or r2c5 is a 3.**"),
                 .diagram(move, caption: "Cells seeing both, r6c5 and r2c2, lose the 3."),
                 .tip("Start from a pivot with two digits. Look for an almost locked set on each side that it links to by one of those digits, with a common third digit."),
@@ -132,9 +132,9 @@ extension Technique {
             move.remove("r1c5=1 r1c9=2 r2c2=3 r3c1=4")
             return [
                 .heading("Where a box and a line cross"),
-                .text("Look at the cells where a box meets a row. Here, r1c1 and r1c2 (orange) hold four digits between them: 1, 2, 3 and 4. Two cells can only take two of them."),
+                .text("Look at the cells where a box meets a row. Here, r1c1 and r1c2 (orange) hold four digits between them: 1, 2, 3, and 4. Two cells can only take two of them."),
                 .diagram(sdc, caption: "The orange cells hold 1 to 4. r1c7, further along row 1, has 1 and 2. r3c3, in the same box, has 3 and 4."),
-                .text("r1c7 will be 1 or 2. r3c3 will be 3 or 4. The orange cells can't repeat either of those (one shares their row, the other their box), which leaves exactly two digits for the two orange cells. So all four cells together use up 1, 2, 3 and 4."),
+                .text("r1c7 will be 1 or 2. r3c3 will be 3 or 4. The orange cells can't repeat either of those (one shares their row, the other their box), which leaves exactly two digits for the two orange cells. So all four cells together use up 1, 2, 3, and 4."),
                 .text("That means both of row 1's 1 and 2 are in the orange cells or r1c7, and both of the box's 3 and 4 are in the orange cells or r3c3."),
                 .diagram(move, caption: "1 and 2 go from the rest of row 1; 3 and 4 from the rest of the box."),
                 .text("This is a **Sue de Coq**, named after the player who first described it."),

@@ -803,7 +803,7 @@ final class Game {
         lastDigit = nil
     }
 
-    /// Flashes `d` when all nine are on the board with no row, column or box repeated.
+    /// Flashes `d` when all nine are on the board with no row, column, or box repeated.
     /// Judged from what the player sees, not the solution, so it never gives away a mistake.
     private func flashIfCompleted(_ d: Int) {
         let cells = (0..<81).filter { values[$0] == UInt8(d) }

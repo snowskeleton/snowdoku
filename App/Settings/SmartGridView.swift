@@ -23,7 +23,7 @@ struct SmartGridView: View {
             } header: {
                 Text("Notes")
             } footer: {
-                Text("Sets how the notes pad, Shift and Fill draw notes: Manual uses the 3×3 grid; Auto centers up to three notes and uses the grid from four.")
+                Text("Sets how the notes pad, Shift, and Fill draw notes: Manual uses the 3×3 grid; Auto centers up to three notes and uses the grid from four.")
             }
             Section {
                 Toggle("Don't type over digits", isOn: $protectValues)
@@ -37,7 +37,7 @@ struct SmartGridView: View {
             Section("Assistance") {
                 Toggle("Remove notes when placing a digit", isOn: $autoRemoveNotes)
                 Toggle("Highlight matching digits", isOn: $highlightSame)
-                Toggle("Highlight row, column and box", isOn: $highlightPeers)
+                Toggle("Highlight row, column, and box", isOn: $highlightPeers)
             }
             Section {
                 Toggle("Offer to finish obvious endgames", isOn: $autoComplete)
@@ -50,9 +50,7 @@ struct SmartGridView: View {
                 Text("Shows a Finish button when only singles are left and nothing is wrong. Not offered on Beginner puzzles.")
             }
             Section {
-                NavigationLink {
-                    SmartEntryView()
-                } label: {
+                NavigationLink(value: SettingsRoute.smartEntry) {
                     LabeledContent("Smart Entry", value: smartEntry ? "On" : "Off")
                 }
             } header: {

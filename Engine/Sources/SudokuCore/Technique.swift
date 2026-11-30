@@ -282,7 +282,7 @@ extension Technique {
         case .discontinuousNiceLoop: "A chain that starts and ends in the same cell: the cell either keeps only the chain's digits or must take one of them."
         case .niceLoop: "A chain that closes on itself: every weak link in the loop becomes strong."
         case .frankenFish: "A fish whose base or cover sets include boxes."
-        case .mutantFish: "A fish mixing rows, columns and boxes freely in its base and cover sets."
+        case .mutantFish: "A fish mixing rows, columns, and boxes freely in its base and cover sets."
         case .krakenFish: "A fish with fins where every fin, if true, still eliminates the target."
         case .aic: "An alternating chain of strong and weak inferences mixing digits and cells."
         case .groupedAIC: "An alternating chain that uses groups of cells as links."

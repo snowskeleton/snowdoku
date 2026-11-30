@@ -10,9 +10,9 @@ struct SmartEntryExamples: View {
             SmartEntryDemoView(demo: .house)
                 .padding(.vertical, 8)
         } header: {
-            Text("The last one in a row, column or box")
+            Text("The last one in a row, column, or box")
         } footer: {
-            Text("Clear a digit's notes from a row, column or box until one is left. Tapping that last one enters it.")
+            Text("Clear a digit's notes from a row, column, or box until one is left. Tapping that last one enters it.")
         }
         Section {
             SmartEntryDemoView(demo: .cell)

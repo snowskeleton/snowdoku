@@ -9,8 +9,8 @@ extension Technique {
         // MARK: Singles
         case .fullHouse:
             [
-                "Every row, column and box holds each digit exactly once. When a house has eight digits filled in, the last empty cell must take the one digit that's missing.",
-                "**How to spot it:** look for a row, column or box with a single gap. Count which digit from 1 to 9 isn't there yet.",
+                "Every row, column, and box holds each digit exactly once. When a house has eight digits filled in, the last empty cell must take the one digit that's missing.",
+                "**How to spot it:** look for a row, column, or box with a single gap. Count which digit from 1 to 9 isn't there yet.",
             ]
         case .hiddenSingleBox:
             [
@@ -26,9 +26,9 @@ extension Technique {
             ]
         case .nakedSingle:
             [
-                "Look at one cell instead of one digit. Its row, column and box together already contain eight different digits, so only one digit is left that the cell can hold.",
+                "Look at one cell instead of one digit. Its row, column, and box together already contain eight different digits, so only one digit is left that the cell can hold.",
                 "With notes filled in, a naked single is a cell with a single note. Without notes, you find one by counting the distinct digits a cell can see.",
-                "**How to spot it:** cells at the crossing of a crowded row, a crowded column and a crowded box are the best candidates.",
+                "**How to spot it:** cells at the crossing of a crowded row, a crowded column, and a crowded box are the best candidates.",
             ]
 
         // MARK: Intersections
@@ -62,7 +62,7 @@ extension Technique {
             [
                 "Two cells in the same house that both have exactly the same two candidates, say 3 and 7. One of them will be 3 and the other 7; we just don't know which yet.",
                 "Either way, 3 and 7 are used up in that house, so remove them from every other cell of the house. If the two cells share a box *and* a line, you can clear both houses.",
-                "**How to spot it:** look for matching two-note cells in the same row, column or box.",
+                "**How to spot it:** look for matching two-note cells in the same row, column, or box.",
             ]
         case .hiddenPair:
             [
@@ -84,7 +84,7 @@ extension Technique {
         case .nakedQuad:
             [
                 "Four cells in a house whose candidates together are only four digits. They'll take those four digits between them, so remove the four from the other cells of the house.",
-                "Quads are rare and easy to miss, because the cells usually have a mix of two-, three- and four-note cells. When a house has eight empty cells, a naked quad and a hidden quad come as a pair: spot whichever is smaller.",
+                "Quads are rare and easy to miss, because the cells usually have a mix of two-, three-, and four-note cells. When a house has eight empty cells, a naked quad and a hidden quad come as a pair: spot whichever is smaller.",
             ]
         case .hiddenQuad:
             [
@@ -181,7 +181,7 @@ extension Technique {
         case .uniqueRectangle1:
             [
                 "Uniqueness techniques assume the puzzle has exactly one solution, which every proper puzzle does.",
-                "Picture four cells on two rows, two columns and exactly two boxes, all with candidates {X, Y}. Whatever solution you found, swapping X and Y in those four cells would give a second one. That **deadly pattern** can't happen in a puzzle with one solution.",
+                "Picture four cells on two rows, two columns, and exactly two boxes, all with candidates {X, Y}. Whatever solution you found, swapping X and Y in those four cells would give a second one. That **deadly pattern** can't happen in a puzzle with one solution.",
                 "So when three corners are just {X, Y} and the fourth has extra candidates, the fourth corner must be one of its extras. Remove X and Y from it.",
                 "**How to spot it:** look for three matching two-note cells at three corners of a rectangle spanning two boxes.",
             ]
@@ -219,7 +219,7 @@ extension Technique {
         case .uniqueRectangleMissing:
             [
                 "The unique rectangles so far all need every corner to still show both digits. But the deadly pattern is about the **final grid**, not your notes: if the four corners ended up holding only X and Y, swapping X and Y would give a second solution, whatever notes you crossed out along the way.",
-                "So a rectangle still counts when a corner has **lost** X or Y to an earlier step. The one thing that must not have happened is a **given** ruling the digit out of that corner (a given X in its row, column or box): then the swap could never have worked in the first place.",
+                "So a rectangle still counts when a corner has **lost** X or Y to an earlier step. The one thing that must not have happened is a **given** ruling the digit out of that corner (a given X in its row, column, or box): then the swap could never have worked in the first place.",
                 "Every rectangle type works this way. A Type 1 with a missing candidate: three corners are {X, Y}, the fourth is {X, Z} because its Y was removed earlier. It still can't be X, so it's Z.",
                 "**How to spot it:** it's hard, because the missing digit isn't on the board any more. Look for three or more corners of a rectangle on two boxes that share a pair, then check whether the odd corner's missing digit was crossed out by a step rather than blocked by a given.",
             ]
@@ -306,7 +306,7 @@ extension Technique {
             ]
         case .mutantFish:
             [
-                "The most general fish: base and cover sets mix rows, columns and boxes in any combination. Every base candidate lies in some cover house, and there are as many cover houses as base houses, so the cover houses' other candidates can go.",
+                "The most general fish: base and cover sets mix rows, columns, and boxes in any combination. Every base candidate lies in some cover house, and there are as many cover houses as base houses, so the cover houses' other candidates can go.",
             ]
         case .krakenFish:
             [
@@ -318,7 +318,7 @@ extension Technique {
         case .sueDeCoq:
             [
                 "Take two or three cells where a box and a line cross. Together they hold some digits; split those digits between a set in the rest of the line and a set in the rest of the box.",
-                "When the counts line up, the intersection, the line cells and the box cells form two locked sets. The line set's digits can be removed from the rest of the line, and the box set's from the rest of the box.",
+                "When the counts line up, the intersection, the line cells, and the box cells form two locked sets. The line set's digits can be removed from the rest of the line, and the box set's from the rest of the box.",
             ]
         case .alsXZ:
             [

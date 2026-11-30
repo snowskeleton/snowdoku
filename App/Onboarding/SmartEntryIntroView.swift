@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Shown once, the first time the app opens (existing players included): what Smart Entry does,
-/// the looping examples, a practice row to try it, and a choice to keep it on or turn it off.
+/// the looping examples, a practice row to try it, and Start Playing or Customize (its settings page).
 struct SmartEntryIntroView: View {
     /// Set once the introduction has been closed, however it was closed.
     static let seenKey = "smartEntryIntroSeen"
@@ -20,6 +20,9 @@ struct SmartEntryIntroView: View {
         return !UserDefaults.standard.bool(forKey: seenKey)
     }
 
+    /// Customize: close the introduction and open Smart Entry's settings page.
+    var onCustomize: () -> Void = {}
+
     @AppStorage("smartEntry") private var smartEntry = true
     @Environment(\.dismiss) private var dismiss
 
@@ -27,7 +30,7 @@ struct SmartEntryIntroView: View {
         NavigationStack {
             Form {
                 Section {
-                    Text(SmartEntryExamples.summary)
+                    Text("Smart Entry automatically switches between notes and full entries based on context! No need to manually toggle between them.")
                         .font(.body)
                 }
                 SmartEntryExamples()
@@ -50,10 +53,10 @@ struct SmartEntryIntroView: View {
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets())
                     Button {
-                        smartEntry = false
                         dismiss()
+                        onCustomize()
                     } label: {
-                        Text("Turn Off Smart Entry")
+                        Text("Customize")
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderless)
@@ -72,6 +75,9 @@ struct SmartEntryIntroView: View {
                 }
             }
         }
+        // The Game Center access point would cover the Done button.
+        .onAppear { GameCenter.shared.accessPointHidden = true }
+        .onDisappear { GameCenter.shared.accessPointHidden = false }
         #if os(macOS)
         .frame(minWidth: 520, idealWidth: 560, minHeight: 640, idealHeight: 760)
         #endif

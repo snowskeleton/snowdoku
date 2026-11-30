@@ -9,6 +9,10 @@ struct RootView: View {
     @State private var techniquePath: [Technique] = []
     @State private var playPath: [PlayRoute] = []
     @State private var showIntro = SmartEntryIntroView.showsAtLaunch
+    @State private var settingsNav = SettingsNavigation.shared
+    #if os(macOS)
+    @Environment(\.openSettings) private var openSettings
+    #endif
 
     init(stats: StatsStore, campaign: CampaignProgress) {
         _store = State(initialValue: GameStore(stats: stats, campaign: campaign))
@@ -31,7 +35,7 @@ struct RootView: View {
             #if os(iOS)
             // On the Mac, settings live in the standard Settings window (Command-comma).
             Tab("Settings", systemImage: "gear", value: .settings) {
-                NavigationStack { SettingsView() }
+                NavigationStack(path: $settingsNav.path) { SettingsView() }
             }
             #endif
         }
@@ -75,9 +79,9 @@ struct RootView: View {
         .alert("Hmm", item: $store.errorMessage) { _ in } message: { Text($0) }
         // The Smart Entry introduction, once, on first launch.
         #if os(iOS)
-        .fullScreenCover(isPresented: $showIntro, onDismiss: markIntroSeen) { SmartEntryIntroView() }
+        .fullScreenCover(isPresented: $showIntro, onDismiss: markIntroSeen) { SmartEntryIntroView(onCustomize: customizeSmartEntry) }
         #else
-        .sheet(isPresented: $showIntro, onDismiss: markIntroSeen) { SmartEntryIntroView() }
+        .sheet(isPresented: $showIntro, onDismiss: markIntroSeen) { SmartEntryIntroView(onCustomize: customizeSmartEntry) }
         #endif
         .environment(store)
         #if DEBUG
@@ -110,6 +114,16 @@ struct RootView: View {
             guard store.isPlaying else { if phase == .active { store.reloadSaved() }; return }
             if phase == .active { store.game?.resumeClock() } else { store.game?.pauseClock(); store.save() }
         }
+    }
+
+    /// The introduction's Customize button: open Settings → Smart Grid → Smart Entry.
+    func customizeSmartEntry() {
+        settingsNav.path = [.smartGrid, .smartEntry]
+        #if os(iOS)
+        tab = .settings
+        #else
+        openSettings()
+        #endif
     }
 
     func markIntroSeen() { UserDefaults.standard.set(true, forKey: SmartEntryIntroView.seenKey) }

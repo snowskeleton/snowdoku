@@ -178,12 +178,23 @@ final class GameCenter: NSObject {
 
     // MARK: Dashboard
 
+    /// Whether the Play home wants the access point.
+    private var accessPointWanted = false
+    /// Set while a full-screen cover is up (the Smart Entry introduction), whose Done button
+    /// would sit under the access point.
+    var accessPointHidden = false { didSet { updateAccessPoint() } }
+
     /// Shows the Game Center access point (on the Play home only).
     func showAccessPoint(_ show: Bool) {
+        accessPointWanted = show
+        updateAccessPoint()
+    }
+
+    private func updateAccessPoint() {
         // Touching the access point creates its overlay, so leave it alone until signed in.
         guard isAuthenticated else { return }
         GKAccessPoint.shared.location = .topTrailing
-        GKAccessPoint.shared.isActive = show && isAuthenticated
+        GKAccessPoint.shared.isActive = accessPointWanted && !accessPointHidden
     }
 
     private func log(_ message: String) {

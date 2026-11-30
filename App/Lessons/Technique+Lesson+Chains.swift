@@ -36,7 +36,7 @@ extension Technique {
             return [
                 .heading("Deadly patterns you filled in"),
                 .text("Unique rectangles look at notes. An **avoidable rectangle** looks at digits you've placed yourself. Givens can't move, but your own digits are only right because the puzzle has one solution, so they can form a deadly pattern too."),
-                .diagram(ar, caption: "Black digits are givens; green ones you filled in. Three corners of a rectangle on two boxes are your 4, 7 and 4."),
+                .diagram(ar, caption: "Black digits are givens; green ones you filled in. Three corners of a rectangle on two boxes are your 4, 7, and 4."),
                 .text("If the fourth corner, r3c1, were a 7, the four corners would be 4, 7, 7, 4, none of them given. You could swap every 4 and 7 among them and the puzzle would still work. Two solutions: impossible."),
                 .diagram(move, caption: "So r3c1 isn't 7."),
                 .tip("Look at rectangles on two boxes where three corners are digits you placed, two the same on a diagonal. The fourth corner can't take the other digit."),
@@ -72,7 +72,7 @@ extension Technique {
             return [
                 .heading("Two colors for one digit"),
                 .text("Pick a digit and start at one of its strong links (a house where it has exactly two spots). Color one end blue and the other green. Then follow every strong link from those cells, alternating colors: the far end of a link always gets the other color."),
-                .diagram(color, caption: "Only the 6s. Row 1, column 7 and row 5 each have the 6 in just two cells. Their ends alternate blue and green."),
+                .diagram(color, caption: "Only the 6s. Row 1, column 7, and row 5 each have the 6 in just two cells. Their ends alternate blue and green."),
                 .text("Along every link, one end is the 6 and the other isn't. So in the finished puzzle, **either every blue cell is a 6 or every green cell is**."),
                 .heading("Trapped cells"),
                 .text("A cell outside the chain that sees a blue cell and a green cell will see a 6 either way. It can't be a 6."),
@@ -98,7 +98,7 @@ extension Technique {
                 .diagram(wrap, caption: "Only the 2s, colored along four strong links. Two blue cells, r1c1 and r3c2, share the top left box."),
                 .text("So blue is false everywhere, and green is true everywhere: every green cell is a 2, and every blue cell loses its 2."),
                 .diagram(done, caption: "The green cells become 2s; the blue 2s go."),
-                .tip("After coloring a digit, check every row, column and box for two cells of the same color. That color is false."),
+                .tip("After coloring a digit, check every row, column, and box for two cells of the same color. That color is false."),
             ]
 
         case .multiColoring:
@@ -135,7 +135,7 @@ extension Technique {
             return [
                 .heading("A longer turbot fish"),
                 .text("An **X-Chain** is a chain on one digit that alternates strong links (one of the two must be it) and weak links (they can't both be it), starting and ending with a strong link. A turbot fish is the shortest one."),
-                .diagram(chain, caption: "Only the 8s. Columns 2, 8 and 4 are strong links, joined by rows 6 and 9."),
+                .diagram(chain, caption: "Only the 8s. Columns 2, 8, and 4 are strong links, joined by rows 6 and 9."),
                 .text("Walk it from one end. If r1c2 isn't 8, r6c2 is, so r6c8 isn't, so r9c8 is, so r9c4 isn't, so r3c4 is. **One of the two ends is always an 8.**"),
                 .diagram(move, caption: "Cells seeing both ends, r1c2 and r3c4, lose the 8: r1c5 and r3c3."),
                 .text("Chains can be as long as you like, as long as they alternate and start and end strong. Long ones are hard to see, so build them a link at a time."),
@@ -171,8 +171,8 @@ extension Technique {
             return [
                 .heading("Four cells, four digits"),
                 .text("A **WXYZ-Wing** is four cells with four digits between them. One digit, here 4, is the one that matters. Each of the other three digits only appears in cells that see each other."),
-                .diagram(wing, caption: "The four cells use 1, 2, 3 and 4. The 1s (r1c1, r1c2) see each other, so do the 2s (r3c2, r1c2), and so do the 3s (r1c2, r1c8)."),
-                .text("Suppose none of the cells with a 4 were the 4. Then the four cells would have to be filled with just 1, 2 and 3. But each of those digits can only be used once among them, because its cells all see each other. Three digits can't fill four cells, so **one of the yellow 4s is the 4**."),
+                .diagram(wing, caption: "The four cells use 1, 2, 3, and 4. The 1s (r1c1, r1c2) see each other, so do the 2s (r3c2, r1c2), and so do the 3s (r1c2, r1c8)."),
+                .text("Suppose none of the cells with a 4 were the 4. Then the four cells would have to be filled with just 1, 2, and 3. But each of those digits can only be used once among them, because its cells all see each other. Three digits can't fill four cells, so **one of the yellow 4s is the 4**."),
                 .diagram(move, caption: "r1c3 sees all three 4s (two in its box, one in its row), so it can't be 4."),
                 .text("By eye this is hard to spot. Look for a small cluster of cells around one box that use four digits between them."),
                 .tip("Find four cells, mostly in one box, with four digits between them. Check that every digit but one has all its cells seeing each other. Clear that last digit from cells seeing all its copies."),
@@ -190,8 +190,8 @@ extension Technique {
             return [
                 .heading("A finned fish, bigger"),
                 .text("Any fish can have a fin. A **finned swordfish** is a swordfish with one or two extra notes, all in one box beside a corner of the pattern."),
-                .diagram(fish, caption: "Rows 1, 5 and 8 would make a swordfish on columns 2, 5 and 8, except for the fin r8c9 (purple)."),
-                .text("Same reasoning as a finned X-Wing. If the fin isn't the 9, the swordfish works and clears columns 2, 5 and 8. If the fin is the 9, its box is cleared. Only cells in a fish column **and** in the fin's box are safe to clear."),
+                .diagram(fish, caption: "Rows 1, 5, and 8 would make a swordfish on columns 2, 5, and 8, except for the fin r8c9 (purple)."),
+                .text("Same reasoning as a finned X-Wing. If the fin isn't the 9, the swordfish works and clears columns 2, 5, and 8. If the fin is the 9, its box is cleared. Only cells in a fish column **and** in the fin's box are safe to clear."),
                 .diagram(move, caption: "r9c8 is in column 8 and in the fin's box: its 9 goes. r3c8 and r6c2 keep theirs."),
                 .tip("Look for an almost-swordfish where the stray notes sit in one box next to a corner. Only cells in that box can lose the digit."),
             ]
@@ -225,7 +225,7 @@ extension Technique {
             return [
                 .heading("Four rows and a fin"),
                 .text("A **finned jellyfish** is a jellyfish with a fin. The rule doesn't change: only cells in a fish column and in the fin's box can be cleared."),
-                .diagram(fish, caption: "Rows 1, 3, 6 and 9 keep their 8s in columns 1, 4, 6 and 9, plus the fin r9c8."),
+                .diagram(fish, caption: "Rows 1, 3, 6, and 9 keep their 8s in columns 1, 4, 6, and 9, plus the fin r9c8."),
                 .diagram(move, caption: "r8c9 is in column 9 and in the fin's box. r2c9 and r5c1 keep their 8s."),
             ]
 

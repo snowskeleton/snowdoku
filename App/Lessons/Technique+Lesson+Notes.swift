@@ -29,8 +29,8 @@ extension Technique {
             return [
                 .heading("Writing notes"),
                 .text("Singles only get you so far. In harder puzzles you'll reach a point where no cell is forced and no digit has just one spot. From here on, you'll need **notes**: small digits in each empty cell listing everything it could still be."),
-                .text("A cell's notes are the digits that aren't in its row, its column or its box yet. You can write them yourself or tap **Fill** to fill them all in. Each time you place a digit, it rules that digit out of the notes in its row, column and box."),
-                .diagram(intro, caption: "Notes in the top left box. Each empty cell lists the digits its row, column and box don't have yet."),
+                .text("A cell's notes are the digits that aren't in its row, its column, or its box yet. You can write them yourself or tap **Fill** to fill them all in. Each time you place a digit, it rules that digit out of the notes in its row, column, and box."),
+                .diagram(intro, caption: "Notes in the top left box. Each empty cell lists the digits its row, column, and box don't have yet."),
                 .text("Most of the moves from now on don't place a digit. They **remove notes**. Each one you remove brings a cell closer to having just one note left, and that's a naked single."),
                 .text("From here on, the pictures number the rows and columns so the text can name a cell: **r2c5** means row 2, column 5, the same way hints name cells. To keep things clear, the pictures only show the notes that matter."),
 
@@ -110,7 +110,7 @@ extension Technique {
                 .text("Any house works. Here two cells of a box have just 1 and 9."),
                 .diagram(box, caption: "The middle box: r4c4 and r6c6 are both 1 or 9."),
                 .diagram(boxMove, caption: "So 1 and 9 go from the box's other cells."),
-                .tip("Look for two cells in the same row, column or box with the same two notes, and nothing else. Clear those two digits from the rest of the house."),
+                .tip("Look for two cells in the same row, column, or box with the same two notes, and nothing else. Clear those two digits from the rest of the house."),
             ]
 
         case .lockedPair:
@@ -141,7 +141,7 @@ extension Technique {
             return [
                 .heading("Hidden among other notes"),
                 .text("A naked pair is easy to see because the two cells hold only the two digits. A **hidden pair** is the same thing in disguise: two digits that can only go in the same two cells of a house, even though those cells have other notes too."),
-                .diagram(row, caption: "Row 7 is missing 1, 2, 4, 5, 8 and 9. Where can the 5 go? And the 8?"),
+                .diagram(row, caption: "Row 7 is missing 1, 2, 4, 5, 8, and 9. Where can the 5 go? And the 8?"),
                 .text("Count where each digit can go. The 5 has only two spots, r7c4 and r7c7. So does the 8, in the very same two cells. The row needs both digits, and they have only those two cells to share, so those cells must be 5 and 8."),
                 .text("That leaves no room for anything else in them. Their other notes can go."),
                 .diagram(move, caption: "r7c4 and r7c7 lose every note except 5 and 8."),
@@ -163,9 +163,9 @@ extension Technique {
                 .heading("Three cells, three digits"),
                 .text("A naked pair is two cells with two digits between them. Add one more cell and one more digit and you have a **naked triple**: three cells in a house whose notes, all together, are just three digits."),
                 .diagram(row, caption: "Row 5. The yellow notes: r5c1 has 1 and 2, r5c4 has 2 and 6, r5c9 has 1 and 6."),
-                .text("Not every cell needs all three digits. Here no cell has more than two, but between them the three cells only use 1, 2 and 6. Three cells, three digits: they'll take all three, one each."),
-                .diagram(move, caption: "So 1, 2 and 6 go from the rest of the row."),
-                .diagram(move.applied(), caption: "The other three cells now share 5, 7 and 8."),
+                .text("Not every cell needs all three digits. Here no cell has more than two, but between them the three cells only use 1, 2, and 6. Three cells, three digits: they'll take all three, one each."),
+                .diagram(move, caption: "So 1, 2, and 6 go from the rest of the row."),
+                .diagram(move.applied(), caption: "The other three cells now share 5, 7, and 8."),
                 .tip("Look for three cells in a house with two or three notes each, all drawn from the same three digits."),
             ]
 
@@ -180,9 +180,9 @@ extension Technique {
                 .heading("Three digits, three cells"),
                 .text("A **hidden triple** is a hidden pair with one more digit: three digits that, in a house, can only go in the same three cells."),
                 .diagram(row, caption: "Row 1. The 3 can go in r1c2 or r1c8, the 4 in r1c2 or r1c5, the 9 in r1c5 or r1c8."),
-                .text("None of the three digits can go anywhere else in the row, and they only have three cells between them. So those three cells hold 3, 4 and 9, and their other notes can go."),
-                .diagram(move, caption: "The three cells keep only 3, 4 and 9."),
-                .diagram(move.applied(), caption: "And the other three cells are a naked triple: 5, 6 and 8."),
+                .text("None of the three digits can go anywhere else in the row, and they only have three cells between them. So those three cells hold 3, 4, and 9, and their other notes can go."),
+                .diagram(move, caption: "The three cells keep only 3, 4, and 9."),
+                .diagram(move.applied(), caption: "And the other three cells are a naked triple: 5, 6, and 8."),
                 .tip("In a house, list where each missing digit can go. If three digits only ever show up in the same three cells, you've found it."),
             ]
 
@@ -197,8 +197,8 @@ extension Technique {
             return [
                 .heading("A full segment"),
                 .text("Where a box meets a row, three cells line up. When all three are empty and their notes use only three digits, those three digits are locked into both the box and the row. It's the triple version of a locked pair."),
-                .diagram(locked, caption: "r1c1, r1c2 and r1c3 only use 2, 5 and 8."),
-                .diagram(move, caption: "Remove 2, 5 and 8 from the rest of row 1 and the rest of the box."),
+                .diagram(locked, caption: "r1c1, r1c2, and r1c3 only use 2, 5, and 8."),
+                .diagram(move, caption: "Remove 2, 5, and 8 from the rest of row 1 and the rest of the box."),
                 .tip("Look for a box segment with all three cells open and only three different digits among their notes."),
             ]
 

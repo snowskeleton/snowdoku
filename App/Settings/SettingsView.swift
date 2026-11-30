@@ -8,7 +8,6 @@ struct SettingsView: View {
     @AppStorage("shiftClickNotes") private var shiftClickNotes = true
     @AppStorage("rightClickRemovesNote") private var rightClickRemovesNote = true
     @State private var showWhatsNew = false
-    @State private var showSmartEntry = false
 
     var body: some View {
         Form {
@@ -29,7 +28,7 @@ struct SettingsView: View {
                       : "Keys beside the pad choose what it enters: digits, notes in the cell's 3×3 grid, or notes centered in the cell."))
             }
             Section {
-                NavigationLink("Smart Grid") { SmartGridView() }
+                NavigationLink("Smart Grid", value: SettingsRoute.smartGrid)
             } footer: {
                 Text("Notes, typo protection, highlighting, finishing endgames, and Smart Entry.")
             }
@@ -54,11 +53,11 @@ struct SettingsView: View {
         .formStyle(.grouped)
         .navigationTitle("Settings")
         .sheet(isPresented: $showWhatsNew) { WhatsNewView() }
+        .navigationDestination(for: SettingsRoute.self) { $0.destination }
         #if DEBUG
-        .navigationDestination(isPresented: $showSmartEntry) { SmartEntryView() }
         .task {
             if ProcessInfo.processInfo.arguments.contains("-whatsNew") { showWhatsNew = true }
-            if ProcessInfo.processInfo.arguments.contains("-smartEntryPage") { showSmartEntry = true }
+            if ProcessInfo.processInfo.arguments.contains("-smartEntryPage") { SettingsNavigation.shared.path = [.smartEntry] }
         }
         #endif
     }

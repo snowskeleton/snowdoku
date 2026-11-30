@@ -118,11 +118,11 @@ public struct Spotlight: Hashable, Codable, Sendable {
         let d = digit ?? 0
         switch technique {
         case .fullHouse:
-            return "Each row, column and box holds 1 to 9 once. This \(houseWord) has one gap: which digit is missing?"
+            return "Each row, column, and box holds 1 to 9 once. This \(houseWord) has one gap: which digit is missing?"
         case .hiddenSingleBox:
             return "Each \(d) nearby rules out its row and column in this box. Find the one cell left."
         case .nakedSingle:
-            return "Rule out the digits this cell's row, column and box already have. One is left."
+            return "Rule out the digits this cell's row, column, and box already have. One is left."
         case .hiddenSingleLine:
             let others = houseWord == "row" ? "column" : "row"
             return "Each \(d) on the board rules out its \(others) and box. Find the one cell left in this \(houseWord)."

@@ -20,7 +20,7 @@ extension LessonDiagram {
         return d
     }
 
-    /// One digit and everything it rules out: its row, column and box, with arrows to the edges.
+    /// One digit and everything it rules out: its row, column, and box, with arrows to the edges.
     static func blocking(_ cell: Int) -> LessonDiagram {
         var d = LessonDiagram()
         let r = cell / 9, c = cell % 9
@@ -93,7 +93,7 @@ extension LessonDiagram {
         return d
     }
 
-    /// A naked single: the cell's row, column and box show every digit but its own between them.
+    /// A naked single: the cell's row, column, and box show every digit but its own between them.
     /// The digits are spread over the three houses (`spread` picks which house each comes from).
     static func nakedSingle(_ cell: Int, arrows: Bool = true, spread: Int = 0) -> LessonDiagram {
         var d = LessonDiagram()

@@ -218,7 +218,7 @@ struct ForcingNet: Strategy {
     }
 
     func deepNet(_ b: Board, _ out: inout StepCollector) {
-        let tail = "Following each one with singles, locked candidates and pairs"
+        let tail = "Following each one with singles, locked candidates, and pairs"
         for c in 0..<81 where b.isEmpty(c) {
             for d in Mask.digits(b.candidates[c]) where assume(b, c, d) == nil {
                 out.add(Step(technique, eliminations: [Candidate(c, d)], houses: Geometry.housesOfCell[c],

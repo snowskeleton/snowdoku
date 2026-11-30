@@ -87,7 +87,7 @@ struct LessonDiagram: Hashable {
     static func peers(_ cell: Int) -> Set<Int> {
         Set(row(cell / 9) + col(cell % 9) + box(boxOf(cell))).subtracting([cell])
     }
-    /// Where `digit` sits in a row, column or box of the solution.
+    /// Where `digit` sits in a row, column, or box of the solution.
     static func find(_ digit: Int, in cells: [Int]) -> Int { cells.first { solution[$0] == digit }! }
     static func cell(_ r: Int, _ c: Int) -> Int { r * 9 + c }
 

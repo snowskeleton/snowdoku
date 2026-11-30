@@ -31,7 +31,7 @@ public enum TechniqueCategory: Int, CaseIterable, Codable, Sendable {
         case .subsets: "N cells in a house that share N digits between them, so those digits go nowhere else."
         case .basicFish: "One digit confined to the same columns across several rows, or the reverse."
         case .finnedFish: "Fish that are almost perfect, with a few extra candidates in one box."
-        case .complexFish: "Fish whose houses mix rows, columns and boxes."
+        case .complexFish: "Fish whose houses mix rows, columns, and boxes."
         case .singleDigitPatterns: "Short chains of strong links on a single digit."
         case .uniqueness: "Deductions that rely on the puzzle having exactly one solution."
         case .wings: "A few bivalue or near-bivalue cells that force one digit into one of their wings."

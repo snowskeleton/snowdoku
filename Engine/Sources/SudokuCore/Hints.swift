@@ -135,9 +135,9 @@ public struct UnfinishedNotes: Sendable, Equatable {
         }
     }
 
-    /// "a", "a and b", "a, b and c".
+    /// "a", "a and b", "a, b, and c".
     static func list(_ items: [String]) -> String {
-        items.count < 2 ? items.joined() : items.dropLast().joined(separator: ", ") + " and " + items.last!
+        items.count < 3 ? items.joined(separator: " and ") : items.dropLast().joined(separator: ", ") + ", and " + items.last!
     }
 }
 

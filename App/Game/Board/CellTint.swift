@@ -13,7 +13,7 @@ struct CellTint {
     var sameDigit: Double { level(light: 0.30, dark: 0.45) }
     /// An empty cell whose notes contain the highlighted digit.
     var noteDigit: Double { level(light: 0.17, dark: 0.28) }
-    /// The selected cell's row, column and box.
+    /// The selected cell's row, column, and box.
     var peer: Double { level(light: 0.10, dark: 0.20) }
     /// Hint colors (wrong, placement, pattern cell) and the hint's houses.
     var hint: Double { level(light: 0.35, dark: 0.45) }

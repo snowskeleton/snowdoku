@@ -41,6 +41,8 @@ enum Prefs {
             defaults.set(old, forKey: "smartEntry")
             defaults.removeObject(forKey: "fillEarnedDigits")
         }
-        defaults.set(2, forKey: "settingsVersion")
+        // 3 (build 10): show the revised Smart Entry introduction once more to testers who saw it.
+        if version < 3 { defaults.removeObject(forKey: "smartEntryIntroSeen") }
+        defaults.set(3, forKey: "settingsVersion")
     }
 }

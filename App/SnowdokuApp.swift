@@ -38,9 +38,19 @@ struct SnowdokuApp: App {
         #if os(macOS)
         Settings {
             // A stack so the Smart Grid link can open its page in the Settings window.
-            NavigationStack { SettingsView() }
+            SettingsWindow()
                 .frame(width: 460, height: 620)
         }
         #endif
     }
 }
+
+#if os(macOS)
+/// The Settings window's stack, on the shared path so the Smart Entry introduction can open a page.
+struct SettingsWindow: View {
+    @State private var nav = SettingsNavigation.shared
+    var body: some View {
+        NavigationStack(path: $nav.path) { SettingsView() }
+    }
+}
+#endif

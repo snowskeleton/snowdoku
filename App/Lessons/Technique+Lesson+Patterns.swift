@@ -176,15 +176,15 @@ extension Technique {
             return [
                 .heading("One solution only"),
                 .text("A proper sudoku has exactly one solution. The techniques in this chapter use that as a clue. (They're the only ones that do. If a puzzle had several solutions, they could go wrong.)"),
-                .text("Picture four cells at the corners of a rectangle, on two rows, two columns and **exactly two boxes**, holding just two digits, 4 and 7, diagonally."),
+                .text("Picture four cells at the corners of a rectangle, on two rows, two columns, and **exactly two boxes**, holding just two digits, 4 and 7, diagonally."),
                 .diagram(deadly, caption: "Four corners, two rows, two columns, two boxes."),
-                .text("Swap the 4s and 7s, and every row, column and box still has the same digits as before. If a puzzle reached this, it would have two solutions, so a proper puzzle never can. This is called the **deadly pattern**."),
+                .text("Swap the 4s and 7s, and every row, column, and box still has the same digits as before. If a puzzle reached this, it would have two solutions, so a proper puzzle never can. This is called the **deadly pattern**."),
                 .diagram(swapped, caption: "The same rectangle swapped. Both work, so neither can be the only solution."),
                 .text("Why two boxes? With the four corners spread over four boxes, a swap would change what each box holds, and the boxes would break it. In two boxes, each box loses a 4 and gains a 4 at the same time."),
 
                 .heading("Avoiding it"),
-                .text("Now say three corners have just the notes 4 and 7, and the fourth has 4, 7 and something else."),
-                .diagram(ur, caption: "Three corners are 4 or 7. The fourth, r3c4, could be 4, 7 or 9."),
+                .text("Now say three corners have just the notes 4 and 7, and the fourth has 4, 7, and something else."),
+                .diagram(ur, caption: "Three corners are 4 or 7. The fourth, r3c4, could be 4, 7, or 9."),
                 .text("If r3c4 were 4 or 7, all four corners would hold only 4 and 7: the deadly pattern. Since the puzzle has one solution, that can't happen, so r3c4 must be its extra digit."),
                 .diagram(move, caption: "Remove 4 and 7 from the fourth corner."),
                 .diagram(move.applied(), caption: "r3c4 is a 9. This is a **unique rectangle**, type 1."),
@@ -202,7 +202,7 @@ extension Technique {
             return [
                 .heading("The same extra digit twice"),
                 .text("In a type 2 unique rectangle, two corners are plain 4 and 7, and the other two, side by side, both have the same one extra digit."),
-                .diagram(ur, caption: "The bottom corners, r3c1 and r3c4, are 4, 7 or 1."),
+                .diagram(ur, caption: "The bottom corners, r3c1 and r3c4, are 4, 7, or 1."),
                 .text("If neither bottom corner were a 1, all four corners would be 4 and 7: the deadly pattern. So at least one of them is the 1."),
                 .text("Any cell that sees both of them would clash with that 1. Here they share row 3."),
                 .diagram(move, caption: "The 1 goes from every other cell of row 3."),
@@ -251,10 +251,10 @@ extension Technique {
             row.tint("r4c5", .target)
             return [
                 .heading("A grave to avoid"),
-                .text("BUG stands for **Bivalue Universal Grave**. Imagine a board where every empty cell has exactly two notes, and every note appears exactly twice in each row, column and box. That board could always be finished in two different ways, so a puzzle with one solution never gets there."),
+                .text("BUG stands for **Bivalue Universal Grave**. Imagine a board where every empty cell has exactly two notes, and every note appears exactly twice in each row, column, and box. That board could always be finished in two different ways, so a puzzle with one solution never gets there."),
                 .text("Late in a hard puzzle, you sometimes get very close: every empty cell has two notes, except one cell with three."),
                 .heading("The odd one out"),
-                .text("That cell is the only thing keeping the grave away. In its row, its column and its box, two of its digits appear exactly twice, like everywhere else. The third appears three times. That's the digit that has to go there, because any other choice leaves a grave."),
+                .text("That cell is the only thing keeping the grave away. In its row, its column, and its box, two of its digits appear exactly twice, like everywhere else. The third appears three times. That's the digit that has to go there, because any other choice leaves a grave."),
                 .diagram(row, caption: "Row 4 of a nearly finished board. The 2 appears twice in the row, the 8 twice, and the 5 three times."),
                 .text("r4c5 must be the 5. You can check its column and its box too: in each, the 5 will be the digit that shows up three times."),
                 .tip("When almost every empty cell has two notes and exactly one has three, count its digits in its row. The one that appears three times goes in."),
@@ -270,10 +270,10 @@ extension Technique {
             return [
                 .heading("Four cells, four digits"),
                 .text("Pairs and triples keep going: four cells in a house whose notes together use only four digits make a **naked quad**. The four digits fill those four cells, so they go from the rest of the house."),
-                .diagram(row, caption: "Row 8. The yellow cells use only 1, 4, 7 and 9 between them."),
-                .diagram(move, caption: "So 1, 4, 7 and 9 go from the other three cells."),
-                .diagram(move.applied(), caption: "Which leaves a naked triple: 3, 5 and 8."),
-                .text("Quads are rare and easy to miss, because the four cells usually mix two-, three- and four-note cells."),
+                .diagram(row, caption: "Row 8. The yellow cells use only 1, 4, 7, and 9 between them."),
+                .diagram(move, caption: "So 1, 4, 7, and 9 go from the other three cells."),
+                .diagram(move.applied(), caption: "Which leaves a naked triple: 3, 5, and 8."),
+                .text("Quads are rare and easy to miss, because the four cells usually mix two-, three-, and four-note cells."),
                 .tip("In a house with many empty cells, look for four of them whose notes add up to only four digits. Often the other cells, a smaller group, are easier to spot."),
             ]
 
@@ -287,9 +287,9 @@ extension Technique {
             return [
                 .heading("Four digits, four cells"),
                 .text("A **hidden quad** is four digits that can only go in the same four cells of a house. Those cells hold those four digits, so their other notes go."),
-                .diagram(row, caption: "Row 9. The 2, 3, 6 and 8 only appear in r9c1, r9c4, r9c6 and r9c9."),
-                .diagram(move, caption: "The four cells keep only 2, 3, 6 and 8."),
-                .text("Look at the other three cells: they're a naked triple of 4, 7 and 9. A hidden quad always comes with a naked group in the rest of the house, and the smaller one is usually easier to find."),
+                .diagram(row, caption: "Row 9. The 2, 3, 6, and 8 only appear in r9c1, r9c4, r9c6, and r9c9."),
+                .diagram(move, caption: "The four cells keep only 2, 3, 6, and 8."),
+                .text("Look at the other three cells: they're a naked triple of 4, 7, and 9. A hidden quad always comes with a naked group in the rest of the house, and the smaller one is usually easier to find."),
                 .tip("When one group of digits keeps to the same cells of a house, check for a hidden quad, or look for the naked group in the cells that are left."),
             ]
 

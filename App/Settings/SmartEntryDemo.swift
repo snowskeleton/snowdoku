@@ -55,7 +55,7 @@ struct SmartEntryDemo {
             armed: nil, selected: 4,
             taps: taps.map { Tap(time: $0.0, cell: 4, digit: $0.1, onKey: true) },
             loop: 6.8,
-            accessibilityLabel: "A cell with the notes 2, 5 and 8 is selected. A finger taps 2 and 8 on the notes pad, removing them, then taps 5, the last note left, and it goes in as a digit.")
+            accessibilityLabel: "A cell with the notes 2, 5, and 8 is selected. A finger taps 2 and 8 on the notes pad, removing them, then taps 5, the last note left, and it goes in as a digit.")
     }()
 
     /// With 7 chosen on the notes pad, double-tap a cell: the first tap adds the note, the second

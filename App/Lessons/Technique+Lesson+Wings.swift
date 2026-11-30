@@ -44,8 +44,8 @@ extension Technique {
             move.remove("r2c1=3 r2c3=3")
             return [
                 .heading("A pivot with three digits"),
-                .text("An **XYZ-Wing** is an XY-Wing whose pivot also has the third digit. Here the pivot has 1, 2 and 3, and the pincers have 1 and 3, and 2 and 3."),
-                .diagram(wing, caption: "The pivot r2c2 has 1, 2 and 3. The pincers are r2c8 (1 and 3) and r3c1 (2 and 3)."),
+                .text("An **XYZ-Wing** is an XY-Wing whose pivot also has the third digit. Here the pivot has 1, 2, and 3, and the pincers have 1 and 3, and 2 and 3."),
+                .diagram(wing, caption: "The pivot r2c2 has 1, 2, and 3. The pincers are r2c8 (1 and 3) and r3c1 (2 and 3)."),
                 .text("Now there are three cases. If the pivot is 1, r2c8 is 3. If it's 2, r3c1 is 3. And if it's 3, the pivot itself is the 3. One of the three cells is always the 3."),
                 .text("So a cell can only lose the 3 if it sees all three: the pivot and both pincers. Those cells are nearly always in the pivot's box."),
                 .diagram(move, caption: "r2c1 and r2c3 see the pivot and r3c1 in the box, and r2c8 along row 2. Both lose the 3."),
@@ -128,9 +128,9 @@ extension Technique {
             return [
                 .heading("An X-Wing with three rows"),
                 .text("An X-Wing uses two rows whose spots for a digit fall in two columns. A **swordfish** uses three rows whose spots fall in three columns."),
-                .diagram(fish, caption: "Only the 5s. Rows 1, 4 and 8 have their 5s only in columns 2, 5 and 8."),
-                .text("The three rows need three 5s. They can only put them in columns 2, 5 and 8, and no column can take two. So each of those columns gets exactly one of the rows' 5s, and the columns' other cells can't have one."),
-                .diagram(move, caption: "Remove the 5 from columns 2, 5 and 8 outside rows 1, 4 and 8."),
+                .diagram(fish, caption: "Only the 5s. Rows 1, 4, and 8 have their 5s only in columns 2, 5, and 8."),
+                .text("The three rows need three 5s. They can only put them in columns 2, 5, and 8, and no column can take two. So each of those columns gets exactly one of the rows' 5s, and the columns' other cells can't have one."),
+                .diagram(move, caption: "Remove the 5 from columns 2, 5, and 8 outside rows 1, 4, and 8."),
                 .text("A row doesn't need all three columns. Here each row has only two spots, and the pattern still works, as long as all of them fit inside the same three columns."),
                 .tip("Pick a digit and look for three rows whose spots for it span just three columns between them. Then try three columns."),
             ]
@@ -145,8 +145,8 @@ extension Technique {
             return [
                 .heading("Four rows, four columns"),
                 .text("The same idea one size bigger. If four rows keep a digit inside the same four columns, those rows fill the four columns with it, and the digit goes from the rest of those columns."),
-                .diagram(fish, caption: "Rows 1, 3, 6 and 9 have their 8s only in columns 1, 4, 6 and 9."),
-                .diagram(move, caption: "The 8 goes from the rest of columns 1, 4, 6 and 9."),
+                .diagram(fish, caption: "Rows 1, 3, 6, and 9 have their 8s only in columns 1, 4, 6, and 9."),
+                .diagram(move, caption: "The 8 goes from the rest of columns 1, 4, 6, and 9."),
                 .text("Jellyfish are rare. Usually a smaller fish or a chain shows up first."),
             ]
 
@@ -164,7 +164,7 @@ extension Technique {
             return [
                 .heading("A rectangle with a gap"),
                 .text("Unique rectangles so far needed every corner to still show both digits. But the deadly pattern is about the **finished grid**, not your notes. If the four corners ended up holding only 4 and 7, the swap would still give a second solution, whatever notes you'd crossed out along the way."),
-                .text("So a rectangle still counts when a corner has lost one of its digits to an earlier step. What must not have happened is a **given** ruling that digit out (a given 4 in the corner's row, column or box), because then the swap could never work."),
+                .text("So a rectangle still counts when a corner has lost one of its digits to an earlier step. What must not have happened is a **given** ruling that digit out (a given 4 in the corner's row, column, or box), because then the swap could never work."),
                 .diagram(ur, caption: "Three corners are 4 or 7. r3c4 has 7 and 9: its 4 was crossed out earlier by a move, not by a given (the dashed ring)."),
                 .text("It's a type 1 rectangle with a missing note. If r3c4 were 7, the corners would finish as 4s and 7s and could swap. So r3c4 can't be 7."),
                 .diagram(move, caption: "The 7 goes."),
@@ -189,7 +189,7 @@ extension Technique {
                 .text("So the roof behaves like a single cell with notes 1 and 2: one of those digits will be in it. Put that together with r3c8, which also has just 1 and 2, and you have a **naked pair** across row 3: between them, the roof and r3c8 hold the row's 1 and 2."),
                 .diagram(move, caption: "1 and 2 go from the rest of row 3."),
                 .text("The roof's extras can join a naked triple or a hidden subset the same way. They count as one cell."),
-                .tip("When the roof cells share a row, column or box, treat their extras as one cell and look for a naked subset with it."),
+                .tip("When the roof cells share a row, column, or box, treat their extras as one cell and look for a naked subset with it."),
             ]
 
         case .uniqueRectangle6:

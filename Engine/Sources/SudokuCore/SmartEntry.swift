@@ -1,5 +1,5 @@
 /// The app's "Smart Entry", which lets a player stay in Notes the whole game: tapping
-/// the last note left (in its cell, or of its digit in a row, column or box) enters it as a digit
+/// the last note left (in its cell, or of its digit in a row, column, or box) enters it as a digit
 /// instead of removing it. Nothing ever fills by itself; the player confirms each digit by
 /// tapping its note, in that cell.
 ///
@@ -9,7 +9,7 @@
 /// last one left in one of these places, and something shows the rest were ruled out:
 /// - **its cell**: `d` is the cell's only note, and either the player removed another note from
 ///   it (`everNoted`), or every other digit is already placed among its peers.
-/// - **a house** (row, column or box) with no `d` placed: no other cell there notes `d`, and
+/// - **a house** (row, column, or box) with no `d` placed: no other cell there notes `d`, and
 ///   either another empty cell there used to note it (removed by the player or by a placed
 ///   digit), or every other empty cell is accounted for: it has notes, or it sees a placed `d`.
 ///

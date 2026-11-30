@@ -27,8 +27,8 @@ extension Technique {
             real.cols = 0...8
             real.scatter(24, seed: 7, avoiding: Set(D.box(4)))
             return [
-                .heading("Rows, columns and boxes"),
-                .text("A sudoku board has 81 cells in 9 rows, 9 columns and 9 boxes. The boxes are the 3 × 3 squares with the thick lines around them. Rows, columns and boxes are all called **houses**, and every house follows the same rule."),
+                .heading("Rows, columns, and boxes"),
+                .text("A sudoku board has 81 cells in 9 rows, 9 columns, and 9 boxes. The boxes are the 3 × 3 squares with the thick lines around them. Rows, columns, and boxes are all called **houses**, and every house follows the same rule."),
                 .diagram(houses, caption: "One row (yellow), one column (blue) and one box (green). Each one is a house."),
                 .text("**The rule:** when the puzzle is finished, every house holds each digit from 1 to 9 exactly once. No digit appears twice in a house, and none is left out."),
                 .diagram(finished, caption: "A finished box: every digit from 1 to 9, once each."),
@@ -42,7 +42,7 @@ extension Technique {
 
                 .heading("Columns and boxes work the same way"),
                 .text("Any house can be the one with a single gap. Here's a column, read from top to bottom:"),
-                .diagram(column, caption: "The column has 6, 7, 1, 5, 9, 3, 4 and 8. The missing digit is 2."),
+                .diagram(column, caption: "The column has 6, 7, 1, 5, 9, 3, 4, and 8. The missing digit is 2."),
                 .diagram(column.answered(), caption: "The gap takes the 2."),
                 .text("And a box. Read it in any order you like, as long as you see all eight digits."),
                 .diagram(box, caption: "Which digit from 1 to 9 is missing here?"),
@@ -52,7 +52,7 @@ extension Technique {
                 .text("A real board is full of digits and gaps, and the house you want won't be pointed out. Sweep across the board: each row, then each column, then each box, looking for a house with only one empty cell."),
                 .diagram(real, caption: "Most houses here still have several gaps. The middle box has only one."),
                 .diagram(real.answered(), caption: "The box is missing a 3, so the 3 goes in."),
-                .text("Every cell sits in a row, a column and a box at the same time. So filling one gap can leave another house with a single gap, and one full house often leads straight to the next."),
+                .text("Every cell sits in a row, a column, and a box at the same time. So filling one gap can leave another house with a single gap, and one full house often leads straight to the next."),
                 .tip("Look for a house with exactly one empty cell. Count from 1 to 9 to find the digit it's missing."),
             ]
 
@@ -67,8 +67,8 @@ extension Technique {
             return [
                 .heading("Follow one digit"),
                 .text("A full house needs a house that's almost finished, and early in a puzzle there usually isn't one. So turn the question around. Instead of asking what goes in a cell, pick a **digit** and ask where it can go."),
-                .text("A house can't hold the same digit twice. So every copy of a digit already on the board keeps that digit out of the rest of its row, its column and its box."),
-                .diagram(blocks, caption: "This 5 rules out every other cell in its row, its column and its box (gray). None of them can be a 5."),
+                .text("A house can't hold the same digit twice. So every copy of a digit already on the board keeps that digit out of the rest of its row, its column, and its box."),
+                .diagram(blocks, caption: "This 5 rules out every other cell in its row, its column, and its box (gray). None of them can be a 5."),
 
                 .heading("Sweeping into a box"),
                 .text("Now find a box that doesn't have a 5 yet. It needs one somewhere. Look at the 5s in the boxes beside it, in the same rows and columns."),
@@ -102,8 +102,8 @@ extension Technique {
             return [
                 .heading("Look at one cell"),
                 .text("A hidden single follows one digit around the board. A **naked single** goes the other way: pick one empty cell and work out which digits it could still hold."),
-                .text("The cell belongs to a row, a column and a box. Any digit that's already in one of those three houses can't go in the cell. Gather them all up."),
-                .diagram(single, caption: "The arrows bring in every digit from the cell's row, column and box."),
+                .text("The cell belongs to a row, a column, and a box. Any digit that's already in one of those three houses can't go in the cell. Gather them all up."),
+                .diagram(single, caption: "The arrows bring in every digit from the cell's row, column, and box."),
                 .checklist(present: Set(1...9).subtracting([7]), caption: "Between them, they have every digit except 7."),
                 .diagram(solved, caption: "Nothing else fits, so the cell is a 7."),
 
@@ -116,8 +116,8 @@ extension Technique {
                 .diagram(notes, caption: "Notes in the top middle box. The green cell has only one note, 1, so that's its digit."),
 
                 .heading("Where to look"),
-                .text("The best cells to try are where a crowded row, a crowded column and a crowded box meet. A cell in an empty part of the board almost never has just one digit left."),
-                .tip("Pick an empty cell where busy houses cross. Check off every digit in its row, column and box. If only one digit from 1 to 9 is left, it goes in."),
+                .text("The best cells to try are where a crowded row, a crowded column, and a crowded box meet. A cell in an empty part of the board almost never has just one digit left."),
+                .tip("Pick an empty cell where busy houses cross. Check off every digit in its row, column, and box. If only one digit from 1 to 9 is left, it goes in."),
             ]
 
         case .hiddenSingleLine:

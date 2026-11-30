@@ -60,7 +60,7 @@ struct StatsView: View {
                 ContentUnavailableView(
                     "No games yet",
                     systemImage: "chart.bar",
-                    description: Text("Your solve counts, streaks and best times will show up here.")
+                    description: Text("Your solve counts, streaks, and best times will show up here.")
                 )
             }
         }

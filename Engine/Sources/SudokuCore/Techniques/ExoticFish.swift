@@ -1,4 +1,4 @@
-/// Franken and Mutant fish: base and cover sets drawn from rows, columns and boxes.
+/// Franken and Mutant fish: base and cover sets drawn from rows, columns, and boxes.
 ///
 /// Candidates shared by two base houses (a box and a line) are endo fins; base candidates outside
 /// the cover are exo fins. If no fin is true, each base house holds the digit in its own cells, so
