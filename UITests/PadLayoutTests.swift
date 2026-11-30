@@ -57,6 +57,21 @@ final class PadLayoutTests: XCTestCase {
         XCTAssertEqual(cell(1, 7).label, "Row 1, column 7, 9", "switching to Digits makes the armed 9 a value")
     }
 
+    /// A digit with all nine placed looks finished on the notes keys too, not only on the big ones.
+    func testFinishedDigitsShowInNotesMode() {
+        app.terminate()
+        app.launchArguments = ["-puzzle", BoardInputTests.puzzle, "-padLayout", "onePad", "-prefill", "6", "-leaveOnes"]
+        app.launch()
+        XCTAssertTrue(app.buttons["Digits"].waitForExistence(timeout: 10))
+        XCTAssertEqual(bigDigit(5).value as? String, "finished")
+        XCTAssertNotEqual(bigDigit(1).value as? String, "finished")
+        app.buttons["Notes"].tap()
+        XCTAssertEqual(app.buttons["Note 5"].value as? String, "finished", "Notes mode still shows the 5 is done")
+        XCTAssertNotEqual(app.buttons["Note 1"].value as? String, "finished")
+        app.buttons["Center"].tap()
+        XCTAssertEqual(app.buttons["Center note 5"].value as? String, "finished")
+    }
+
     func testCenterNotesAreDrawnPerCell() {
         app.buttons["Center"].tap()
         cell(1, 3).tap()

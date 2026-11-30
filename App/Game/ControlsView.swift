@@ -9,7 +9,7 @@ struct ControlsView: View {
             Button("Undo", systemImage: "arrow.uturn.backward", action: game.undo)
                 .disabled(!game.canUndo)
             Button("Erase", systemImage: "eraser", action: game.erase)
-            Button("Fill", systemImage: "square.grid.3x3.middle.filled", action: game.fillNotes)
+            Button(game.canUnfill ? "Unfill" : "Fill", systemImage: game.fillSymbol, action: game.fillNotes)
             Button("Hint", systemImage: "lightbulb", action: showHint)
         }
         .labelStyle(VerticalLabelStyle())

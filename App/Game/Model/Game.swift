@@ -35,19 +35,32 @@ final class Game {
 
     private(set) var values: [UInt8] {
         didSet {
-            for c in 0..<81 where values[c] != 0 { everNoted[c] = 0 }
+            for c in 0..<81 where values[c] != 0 { everNoted[c] = 0; filledNotes[c] = 0 }
             checkDrill(); trackProgress()
         }
     }
     private(set) var notes: [DigitMask] {
         didSet {
-            for c in 0..<81 { everNoted[c] |= notes[c] }
+            for c in 0..<81 {
+                everNoted[c] |= notes[c]
+                // A note the player adds or removes is theirs now: a second Fill leaves it alone.
+                if !restoringFill { filledNotes[c] &= ~(oldValue[c] ^ notes[c]) }
+            }
             checkDrill()
         }
     }
     /// Every note each cell has had since it last held a digit. Hints use it to tell notes the
     /// player hasn't finished (the answer was never noted) from ones they removed by mistake.
     private var everNoted: [DigitMask]
+    /// The notes the last Fill added that the player hasn't added, removed or overwritten since.
+    /// While there are any, Fill takes them back out instead (`fillNotes`).
+    private(set) var filledNotes = Array(repeating: DigitMask(0), count: 81)
+    /// Set while Fill or undo writes notes, so the change isn't taken for the player's.
+    private var restoringFill = false
+    /// Whether Fill would now take back its notes instead of filling.
+    var canUnfill: Bool { filledNotes.contains { $0 != 0 } }
+    /// The Fill key's symbol: a filled grid to fill, an empty one to take the notes back out.
+    var fillSymbol: String { canUnfill ? "square.grid.3x3" : "square.grid.3x3.middle.filled" }
     /// How each cell draws its notes (`NoteKind`), set by the note last added to it: cells in
     /// `centeredNotes` are centered, cells in `autoNotes` go by count, the rest use the grid.
     private(set) var centeredNotes = CellSet()
@@ -150,11 +163,13 @@ final class Game {
     var digitFirst: Int? { firstRun?.done == true ? firstRun?.digit : nil }
 
     private var snapshot: BoardSnapshot {
-        BoardSnapshot(values: values, notes: notes, centered: centeredNotes, auto: autoNotes, everNoted: everNoted)
+        BoardSnapshot(values: values, notes: notes, centered: centeredNotes, auto: autoNotes, everNoted: everNoted, filled: filledNotes)
     }
     private func restore(_ s: BoardSnapshot) {
+        restoringFill = true; defer { restoringFill = false }
         values = s.values; notes = s.notes; centeredNotes = s.centered; autoNotes = s.auto
         if let e = s.everNoted { everNoted = e }
+        filledNotes = s.filled ?? Array(repeating: 0, count: 81)
     }
     /// Saved with the game until it's solved, so undo reaches back past a relaunch.
     private var undoStack: [BoardSnapshot] = [] { didSet { revision += 1 } }
@@ -277,6 +292,7 @@ final class Game {
         everNoted = r.everNoted ?? r.notes
         centeredNotes = r.centeredNotes ?? CellSet()
         autoNotes = r.autoNotes ?? CellSet()
+        filledNotes = r.filledNotes ?? Array(repeating: 0, count: 81)
         mistakes = r.mistakes
         hintsUsed = r.hintsUsed
         isComplete = r.completed
@@ -301,7 +317,8 @@ final class Game {
                    drill: drill, drillState: drill == nil ? nil : drillState, moves: moves, campaign: campaign,
                    spotlight: spotlight, firstRun: firstRun, unrevealed: unrevealed,
                    undo: isComplete ? nil : undoStack, redo: isComplete ? nil : redoStack,
-                   everNoted: isComplete ? nil : everNoted)
+                   everNoted: isComplete ? nil : everNoted,
+                   filledNotes: isComplete || !canUnfill ? nil : filledNotes)
     }
 
     var title: String {
@@ -766,10 +783,18 @@ final class Game {
     }
 
     /// Fills every empty cell with all candidates that don't conflict with placed values.
+    /// Pressed again, it takes back the notes it added that the player hasn't touched since,
+    /// leaving every note and digit the player entered, before or after.
     func fillNotes() {
         let t = trace("fillNotes"); defer { t.end() }
         guard !isComplete, mayMove() else { return }
         pushUndo()
+        restoringFill = true; defer { restoringFill = false }
+        if canUnfill {
+            for c in 0..<81 where filledNotes[c] != 0 { notes[c] &= ~filledNotes[c] }
+            filledNotes = Array(repeating: 0, count: 81)
+            return
+        }
         breakFirstRun()
         // Cells that had no notes get the Manual / Auto notation; cells with notes keep theirs.
         let kind = Prefs.noteNotation.kind
@@ -777,6 +802,7 @@ final class Game {
         for c in 0..<81 where values[c] == 0 {
             var m = Mask.all
             for p in Geometry.peers[c] where values[p] != 0 { m &= ~Mask.bit(Int(values[p])) }
+            filledNotes[c] = m & ~notes[c]
             notes[c] = m
         }
     }

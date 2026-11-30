@@ -43,4 +43,6 @@ struct GameRecord: Codable {
     var redo: [BoardSnapshot]?
     /// Every note each cell has had since it last held a digit (`Game.everNoted`; missing in older saves).
     var everNoted: [UInt16]? = nil
+    /// The notes Fill added that the player hasn't touched since (`Game.filledNotes`; missing in older saves).
+    var filledNotes: [UInt16]? = nil
 }

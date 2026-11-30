@@ -81,7 +81,7 @@ struct DigitPads: View {
             ActionKey(title: "Undo", systemImage: "arrow.uturn.backward", height: height, action: game.undo)
                 .disabled(!game.canUndo)
         case 1:
-            ActionKey(title: "Fill", systemImage: "square.grid.3x3.middle.filled", height: height, action: game.fillNotes)
+            ActionKey(title: game.canUnfill ? "Unfill" : "Fill", systemImage: game.fillSymbol, height: height, action: game.fillNotes)
         default:
             ActionKey(title: "Hint", systemImage: "lightbulb", height: height) { withAnimation { game.requestHint() } }
         }

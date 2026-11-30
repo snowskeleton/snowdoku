@@ -4,7 +4,7 @@ import SwiftUI
 struct PadKeyStyle: ButtonStyle {
     var armed: Bool
     var small: Bool
-    /// All nine of this digit are placed.
+    /// All nine of this digit are placed. Notes keys show it too, so it stays visible in Notes mode.
     var finished: Bool
 
     func makeBody(configuration: Configuration) -> some View {
@@ -16,7 +16,7 @@ struct PadKeyStyle: ButtonStyle {
 
     var foreground: AnyShapeStyle {
         if armed { AnyShapeStyle(.white) }
-        else if finished { AnyShapeStyle(.tertiary) }
+        else if finished { small ? AnyShapeStyle(.quaternary) : AnyShapeStyle(.tertiary) }
         else if small { AnyShapeStyle(.secondary) }
         else { AnyShapeStyle(.primary) }
     }

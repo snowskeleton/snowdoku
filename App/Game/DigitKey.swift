@@ -32,8 +32,9 @@ struct DigitKey: View {
             }
             .frame(maxWidth: .infinity, minHeight: height, maxHeight: height)
         }
-        .buttonStyle(PadKeyStyle(armed: armed, small: small, finished: !small && left == 0))
+        .buttonStyle(PadKeyStyle(armed: armed, small: small, finished: left == 0))
         .accessibilityLabel(small ? "\(noteKind == .center ? "Center note" : "Note") \(digit)" : "\(digit), \(left) remaining")
+        .accessibilityValue(left == 0 ? "finished" : "")
         .accessibilityAddTraits(armed ? .isSelected : [])
     }
 
