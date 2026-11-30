@@ -34,7 +34,7 @@ struct SmartEntryView: View {
             } header: {
                 Text("Double-tap to enter a digit")
             } footer: {
-                Text("Already know the answer? Double-tap it on the notes pad. The first tap adds the note, and the second enters it.")
+                Text("Already know the answer? Choose the digit on the notes pad and double-tap the cell. The first tap adds the note, and the second enters it.")
             }
             .id("doubleTap")
             Section {
