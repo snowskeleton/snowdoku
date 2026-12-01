@@ -18,6 +18,8 @@ final class Game {
     let techniques: [Technique]
     let dailyKey: String?
     let practice: Technique?
+    /// A puzzle the player brought in from a photo, a screenshot or text (`ImportView`).
+    let imported: Bool
     /// Set for a technique drill: a mid-solve position whose next move is the drill's technique.
     let drill: Drill?
     /// Set for a campaign game (a level, or a drill of a chapter's drill round).
@@ -189,7 +191,7 @@ final class Game {
     /// Bumped by every change to the undo history, which every edit makes: the game saves on it.
     private(set) var revision = 0
 
-    init(_ p: GeneratedPuzzle, dailyKey: String? = nil, practice: Technique? = nil) {
+    init(_ p: GeneratedPuzzle, dailyKey: String? = nil, practice: Technique? = nil, imported: Bool = false) {
         id = UUID()
         puzzle = p.puzzle
         solution = p.solution
@@ -201,6 +203,7 @@ final class Game {
         techniques = p.rating.techniques
         self.dailyKey = dailyKey
         self.practice = practice
+        self.imported = imported
         values = p.puzzle.cells
         notes = Array(repeating: 0, count: 81)
         everNoted = Array(repeating: 0, count: 81)
@@ -231,6 +234,7 @@ final class Game {
         techniques = ch?.family ?? []
         dailyKey = nil
         practice = nil
+        imported = false
         drill = nil
         campaign = c
         spotlight = nil
@@ -261,6 +265,7 @@ final class Game {
         techniques = [d.technique]
         dailyKey = nil
         practice = d.technique
+        imported = false
         drill = d
         campaign = c
         spotlight = sp
@@ -294,6 +299,7 @@ final class Game {
         techniques = r.techniques
         dailyKey = r.dailyKey
         practice = r.practice
+        imported = r.imported ?? false
         drill = r.drill
         campaign = r.campaign
         spotlight = r.spotlight
@@ -332,13 +338,15 @@ final class Game {
                    undo: isComplete ? nil : undoStack, redo: isComplete ? nil : redoStack,
                    everNoted: isComplete ? nil : everNoted,
                    filledNotes: isComplete || !canUnfill ? nil : filledNotes,
-                   unfilledNotes: isComplete || !unfilledNotes.contains(where: { $0 != 0 }) ? nil : unfilledNotes)
+                   unfilledNotes: isComplete || !unfilledNotes.contains(where: { $0 != 0 }) ? nil : unfilledNotes,
+                   imported: imported ? true : nil)
     }
 
     var title: String {
         if let ch = campaign?.chapterInfo { return ch.title }
         if let drill { return "Drill: \(drill.technique.name)" }
         if let practice { return "Practice: \(practice.name)" }
+        if imported { return "Imported" }
         return dailyKey != nil ? "Daily" : levelName
     }
 

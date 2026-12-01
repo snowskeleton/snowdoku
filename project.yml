@@ -45,6 +45,8 @@ targets:
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.puzzle-games
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+        # Puzzle import: photographing a sudoku on paper.
+        INFOPLIST_KEY_NSCameraUsageDescription: "Snowdoku reads the sudoku in a photo you take. The photo stays on your device."
         TARGETED_DEVICE_FAMILY: "1,2"
         ENABLE_PREVIEWS: YES
         CODE_SIGN_STYLE: Automatic

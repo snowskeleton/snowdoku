@@ -47,4 +47,6 @@ struct GameRecord: Codable {
     var filledNotes: [UInt16]? = nil
     /// The notes the last Unfill took out, for Fill to put back (`Game.unfilledNotes`).
     var unfilledNotes: [UInt16]? = nil
+    /// A puzzle the player imported (missing for every other game).
+    var imported: Bool? = nil
 }

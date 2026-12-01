@@ -63,6 +63,17 @@ struct HomeView: View {
                         Image(systemName: "square.grid.3x3")
                     }
                 }
+                NavigationLink(value: PlayRoute.importPuzzle) {
+                    Label {
+                        VStack(alignment: .leading) {
+                            Text("Import a Puzzle").font(.headline)
+                            Text("From a photo, a screenshot or the clipboard").font(.subheadline).foregroundStyle(.secondary)
+                        }
+                    } icon: {
+                        Image(systemName: "camera.viewfinder")
+                    }
+                }
+                .accessibilityIdentifier("importPuzzle")
             }
         }
         .navigationTitle("Snowdoku")
