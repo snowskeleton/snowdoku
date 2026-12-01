@@ -9,6 +9,9 @@ extension XCUIApplication {
         app.launchEnvironment["SNOWDOKU_NO_ANIMATIONS"] = "1"
         // The first-launch Smart Entry introduction would cover every test's first screen.
         app.launchEnvironment["SNOWDOKU_SKIP_INTRO"] = "1"
+        // Smart Entry's pad has no mode keys and Auto notes no Center key; tests of other input start without
+        // them and pass `-smartEntry YES` or `-noteNotation auto` to get them.
+        app.launchEnvironment["SNOWDOKU_CLASSIC_PADS"] = "1"
         return app
     }
 }

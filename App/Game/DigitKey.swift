@@ -4,12 +4,15 @@ import SudokuCore
 struct DigitKey: View {
     @Bindable var game: Game
     let digit: Int
+    /// Enters notes rather than values.
     let small: Bool
     let height: Double
-    /// For a small key: how its notes are drawn. A centered key's digit sits in the middle.
+    /// For a small key: how its notes are drawn. A centered or Auto key's digit sits in the middle.
     var noteKind = NoteKind.grid
     /// The count of this digit still to place, under a big digit.
     var showsRemaining = true
+    /// A notes key drawn as a big digit: the Smart Entry pad, whose notes become digits when earned.
+    var drawnBig = false
     @ScaledMetric(relativeTo: .title) private var digitSize = 28.0
     @ScaledMetric(relativeTo: .body) private var noteSize = 15.0
 
@@ -17,9 +20,9 @@ struct DigitKey: View {
         let left = game.remaining(digit)
         let armed = game.armed == ArmedDigit(digit: digit, small: small, kind: small ? noteKind : .grid)
         Button { game.tapDigit(digit, small: small, kind: noteKind) } label: {
-            ZStack(alignment: small ? notePosition : .center) {
+            ZStack(alignment: looksSmall ? notePosition : .center) {
                 Color.clear
-                if small {
+                if looksSmall {
                     Text("\(digit)")
                         .font(.system(size: noteSize, weight: .semibold, design: .rounded))
                         .padding(.horizontal, 8).padding(.vertical, 5)
@@ -32,15 +35,18 @@ struct DigitKey: View {
             }
             .frame(maxWidth: .infinity, minHeight: height, maxHeight: height)
         }
-        .buttonStyle(PadKeyStyle(armed: armed, small: small, finished: left == 0))
-        .accessibilityLabel(small ? "\(noteKind == .center ? "Center note" : "Note") \(digit)" : "\(digit), \(left) remaining")
+        .buttonStyle(PadKeyStyle(armed: armed, small: looksSmall, finished: left == 0))
+        .accessibilityLabel(looksSmall ? "\(noteKind == .center ? "Center note" : "Note") \(digit)" : "\(digit), \(left) remaining")
         .accessibilityValue(left == 0 ? "finished" : "")
         .accessibilityAddTraits(armed ? .isSelected : [])
     }
 
+    var looksSmall: Bool { small && !drawnBig }
+
     /// Small digits sit where they'd appear in a cell's notes.
     var notePosition: Alignment {
-        if noteKind == .center { return .center }
+        // Auto notes are shown with the centered look too (`NoteNotation.auto`).
+        if noteKind != .grid { return .center }
         let i = digit - 1
         let h: [HorizontalAlignment] = [.leading, .center, .trailing]
         let v: [VerticalAlignment] = [.top, .center, .bottom]

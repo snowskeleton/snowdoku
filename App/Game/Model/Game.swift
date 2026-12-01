@@ -85,11 +85,16 @@ final class Game {
     var padMode = PadMode.digits {
         // An armed digit follows the switch, so it keeps applying what the pad now shows.
         didSet {
-            if let a = armed { armed = ArmedDigit(digit: a.digit, small: padMode != .digits, kind: padMode.noteKind) }
+            if let a = armed { armed = ArmedDigit(digit: a.digit, small: padMode != .digits, kind: padMode.noteKind(Prefs.noteNotation)) }
             if padMode != .digits { lastNoteMode = padMode }
             traceSet("setPadMode", ["mode": "\(padMode)"])
         }
     }
+    /// With Smart Entry on, the pad is one set of big digits that enter notes, and Smart Entry turns
+    /// an earned note into a digit: no Digits / Notes switch, no notes pad. Not in drills and lessons,
+    /// which have no Smart Entry. Views read the setting through `@AppStorage` and `usesSmartPad(_:)`.
+    var usesSmartPad: Bool { usesSmartPad(Prefs.smartEntry) }
+    func usesSmartPad(_ smartEntry: Bool) -> Bool { smartEntry && drill == nil }
     /// The note mode a long-press switches back to from Digits.
     private var lastNoteMode = PadMode.notes
     /// Counts long-press mode switches, for their haptic.
@@ -437,7 +442,8 @@ final class Game {
         let t = trace("tapCell", ["cell": c, "asNote": asNote]); defer { t.end() }
         guard !autoCompleting, inSpotlight(c) else { return }
         if let a = armed {
-            if a.small { toggleNote(a.digit, at: c, kind: a.kind) }
+            if a.small && usesSmartPad && values[c] == UInt8(a.digit) { place(a.digit, at: c) }
+            else if a.small { toggleNote(a.digit, at: c, kind: a.kind) }
             else if asNote { toggleNote(a.digit, at: c, kind: Prefs.noteNotation.kind) }
             else { place(a.digit, at: c) }
             return
@@ -459,7 +465,10 @@ final class Game {
             return
         }
         if let c = selected {
-            if small {
+            if small && usesSmartPad && values[c] == UInt8(d) {
+                // The smart pad has no Digits mode: its digit on a cell holding it takes it out.
+                place(d, at: c)
+            } else if small {
                 toggleNote(d, at: c, kind: kind)
             } else {
                 // A value finishes with that cell: clear the selection so the next digit tap arms a digit.
@@ -636,6 +645,7 @@ final class Game {
     /// Switches entry from values to notes, if it isn't already: with one pad, to the last note mode
     /// (the armed digit follows it); with two, the armed digit moves to the notes pad.
     private func switchToNotes(onePad: Bool) {
+        if usesSmartPad { return }
         if onePad {
             if padMode == .digits { padMode = lastNoteMode; entryModeSwitches += 1 }
         } else if let a = armed, !a.small {
@@ -703,7 +713,8 @@ final class Game {
     /// (with nothing armed there's no mode to switch).
     func switchEntryMode(onePad: Bool) {
         let t = trace("switchEntryMode", ["onePad": onePad]); defer { t.end() }
-        guard !autoCompleting, !isComplete else { return }
+        // The smart pad only enters notes: there's no mode to switch.
+        guard !autoCompleting, !isComplete, !usesSmartPad else { return }
         if onePad {
             padMode = padMode == .digits ? lastNoteMode : .digits
         } else if let a = armed {
@@ -720,10 +731,11 @@ final class Game {
         let t = trace("choosePadMode", ["mode": "\(m)"]); defer { t.end() }
         padMode = m
         guard m != .digits, !isComplete else { return }
-        let cells = selectedCells.filter { values[$0] == 0 && notes[$0] != 0 && noteKind($0) != m.noteKind }
+        let kind = m.noteKind(Prefs.noteNotation)
+        let cells = selectedCells.filter { values[$0] == 0 && notes[$0] != 0 && noteKind($0) != kind }
         guard !cells.isEmpty else { return }
         pushUndo()
-        for c in cells { setNoteKind(m.noteKind, at: c) }
+        for c in cells { setNoteKind(kind, at: c) }
     }
 
     func noteKind(_ c: Int) -> NoteKind {

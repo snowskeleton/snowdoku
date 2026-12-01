@@ -23,7 +23,7 @@ struct SmartGridView: View {
             } header: {
                 Text("Notes")
             } footer: {
-                Text("Sets how the notes pad, Shift, and Fill draw notes: Manual uses the 3×3 grid; Auto centers up to three notes and uses the grid from four.")
+                Text("Sets how notes are drawn. Auto centers up to three notes and uses the grid from four, with a single Notes key on the one pad. Manual uses the 3×3 grid, with a separate Center key on the one pad for centered notes.")
             }
             Section {
                 Toggle("Don't type over digits", isOn: $protectValues)
@@ -56,7 +56,7 @@ struct SmartGridView: View {
             } header: {
                 Text("Entry")
             } footer: {
-                Text("Stay in Notes the whole game: tap the last note left and it goes in as a digit.")
+                Text("The number pad enters notes; tap the last note left and it goes in as a digit.")
             }
         }
         .formStyle(.grouped)

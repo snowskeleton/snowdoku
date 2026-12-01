@@ -7,7 +7,19 @@ struct SettingsView: View {
     @AppStorage("padLayout") private var padLayout: PadLayout = .standard
     @AppStorage("shiftClickNotes") private var shiftClickNotes = true
     @AppStorage("rightClickRemovesNote") private var rightClickRemovesNote = true
+    @AppStorage("smartEntry") private var smartEntry = true
+    @AppStorage("noteNotation") private var noteNotation: NoteNotation = .standard
     @State private var showWhatsNew = false
+
+    var padFooter: String {
+        if smartEntry {
+            return "With Smart Entry on, the pad's digits enter notes, and tapping the last note left enters it as a digit. Turn Smart Entry off in Smart Grid to enter digits directly."
+        }
+        if padLayout == .twoPads { return "One pad enters values, the other enters notes." }
+        return noteNotation == .auto
+            ? "Keys beside the pad choose what it enters: digits or notes."
+            : "Keys beside the pad choose what it enters: digits, notes in the cell's 3×3 grid, or notes centered in the cell."
+    }
 
     var body: some View {
         Form {
@@ -23,9 +35,7 @@ struct SettingsView: View {
             } header: {
                 Text("Number pad")
             } footer: {
-                Text((padLayout == .twoPads
-                      ? "One pad enters values, the other enters notes."
-                      : "Keys beside the pad choose what it enters: digits, notes in the cell's 3×3 grid, or notes centered in the cell."))
+                Text(padFooter)
             }
             Section {
                 NavigationLink("Smart Grid", value: SettingsRoute.smartGrid)

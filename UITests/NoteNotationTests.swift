@@ -44,6 +44,27 @@ final class NoteNotationTests: XCTestCase {
         add(shot)
     }
 
+    /// One pad with Auto notes: Digits and a single Notes key (drawn centered), no Center key, and its
+    /// notes follow Auto.
+    func testAutoOnePadHasOneNotesKey() {
+        app = XCUIApplication.forTesting()
+        app.launchArguments = ["-padLayout", "onePad", "-puzzle", BoardInputTests.puzzle, "-noteNotation", "auto"]
+        app.launch()
+        XCTAssertTrue(app.buttons["Digits"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Notes"].exists)
+        XCTAssertFalse(app.buttons["Center"].exists, "Auto: no Center key")
+        app.buttons["Notes"].tap()
+        XCTAssertTrue(app.buttons["Notes"].isSelected)
+        cell(1, 3).tap()
+        for d in [1, 2, 4] { app.buttons["Note \(d)"].tap() }
+        XCTAssertEqual(cell(1, 3).label, "Row 1, column 3, centered notes 1 2 4")
+        app.buttons["Note 6"].tap()
+        XCTAssertEqual(cell(1, 3).label, "Row 1, column 3, notes 1 2 4 6", "four notes switch to the grid")
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "auto one pad"; shot.lifetime = .keepAlways
+        add(shot)
+    }
+
     func testManualUsesTheGrid() {
         launch("manual")
         app.buttons["Fill"].tap()

@@ -2,13 +2,15 @@ import SwiftUI
 import SudokuCore
 
 /// The digit pads. Two pads: big digits (values) and small digits (notes). One pad: a single set of
-/// digits plus a Digits / Notes / Center switch. With a cell selected they enter into it; with none selected,
-/// tapping arms a digit to apply to many cells.
+/// digits plus a Digits / Notes / Center switch (Digits / Notes with Auto notes). With Smart Entry on,
+/// either layout is just its big digits, which enter notes (`Game.usesSmartPad`). With a cell selected they
+/// enter into it; with none selected, tapping arms a digit to apply to many cells.
 /// Wide spaces get single rows; narrower ones get 3x3 grids side by side.
 struct DigitPads: View {
     @Bindable var game: Game
     @AppStorage("padLayout") private var layout: PadLayout = .standard
     @AppStorage("noteNotation") private var notation: NoteNotation = .standard
+    @AppStorage("smartEntry") private var smartEntry = true
     @ScaledMetric private var rowKeyHeight = 56.0
     @ScaledMetric private var noteRowKeyHeight = 44.0
     @ScaledMetric private var gridKeyHeight = 48.0
@@ -25,7 +27,18 @@ struct DigitPads: View {
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 
-    var twoPads: some View {
+    var smart: Bool { game.usesSmartPad(smartEntry) }
+
+    /// The smart pad keeps just the big digits, in one row at every width.
+    @ViewBuilder var twoPads: some View {
+        if smart {
+            row(small: false)
+        } else {
+            twoPadRowsAndGrids
+        }
+    }
+
+    var twoPadRowsAndGrids: some View {
         ViewThatFits(in: .horizontal) {
             VStack(spacing: 8) {
                 row(small: false)
@@ -42,15 +55,20 @@ struct DigitPads: View {
     /// One set of digits, then a column of mode keys and a column of actions (Undo, Fill, Hint; the
     /// controls row is hidden in this layout), all the same size. When wide, the same keys in one row.
     /// Keys keep one height in every mode so nothing jumps, and skip the remaining counts.
+    /// The smart pad has no mode keys: its big digits enter notes.
     var onePad: some View {
-        let small = game.padMode != .digits, kind = game.padMode.noteKind
+        let smart = smart, modes = PadMode.shown(notation)
+        let small = smart || game.padMode != .digits
+        let kind = smart ? notation.kind : game.padMode.noteKind(notation)
         return ViewThatFits(in: .horizontal) {
             HStack(spacing: 6) {
                 ForEach(1...9, id: \.self) { d in
-                    DigitKey(game: game, digit: d, small: small, height: rowKeyHeight, noteKind: kind, showsRemaining: false)
+                    DigitKey(game: game, digit: d, small: small, height: rowKeyHeight, noteKind: kind, showsRemaining: false, drawnBig: smart)
                 }
-                Color.clear.frame(width: 6, height: 1)
-                ForEach(PadMode.allCases, id: \.self) { modeKey($0, height: rowKeyHeight) }
+                if !smart {
+                    Color.clear.frame(width: 6, height: 1)
+                    ForEach(modes, id: \.self) { modeKey($0, height: rowKeyHeight) }
+                }
                 Color.clear.frame(width: 6, height: 1)
                 ForEach(0..<3, id: \.self) { actionKey($0, height: rowKeyHeight) }
             }
@@ -59,9 +77,12 @@ struct DigitPads: View {
                 ForEach(0..<3, id: \.self) { r in
                     GridRow {
                         ForEach(1...3, id: \.self) { k in
-                            DigitKey(game: game, digit: r * 3 + k, small: small, height: gridKeyHeight, noteKind: kind, showsRemaining: false)
+                            DigitKey(game: game, digit: r * 3 + k, small: small, height: gridKeyHeight, noteKind: kind, showsRemaining: false, drawnBig: smart)
                         }
-                        modeKey(PadMode.allCases[r], height: gridKeyHeight)
+                        if !smart {
+                            // Auto notes have two modes: the column's last slot stays empty.
+                            if r < modes.count { modeKey(modes[r], height: gridKeyHeight) } else { Color.clear.frame(height: gridKeyHeight) }
+                        }
                         actionKey(r, height: gridKeyHeight)
                     }
                 }
@@ -71,7 +92,7 @@ struct DigitPads: View {
 
     /// A key of the Digits / Notes / Center switch.
     func modeKey(_ m: PadMode, height: Double) -> some View {
-        ModeKey(title: m.title, mode: m, on: game.padMode == m, height: height) { game.choosePadMode(m) }
+        ModeKey(title: m.title(notation), mode: m, on: game.padMode.shown(notation) == m, height: height) { game.choosePadMode(m) }
     }
 
     /// Undo, Fill or Hint (no Erase in this layout: tapping a cell's digit again clears it).
@@ -89,11 +110,12 @@ struct DigitPads: View {
         }
     }
 
-    /// The two-pad layout's rows and grids; its notes pad uses the Manual / Auto notation.
+    /// The two-pad layout's rows and grids; its notes pad uses the Manual / Auto notation. With the
+    /// smart pad, the big digits enter notes in that notation.
     func row(small: Bool) -> some View {
         HStack(spacing: 6) {
             ForEach(1...9, id: \.self) { d in
-                DigitKey(game: game, digit: d, small: small, height: small ? noteRowKeyHeight : rowKeyHeight, noteKind: notation.kind)
+                DigitKey(game: game, digit: d, small: small || smart, height: small ? noteRowKeyHeight : rowKeyHeight, noteKind: notation.kind, drawnBig: smart)
             }
         }
     }
@@ -103,7 +125,7 @@ struct DigitPads: View {
             ForEach(0..<3, id: \.self) { r in
                 GridRow {
                     ForEach(1...3, id: \.self) { k in
-                        DigitKey(game: game, digit: r * 3 + k, small: small, height: gridKeyHeight, noteKind: notation.kind)
+                        DigitKey(game: game, digit: r * 3 + k, small: small || smart, height: gridKeyHeight, noteKind: notation.kind, drawnBig: smart)
                     }
                 }
             }

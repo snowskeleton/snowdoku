@@ -113,4 +113,31 @@ import SudokuCore
         game.tapCell(c)
         #expect(game.values[c] == 6)
     }
+
+    // MARK: The smart pad (big digits that enter notes)
+
+    @Test func theSmartPadHasNoModeSwitch() {
+        #expect(game.usesSmartPad)
+        game.switchEntryMode(onePad: true)
+        #expect(game.padMode == .digits, "a long press doesn't switch modes")
+    }
+
+    @Test func theSmartPadTakesOutTheDigitItEntered() {
+        let c = Self.cell(5, 3)   // box 4's only 6 after Fill
+        game.fillNotes()
+        game.selected = c
+        game.tapDigit(6, small: true, kind: .auto)
+        #expect(game.values[c] == 6)
+        game.tapDigit(6, small: true, kind: .auto)
+        #expect(game.values[c] == 0 && game.notes[c] & Mask.bit(6) != 0, "the same key takes it back out")
+    }
+
+    @Test func autoNotesHaveOneNoteMode() {
+        #expect(PadMode.shown(.auto) == [.digits, .centerNotes])
+        #expect(PadMode.shown(.manual) == PadMode.allCases)
+        #expect(PadMode.notes.noteKind(.auto) == .auto && PadMode.centerNotes.noteKind(.auto) == .auto)
+        #expect(PadMode.notes.noteKind(.manual) == .grid && PadMode.centerNotes.noteKind(.manual) == .center)
+        #expect(PadMode.notes.shown(.auto) == .centerNotes)
+        #expect(PadMode.notes.next(.auto) == .digits && PadMode.digits.next(.auto) == .centerNotes)
+    }
 }

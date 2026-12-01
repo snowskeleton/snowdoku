@@ -9,6 +9,7 @@ struct GameView: View {
     @AppStorage("autoCompleteThreshold") private var autoCompleteThreshold = 15
     @AppStorage("padLayout") private var padLayout: PadLayout = .standard
     @AppStorage("noteNotation") private var notation: NoteNotation = .standard
+    @AppStorage("smartEntry") private var smartEntry = true
     @FocusState private var focused: Bool
     /// Landscape-ish space: board on the left, controls and pads on the right.
     @State private var isWide = false
@@ -100,13 +101,15 @@ struct GameView: View {
     static let shiftedDigits: [Character: Int] = ["!": 1, "@": 2, "#": 3, "$": 4, "%": 5, "^": 6, "&": 7, "*": 8, "(": 9]
 
     /// Number = big digit, Shift+number = small (note) digit. With one pad in Notes or Center mode, a
-    /// plain number is that kind of note, and N steps through the modes.
+    /// plain number is that kind of note, and N steps through the modes. With the Smart Entry pad, a
+    /// plain number is a note too, as its keys are.
     func handleKey(_ press: KeyPress) -> KeyPress.Result {
         if let ch = press.characters.first {
             if let d = ch.wholeNumberValue, (1...9).contains(d) {
                 if press.modifiers.contains(.shift) { game.tapDigit(d, small: true, kind: notation.kind); return .handled }
+                if game.usesSmartPad(smartEntry) { game.tapDigit(d, small: true, kind: notation.kind); return .handled }
                 let mode = padLayout == .onePad ? game.padMode : .digits
-                game.tapDigit(d, small: mode != .digits, kind: padLayout == .onePad ? mode.noteKind : notation.kind); return .handled
+                game.tapDigit(d, small: mode != .digits, kind: padLayout == .onePad ? mode.noteKind(notation) : notation.kind); return .handled
             }
             if let d = Self.shiftedDigits[ch] {
                 game.tapDigit(d, small: true, kind: notation.kind); return .handled
@@ -122,7 +125,7 @@ struct GameView: View {
         default:
             switch press.characters.lowercased() {
             case "h": showHint()
-            case "n" where padLayout == .onePad: game.choosePadMode(game.padMode.next)
+            case "n" where padLayout == .onePad && !game.usesSmartPad(smartEntry): game.choosePadMode(game.padMode.next(notation))
             case "z" where press.modifiers.contains(.command): press.modifiers.contains(.shift) ? game.redo() : game.undo()
             case "u": game.undo()
             default: return .ignored

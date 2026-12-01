@@ -3,13 +3,16 @@ import XCTest
 /// Smart Grid → Smart Entry: tapping a note the player's notes have proved (the cell's
 /// last note after others were removed, or the last note of its digit in a row, column or box
 /// that was worked out) enters it as a digit. Nothing fills by itself, never in another cell, and
-/// a note the previous tap added comes back out. Positions are in `BoardInputTests.puzzle`; Fill gives every empty cell its candidates.
+/// a note the previous tap added comes back out. With it on, the pad is just big digits that enter notes.
+/// Positions are in `BoardInputTests.puzzle`; Fill gives every empty cell its candidates.
 final class SmartEntryTests: XCTestCase {
     var app: XCUIApplication!
+    var smart = true
 
     override func setUp() { continueAfterFailure = false }
 
     func launch(_ layout: String = "twoPads", fill: Bool = true) {
+        smart = fill
         app = XCUIApplication.forTesting()
         app.launchArguments = ["-padLayout", layout, "-puzzle", BoardInputTests.puzzle,
                                "-noteNotation", "manual", "-smartEntry", fill ? "YES" : "NO"]
@@ -25,11 +28,16 @@ final class SmartEntryTests: XCTestCase {
 
     func label(_ r: Int, _ c: Int) -> String { cell(r, c).label }
 
-    /// Two pads: arm a notes-pad digit, tap the cell, disarm.
+    /// The key that enters a note: the smart pad's big digit, or the notes pad's.
+    func key(_ d: Int) -> XCUIElement {
+        smart ? app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "\(d),")).firstMatch : app.buttons["Note \(d)"]
+    }
+
+    /// Arm a digit's note, tap the cell, disarm.
     func tapNote(_ d: Int, _ r: Int, _ c: Int) {
-        app.buttons["Note \(d)"].tap()
+        key(d).tap()
         cell(r, c).tap()
-        app.buttons["Note \(d)"].tap()
+        key(d).tap()
     }
 
     // MARK: Naked singles
@@ -51,7 +59,7 @@ final class SmartEntryTests: XCTestCase {
         // Box 1 once had a 1 in r1c3, so a 1 in r3c1 is the box's last one: earned.
         tapNote(1, 1, 3)
         tapNote(1, 1, 3)
-        app.buttons["Note 1"].tap()
+        key(1).tap()
         cell(3, 1).tap()
         XCTAssertEqual(label(3, 1), "Row 3, column 1, notes 1")
         cell(3, 1).tap()
@@ -75,10 +83,10 @@ final class SmartEntryTests: XCTestCase {
         launch()
         app.buttons["Fill"].tap()
         cell(2, 3).tap()
-        app.buttons["Note 4"].tap()
-        app.buttons["Note 7"].tap()
+        key(4).tap()
+        key(7).tap()
         XCTAssertEqual(label(2, 3), "Row 2, column 3, notes 2")
-        app.buttons["Note 2"].tap()
+        key(2).tap()
         XCTAssertEqual(label(2, 3), "Row 2, column 3, 2")
     }
 
@@ -127,9 +135,9 @@ final class SmartEntryTests: XCTestCase {
     func testThePenultimateNoteOfADigitInABoxComesOut() {
         launch()
         // One digit at a time: only 2s noted, three of them in box 1.
-        app.buttons["Note 2"].tap()
+        key(2).tap()
         cell(1, 3).tap(); cell(2, 2).tap(); cell(3, 1).tap()
-        app.buttons["Note 2"].tap()
+        key(2).tap()
         tapNote(2, 2, 2)
         XCTAssertEqual(label(2, 2), "Row 2, column 2, empty")
         tapNote(2, 1, 3)
@@ -163,26 +171,57 @@ final class SmartEntryTests: XCTestCase {
         XCTAssertEqual(label(3, 7), "Row 3, column 7, notes 3 4 5 7", "only the fill is undone")
     }
 
-    func testOnePadNotesModeArmedDigit() {
+    func testSmartPadIsBigDigitsThatEnterNotes() {
+        for layout in ["onePad", "twoPads"] {
+            launch(layout)
+            XCTAssertTrue(key(4).exists)
+            XCTAssertFalse(app.buttons["Digits"].exists || app.buttons["Notes"].exists || app.buttons["Center"].exists, "\(layout): no mode keys")
+            XCTAssertFalse(app.buttons["Note 4"].exists, "\(layout): no notes pad")
+            cell(1, 3).tap()
+            key(4).tap()
+            XCTAssertEqual(label(1, 3), "Row 1, column 3, notes 4", "\(layout): a digit key enters a note")
+            let shot = XCTAttachment(screenshot: app.screenshot())
+            shot.name = "smart pad, \(layout)"; shot.lifetime = .keepAlways
+            add(shot)
+            app.terminate()
+        }
+    }
+
+    func testOnePadArmedDigit() {
         launch("onePad")
         app.buttons["Fill"].tap()
-        app.buttons["Notes"].tap()
-        app.buttons["Note 4"].tap()   // nothing selected: arms the 4
+        key(4).tap()   // nothing selected: arms the 4's note
         cell(2, 2).tap()
         XCTAssertEqual(label(9, 2), "Row 9, column 2, notes 1 2 4 5")
         cell(9, 2).tap()
         XCTAssertEqual(label(9, 2), "Row 9, column 2, 4")
     }
 
-    func testOnePadCenterModeSelectedCell() {
+    func testOnePadSelectedCell() {
         launch("onePad")
         app.buttons["Fill"].tap()
         cell(2, 3).tap()
-        app.buttons["Center"].tap()
-        app.buttons["Center note 4"].tap()
-        app.buttons["Center note 7"].tap()
-        app.buttons["Center note 2"].tap()
+        key(4).tap()
+        key(7).tap()
+        key(2).tap()
         XCTAssertEqual(label(2, 3), "Row 2, column 3, 2")
+    }
+
+    func testTheDigitsKeyTakesOutTheDigitItEntered() {
+        launch("onePad")
+        app.buttons["Fill"].tap()
+        cell(5, 3).tap()
+        key(6).tap()
+        XCTAssertEqual(label(5, 3), "Row 5, column 3, 6", "box 4's only 6")
+        key(6).tap()   // the cell is still selected
+        XCTAssertTrue(label(5, 3).hasPrefix("Row 5, column 3, notes"), "the same key on it takes it back out, notes and all")
+    }
+
+    func testDrillsKeepTheSwitch() {
+        app = XCUIApplication.forTesting()
+        app.launchArguments = ["-padLayout", "onePad", "-drill", "pointing", "-smartEntry", "YES"]
+        app.launch()
+        XCTAssertTrue(app.buttons["Digits"].waitForExistence(timeout: 10), "drills have no Smart Entry, so they keep the switch")
     }
 
     func testOnePadDigitsModeIsUnchanged() {
@@ -196,6 +235,7 @@ final class SmartEntryTests: XCTestCase {
 
     func testTheSettingLivesOnTheSmartGridPage() {
         app = XCUIApplication.forTesting()
+        app.launchEnvironment["SNOWDOKU_CLASSIC_PADS"] = nil   // the real defaults
         app.launch()
         XCTAssertTrue(app.tab("Settings").waitForExistence(timeout: 10))
         app.tab("Settings").tap()
