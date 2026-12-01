@@ -45,4 +45,6 @@ struct GameRecord: Codable {
     var everNoted: [UInt16]? = nil
     /// The notes Fill added that the player hasn't touched since (`Game.filledNotes`; missing in older saves).
     var filledNotes: [UInt16]? = nil
+    /// The notes the last Unfill took out, for Fill to put back (`Game.unfilledNotes`).
+    var unfilledNotes: [UInt16]? = nil
 }

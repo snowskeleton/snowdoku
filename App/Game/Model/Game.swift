@@ -35,7 +35,7 @@ final class Game {
 
     private(set) var values: [UInt8] {
         didSet {
-            for c in 0..<81 where values[c] != 0 { everNoted[c] = 0; filledNotes[c] = 0 }
+            for c in 0..<81 where values[c] != 0 { everNoted[c] = 0; filledNotes[c] = 0; unfilledNotes[c] = 0 }
             checkDrill(); trackProgress()
         }
     }
@@ -44,7 +44,10 @@ final class Game {
             for c in 0..<81 {
                 everNoted[c] |= notes[c]
                 // A note the player adds or removes is theirs now: a second Fill leaves it alone.
-                if !restoringFill { filledNotes[c] &= ~(oldValue[c] ^ notes[c]) }
+                if !restoringFill {
+                    let changed = oldValue[c] ^ notes[c]
+                    filledNotes[c] &= ~changed; unfilledNotes[c] &= ~changed
+                }
             }
             checkDrill()
         }
@@ -55,6 +58,9 @@ final class Game {
     /// The notes the last Fill added that the player hasn't added, removed or overwritten since.
     /// While there are any, Fill takes them back out instead (`fillNotes`).
     private(set) var filledNotes = Array(repeating: DigitMask(0), count: 81)
+    /// The notes the last Unfill took back out, which the next Fill puts back instead of every
+    /// candidate, so a note the player removed while they were up stays removed.
+    private(set) var unfilledNotes = Array(repeating: DigitMask(0), count: 81)
     /// Set while Fill or undo writes notes, so the change isn't taken for the player's.
     private var restoringFill = false
     /// Whether Fill would now take back its notes instead of filling.
@@ -163,13 +169,14 @@ final class Game {
     var digitFirst: Int? { firstRun?.done == true ? firstRun?.digit : nil }
 
     private var snapshot: BoardSnapshot {
-        BoardSnapshot(values: values, notes: notes, centered: centeredNotes, auto: autoNotes, everNoted: everNoted, filled: filledNotes)
+        BoardSnapshot(values: values, notes: notes, centered: centeredNotes, auto: autoNotes, everNoted: everNoted, filled: filledNotes, unfilled: unfilledNotes)
     }
     private func restore(_ s: BoardSnapshot) {
         restoringFill = true; defer { restoringFill = false }
         values = s.values; notes = s.notes; centeredNotes = s.centered; autoNotes = s.auto
         if let e = s.everNoted { everNoted = e }
         filledNotes = s.filled ?? Array(repeating: 0, count: 81)
+        unfilledNotes = s.unfilled ?? Array(repeating: 0, count: 81)
     }
     /// Saved with the game until it's solved, so undo reaches back past a relaunch.
     private var undoStack: [BoardSnapshot] = [] { didSet { revision += 1 } }
@@ -293,6 +300,7 @@ final class Game {
         centeredNotes = r.centeredNotes ?? CellSet()
         autoNotes = r.autoNotes ?? CellSet()
         filledNotes = r.filledNotes ?? Array(repeating: 0, count: 81)
+        unfilledNotes = r.unfilledNotes ?? Array(repeating: 0, count: 81)
         mistakes = r.mistakes
         hintsUsed = r.hintsUsed
         isComplete = r.completed
@@ -318,7 +326,8 @@ final class Game {
                    spotlight: spotlight, firstRun: firstRun, unrevealed: unrevealed,
                    undo: isComplete ? nil : undoStack, redo: isComplete ? nil : redoStack,
                    everNoted: isComplete ? nil : everNoted,
-                   filledNotes: isComplete || !canUnfill ? nil : filledNotes)
+                   filledNotes: isComplete || !canUnfill ? nil : filledNotes,
+                   unfilledNotes: isComplete || !unfilledNotes.contains(where: { $0 != 0 }) ? nil : unfilledNotes)
     }
 
     var title: String {
@@ -784,7 +793,9 @@ final class Game {
 
     /// The Fill key: fills every empty cell with all candidates that don't conflict with placed
     /// values. Pressed again, it takes back the notes it added that the player hasn't touched
-    /// since, leaving every note and digit the player entered, before or after.
+    /// since, leaving every note and digit the player entered, before or after. Pressed a third
+    /// time, it puts back exactly what it took (`unfilledNotes`), less what a placed digit now
+    /// rules out, so the board is as it was before Unfill.
     func fillNotes() {
         let t = trace("fillNotes"); defer { t.end() }
         guard !isComplete, mayMove() else { return }
@@ -792,7 +803,18 @@ final class Game {
         restoringFill = true; defer { restoringFill = false }
         if canUnfill {
             for c in 0..<81 where filledNotes[c] != 0 { notes[c] &= ~filledNotes[c] }
+            unfilledNotes = filledNotes
             filledNotes = Array(repeating: 0, count: 81)
+        } else if unfilledNotes.contains(where: { $0 != 0 }) {
+            breakFirstRun()
+            let kind = Prefs.noteNotation.kind
+            for c in 0..<81 where values[c] == 0 && unfilledNotes[c] != 0 {
+                let back = unfilledNotes[c] & candidates(at: c) & ~notes[c]
+                if notes[c] == 0 && back != 0 { setNoteKind(kind, at: c) }
+                notes[c] |= back
+                filledNotes[c] = back
+            }
+            unfilledNotes = Array(repeating: 0, count: 81)
         } else {
             writeAllCandidates()
         }
@@ -805,6 +827,7 @@ final class Game {
         pushUndo()
         restoringFill = true; defer { restoringFill = false }
         writeAllCandidates()
+        unfilledNotes = Array(repeating: 0, count: 81)
     }
 
     /// Long-press on Fill: removes every note on the board, the player's included. One undo step.
@@ -815,6 +838,14 @@ final class Game {
         restoringFill = true; defer { restoringFill = false }
         notes = Array(repeating: 0, count: 81)
         filledNotes = Array(repeating: 0, count: 81)
+        unfilledNotes = Array(repeating: 0, count: 81)
+    }
+
+    /// The digits no placed peer rules out.
+    private func candidates(at c: Int) -> DigitMask {
+        var m = Mask.all
+        for p in Geometry.peers[c] where values[p] != 0 { m &= ~Mask.bit(Int(values[p])) }
+        return m
     }
 
     /// Every empty cell gets every candidate the placed digits allow. The notes it adds become
@@ -825,8 +856,7 @@ final class Game {
         let kind = Prefs.noteNotation.kind
         for c in 0..<81 where values[c] == 0 && notes[c] == 0 { setNoteKind(kind, at: c) }
         for c in 0..<81 where values[c] == 0 {
-            var m = Mask.all
-            for p in Geometry.peers[c] where values[p] != 0 { m &= ~Mask.bit(Int(values[p])) }
+            let m = candidates(at: c)
             filledNotes[c] = (filledNotes[c] | m & ~notes[c]) & m
             notes[c] = m
         }

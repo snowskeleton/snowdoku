@@ -109,3 +109,54 @@ import SudokuCore
         #expect(!game.canUndo)
     }
 }
+
+/// Fill, Unfill, Fill again puts back what Unfill took, not every candidate: a note the
+/// player removed in between stays removed.
+@MainActor @Suite(.serialized) struct FillRestoreTests {
+    let game = FillToggleTests().game
+
+    @Test func aRemovedNoteStaysRemovedAcrossUnfillAndFill() {
+        let c = FillToggleTests.cell(2, 3)   // 2 4 7 after Fill
+        game.fillNotes()
+        game.toggleNote(4, at: c)
+        game.fillNotes()
+        #expect(game.notes.allSatisfy { $0 == 0 })
+        game.fillNotes()
+        #expect(game.notes[c] == Mask.bit(2) | Mask.bit(7), "the 4 the player removed stays removed")
+        #expect(game.notes[FillToggleTests.cell(9, 1)] != 0, "everything else comes back")
+        game.fillNotes()
+        #expect(game.notes.allSatisfy { $0 == 0 }, "and it still toggles")
+    }
+
+    @Test func fillAllStillFillsEverything() {
+        let c = FillToggleTests.cell(2, 3)
+        game.fillNotes()
+        game.toggleNote(4, at: c)
+        game.fillNotes()
+        game.fillAllNotes()
+        #expect(game.notes[c] == Mask.bit(2) | Mask.bit(4) | Mask.bit(7))
+    }
+
+    @Test func restoringSkipsNotesAPlacedDigitRulesOut() {
+        let a = FillToggleTests.cell(2, 3), b = FillToggleTests.cell(2, 2)
+        game.fillNotes()
+        game.fillNotes()
+        game.place(2, at: a)
+        game.fillNotes()
+        #expect(game.notes[b] & Mask.bit(2) == 0)
+        #expect(game.notes[a] == 0)
+    }
+
+    @Test func theRestoreSurvivesUndoAndASaveAndResume() throws {
+        let c = FillToggleTests.cell(2, 3)
+        game.fillNotes()
+        game.toggleNote(4, at: c)
+        game.fillNotes()
+        game.toggleNote(9, at: FillToggleTests.cell(1, 9))
+        game.undo()
+        let data = try JSONEncoder().encode(game.record)
+        let resumed = Game(record: try JSONDecoder().decode(GameRecord.self, from: data))
+        resumed.fillNotes()
+        #expect(resumed.notes[c] == Mask.bit(2) | Mask.bit(7))
+    }
+}
