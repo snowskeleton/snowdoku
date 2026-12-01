@@ -1,4 +1,5 @@
 import Foundation
+import SudokuCore
 
 /// What the one-pad layout's digits enter.
 enum PadMode: CaseIterable {

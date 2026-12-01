@@ -2,6 +2,13 @@ import Foundation
 import Observation
 import SudokuCore
 
+/// A game on screen: the puzzle, its journal (the board and everything done to it, `Journal`),
+/// what the player has selected or armed, and the game's own rules on top of the board's:
+/// mistakes, spotlight questions, drills, hints, auto-complete and move tracking.
+///
+/// Every change to the board is a `Command` that `BoardRules` turns into an action and the
+/// journal records (`perform`). Undo and redo are journal entries too. The input methods below
+/// (`tapCell`, `tapDigit`, drags, keys) work out which command a gesture means.
 @Observable @MainActor
 final class Game {
     let id: UUID
@@ -33,44 +40,26 @@ final class Game {
     /// The coaching card over the controls: a spotlight's intro, or why a move wasn't the answer.
     var coach: Coach? { didSet { if coach == nil { traceSet("closeCoach") } } }
 
-    private(set) var values: [UInt8] {
-        didSet {
-            for c in 0..<81 where values[c] != 0 { everNoted[c] = 0; filledNotes[c] = 0; unfilledNotes[c] = 0 }
-            checkDrill(); trackProgress()
-        }
-    }
-    private(set) var notes: [DigitMask] {
-        didSet {
-            for c in 0..<81 {
-                everNoted[c] |= notes[c]
-                // A note the player adds or removes is theirs now: a second Fill leaves it alone.
-                if !restoringFill {
-                    let changed = oldValue[c] ^ notes[c]
-                    filledNotes[c] &= ~changed; unfilledNotes[c] &= ~changed
-                }
-            }
-            checkDrill()
-        }
-    }
-    /// Every note each cell has had since it last held a digit. Hints use it to tell notes the
-    /// player hasn't finished (the answer was never noted) from ones they removed by mistake.
-    private var everNoted: [DigitMask]
-    /// The notes the last Fill added that the player hasn't added, removed or overwritten since.
-    /// While there are any, Fill takes them back out instead (`fillNotes`).
-    private(set) var filledNotes = Array(repeating: DigitMask(0), count: 81)
-    /// The notes the last Unfill took back out, which the next Fill puts back instead of every
-    /// candidate, so a note the player removed while they were up stays removed.
-    private(set) var unfilledNotes = Array(repeating: DigitMask(0), count: 81)
-    /// Set while Fill or undo writes notes, so the change isn't taken for the player's.
-    private var restoringFill = false
+    // MARK: Board
+
+    /// The starting position and everything done since: the board, undo, and what the rules
+    /// need to know about the past (`Journal`). The only board state there is.
+    private(set) var journal: Journal
+    var values: [UInt8] { journal.values }
+    var notes: [DigitMask] { journal.notes }
+    var mistakes: Int { journal.mistakes }
+    var hintsUsed: Int { journal.hintsUsed }
+    /// Bumped by everything that goes in the journal: the game saves on it.
+    var revision: Int { journal.count }
+    var canUndo: Bool { journal.canUndo }
+    var canRedo: Bool { journal.canRedo }
     /// Whether Fill would now take back its notes instead of filling.
-    var canUnfill: Bool { filledNotes.contains { $0 != 0 } }
+    var canUnfill: Bool { journal.canUnfill }
     /// The Fill key's symbol: a filled grid to fill, an empty one to take the notes back out.
     var fillSymbol: String { canUnfill ? "square.grid.3x3" : "square.grid.3x3.middle.filled" }
-    /// How each cell draws its notes (`NoteKind`), set by the note last added to it: cells in
-    /// `centeredNotes` are centered, cells in `autoNotes` go by count, the rest use the grid.
-    private(set) var centeredNotes = CellSet()
-    private(set) var autoNotes = CellSet()
+
+    // MARK: Input state (not part of the board, never undone)
+
     /// The selected cell. Setting it (to anything) ends a multi-selection.
     var selected: Int? { didSet { multiSelection = CellSet(); traceSet("setSelected", ["cell": selected ?? -1]) } }
     /// Two or more cells selected by dragging with nothing armed (`selected` is the first of them).
@@ -79,13 +68,13 @@ final class Game {
     /// Every selected cell: the multi-selection, else the selected cell.
     var selectedCells: [Int] { multiSelection.isEmpty ? (selected.map { [$0] } ?? []) : multiSelection.array }
     var armed: ArmedDigit? {
-        didSet { traceSet("setArmed", armed.map { ["digit": $0.digit, "small": $0.small, "kind": "\($0.kind)"] } ?? [:]) }
+        didSet { traceSet("setArmed", armed.map { ["digit": $0.digit, "small": $0.small, "kind": $0.kind.rawValue] } ?? [:]) }
     }
     /// One-pad layout: what the pad enters.
     var padMode = PadMode.digits {
         // An armed digit follows the switch, so it keeps applying what the pad now shows.
         didSet {
-            if let a = armed { armed = ArmedDigit(digit: a.digit, small: padMode != .digits, kind: padMode.noteKind(Prefs.noteNotation)) }
+            if let a = armed { armed = ArmedDigit(digit: a.digit, mode: EntryInterpreter.onePad(padMode, Prefs.noteNotation)) }
             if padMode != .digits { lastNoteMode = padMode }
             traceSet("setPadMode", ["mode": "\(padMode)"])
         }
@@ -95,6 +84,10 @@ final class Game {
     /// which have no Smart Entry. Views read the setting through `@AppStorage` and `usesSmartPad(_:)`.
     var usesSmartPad: Bool { usesSmartPad(Prefs.smartEntry) }
     func usesSmartPad(_ smartEntry: Bool) -> Bool { smartEntry && drill == nil }
+    /// What decides a key's entry mode, with the current settings (`EntryInterpreter`).
+    var entryContext: EntryInterpreter.Context {
+        EntryInterpreter.Context(layout: Prefs.padLayout, padMode: padMode, smartPad: usesSmartPad, notation: Prefs.noteNotation)
+    }
     /// The note mode a long-press switches back to from Digits.
     private var lastNoteMode = PadMode.notes
     /// Counts long-press mode switches, for their haptic.
@@ -103,8 +96,9 @@ final class Game {
     var lastDigit: Int?
     /// Last selected cell, so arrow keys continue from it after the selection clears.
     private var lastCell: Int?
-    private(set) var mistakes: Int
-    private(set) var hintsUsed: Int
+
+    // MARK: Game state
+
     private(set) var isComplete: Bool
     var hint: HintSession? {
         didSet {
@@ -133,12 +127,6 @@ final class Game {
     private(set) var unrevealed: Candidate?
     /// The wrong digit a move was stopped for. Drawn red in every mistake mode while it stays.
     private(set) var revealed: Candidate?
-    /// The last move, if it placed this digit here: entering it again undoes it (`Prefs.reenterUndoes`).
-    private var lastPlaced: Candidate?
-    /// The notes the last move added (one tap, or a drag across cells). Tapping one of them takes
-    /// it back out, even when it's earned, so a stray touch, or a drag that overshot, and a quick
-    /// tap to clear it don't enter a digit.
-    private var justNoted = Set<Candidate>()
 
     private var accumulated: Double
     private var resumedAt: Date?
@@ -159,10 +147,6 @@ final class Game {
     private var segment: Segment?
     /// Correct digits on the board, givens included.
     private var progress = 0
-    /// Set while undo, redo or auto-complete change the board, which aren't the player's moves.
-    private var untracked = false
-    /// Set while the hint's Apply button changes the board.
-    private var applyingHint = false
     /// Moves whose technique is still being computed.
     private var pendingMoves: [Task<Void, Never>] = []
     /// Set once the moves have gone to the statistics, so they're counted once.
@@ -173,106 +157,59 @@ final class Game {
     /// Set the moment the run is done; the puzzle needn't be finished.
     var digitFirst: Int? { firstRun?.done == true ? firstRun?.digit : nil }
 
-    private var snapshot: BoardSnapshot {
-        BoardSnapshot(values: values, notes: notes, centered: centeredNotes, auto: autoNotes, everNoted: everNoted, filled: filledNotes, unfilled: unfilledNotes)
-    }
-    private func restore(_ s: BoardSnapshot) {
-        restoringFill = true; defer { restoringFill = false }
-        values = s.values; notes = s.notes; centeredNotes = s.centered; autoNotes = s.auto
-        if let e = s.everNoted { everNoted = e }
-        filledNotes = s.filled ?? Array(repeating: 0, count: 81)
-        unfilledNotes = s.unfilled ?? Array(repeating: 0, count: 81)
-    }
-    /// Saved with the game until it's solved, so undo reaches back past a relaunch.
-    private var undoStack: [BoardSnapshot] = [] { didSet { revision += 1 } }
-    private var redoStack: [BoardSnapshot] = []
-    /// Bumped by every change to the undo history, which every edit makes: the game saves on it.
-    private(set) var revision = 0
+    // MARK: Starting
 
-    init(_ p: GeneratedPuzzle, dailyKey: String? = nil, practice: Technique? = nil) {
-        id = UUID()
-        puzzle = p.puzzle
-        solution = p.solution
-        givens = CellSet((0..<81).filter { p.puzzle[$0] != 0 })
-        difficulty = p.rating.difficulty
-        level = p.rating.level
-        techniqueLevel = p.rating.techniqueLevel
-        hardest = p.rating.hardest
-        techniques = p.rating.techniques
+    private init(id: UUID, puzzle: Grid, solution: Grid, givens: CellSet, difficulty: Difficulty, level: Level?,
+                 techniqueLevel: Level?, hardest: Technique, techniques: [Technique], dailyKey: String?, practice: Technique?,
+                 drill: Drill?, campaign: CampaignContext?, spotlight: Spotlight?, journal: Journal) {
+        self.id = id
+        self.puzzle = puzzle
+        self.solution = solution
+        self.givens = givens
+        self.difficulty = difficulty
+        self.level = level
+        self.techniqueLevel = techniqueLevel
+        self.hardest = hardest
+        self.techniques = techniques
         self.dailyKey = dailyKey
         self.practice = practice
-        values = p.puzzle.cells
-        notes = Array(repeating: 0, count: 81)
-        everNoted = Array(repeating: 0, count: 81)
-        mistakes = 0
-        hintsUsed = 0
+        self.drill = drill
+        self.campaign = campaign
+        self.spotlight = spotlight
+        self.journal = journal
         isComplete = false
         accumulated = 0
         resumedAt = Date.now
-        drill = nil
-        campaign = nil
-        spotlight = nil
         moves = []
+    }
+
+    convenience init(_ p: GeneratedPuzzle, dailyKey: String? = nil, practice: Technique? = nil) {
+        self.init(id: UUID(), puzzle: p.puzzle, solution: p.solution, givens: CellSet((0..<81).filter { p.puzzle[$0] != 0 }),
+                  difficulty: p.rating.difficulty, level: p.rating.level, techniqueLevel: p.rating.techniqueLevel,
+                  hardest: p.rating.hardest, techniques: p.rating.techniques, dailyKey: dailyKey, practice: practice,
+                  drill: nil, campaign: nil, spotlight: nil, journal: Journal(values: p.puzzle.cells))
         refreshAutoComplete()
         startTracking()
     }
 
     /// Starts a campaign puzzle (already transformed), mid-solve with notes when it has them.
-    init(campaign c: CampaignContext, puzzle p: CampaignPuzzle, solution: Grid) {
-        id = UUID()
-        puzzle = p.puzzle
-        self.solution = solution
-        givens = p.givens
+    convenience init(campaign c: CampaignContext, puzzle p: CampaignPuzzle, solution: Grid) {
         let ch = c.chapterInfo
-        difficulty = ch?.lead.difficulty ?? .easy
-        level = nil
-        techniqueLevel = nil
-        hardest = ch?.lead ?? .nakedSingle
-        techniques = ch?.family ?? []
-        dailyKey = nil
-        practice = nil
-        drill = nil
-        campaign = c
-        spotlight = nil
-        values = (p.values ?? p.puzzle).cells
-        notes = p.candidates ?? Array(repeating: 0, count: 81)
-        everNoted = p.candidates ?? Array(repeating: 0, count: 81)
-        mistakes = 0
-        hintsUsed = 0
-        isComplete = false
-        accumulated = 0
-        resumedAt = Date.now
-        moves = []
+        self.init(id: UUID(), puzzle: p.puzzle, solution: solution, givens: p.givens, difficulty: ch?.lead.difficulty ?? .easy,
+                  level: nil, techniqueLevel: nil, hardest: ch?.lead ?? .nakedSingle, techniques: ch?.family ?? [],
+                  dailyKey: nil, practice: nil, drill: nil, campaign: c, spotlight: nil,
+                  journal: Journal(values: (p.values ?? p.puzzle).cells, notes: p.candidates))
         refreshAutoComplete()
         startTracking()
     }
 
     /// Starts a drill. `tracking` is false for the static examples on technique pages.
-    init(drill d: Drill, solution: Grid, tracking: Bool = true, campaign c: CampaignContext? = nil, spotlight sp: Spotlight? = nil) {
-        id = UUID()
-        puzzle = d.puzzle
-        self.solution = solution
-        givens = d.givens
-        difficulty = d.technique.difficulty
-        level = nil
+    convenience init(drill d: Drill, solution: Grid, tracking: Bool = true, campaign c: CampaignContext? = nil, spotlight sp: Spotlight? = nil) {
         // Hints find the drill's move: it's the next one at its technique's level.
-        techniqueLevel = d.technique.level
-        hardest = d.technique
-        techniques = [d.technique]
-        dailyKey = nil
-        practice = d.technique
-        drill = d
-        campaign = c
-        spotlight = sp
-        values = d.values.cells
-        notes = d.showsNotes ? d.candidates : Array(repeating: 0, count: 81)
-        everNoted = d.showsNotes ? d.candidates : Array(repeating: 0, count: 81)
-        mistakes = 0
-        hintsUsed = 0
-        isComplete = false
-        accumulated = 0
-        resumedAt = Date.now
-        moves = []
+        self.init(id: UUID(), puzzle: d.puzzle, solution: solution, givens: d.givens, difficulty: d.technique.difficulty,
+                  level: nil, techniqueLevel: d.technique.level, hardest: d.technique, techniques: [d.technique],
+                  dailyKey: nil, practice: d.technique, drill: d, campaign: c, spotlight: sp,
+                  journal: Journal(values: d.values.cells, notes: d.showsNotes ? d.candidates : nil))
         refreshAutoComplete()
         if sp != nil {
             // Singles are cheap to find, and a spotlight needs its answers before the first tap.
@@ -282,40 +219,18 @@ final class Game {
         if tracking { if sp == nil { loadDrillTargets() }; startTracking() }
     }
 
-    init(record r: GameRecord) {
-        id = r.id
-        puzzle = r.puzzle
-        solution = r.solution
-        givens = CellSet((0..<81).filter { r.puzzle[$0] != 0 })
-        difficulty = r.difficulty
-        level = r.level
-        techniqueLevel = r.techniqueLevel
-        hardest = r.hardest
-        techniques = r.techniques
-        dailyKey = r.dailyKey
-        practice = r.practice
-        drill = r.drill
-        campaign = r.campaign
-        spotlight = r.spotlight
+    convenience init(record r: GameRecord) {
+        self.init(id: r.id, puzzle: r.puzzle, solution: r.solution, givens: CellSet((0..<81).filter { r.puzzle[$0] != 0 }),
+                  difficulty: r.difficulty, level: r.level, techniqueLevel: r.techniqueLevel, hardest: r.hardest,
+                  techniques: r.techniques, dailyKey: r.dailyKey, practice: r.practice, drill: r.drill, campaign: r.campaign,
+                  spotlight: r.spotlight, journal: r.journal)
         drillState = r.drillState ?? .searching
-        values = r.values
-        notes = r.notes
-        // Older saves don't know: count any missing answer as an unfinished note.
-        everNoted = r.everNoted ?? r.notes
-        centeredNotes = r.centeredNotes ?? CellSet()
-        autoNotes = r.autoNotes ?? CellSet()
-        filledNotes = r.filledNotes ?? Array(repeating: 0, count: 81)
-        unfilledNotes = r.unfilledNotes ?? Array(repeating: 0, count: 81)
-        mistakes = r.mistakes
-        hintsUsed = r.hintsUsed
         isComplete = r.completed
         accumulated = r.elapsed
         resumedAt = r.completed ? nil : Date.now
         moves = r.moves ?? []
         firstRun = r.firstRun
         unrevealed = r.unrevealed
-        undoStack = r.undo ?? []
-        redoStack = r.redo ?? []
         refreshAutoComplete()
         if let d = drill, drillState == .searching {
             if spotlight != nil { drillTargets = d.targets(); prepareSpotlight() } else { loadDrillTargets() }
@@ -324,15 +239,11 @@ final class Game {
     }
 
     var record: GameRecord {
-        GameRecord(id: id, puzzle: puzzle, solution: solution, values: values, notes: notes, centeredNotes: centeredNotes, autoNotes: autoNotes, elapsed: elapsed(),
-                   mistakes: mistakes, hintsUsed: hintsUsed, difficulty: difficulty, level: level, techniqueLevel: techniqueLevel, hardest: hardest,
+        GameRecord(id: id, puzzle: puzzle, solution: solution, journal: journal, elapsed: elapsed(),
+                   difficulty: difficulty, level: level, techniqueLevel: techniqueLevel, hardest: hardest,
                    techniques: techniques, dailyKey: dailyKey, practice: practice, completed: isComplete,
                    drill: drill, drillState: drill == nil ? nil : drillState, moves: moves, campaign: campaign,
-                   spotlight: spotlight, firstRun: firstRun, unrevealed: unrevealed,
-                   undo: isComplete ? nil : undoStack, redo: isComplete ? nil : redoStack,
-                   everNoted: isComplete ? nil : everNoted,
-                   filledNotes: isComplete || !canUnfill ? nil : filledNotes,
-                   unfilledNotes: isComplete || !unfilledNotes.contains(where: { $0 != 0 }) ? nil : unfilledNotes)
+                   spotlight: spotlight, firstRun: firstRun, unrevealed: unrevealed)
     }
 
     var title: String {
@@ -383,55 +294,132 @@ final class Game {
 
     func remaining(_ d: Int) -> Int { 9 - values.reduce(0) { $0 + ($1 == UInt8(d) ? 1 : 0) } }
 
-    /// How many undos reach the last board with no wrong digit on it, or nil when there's none
-    /// to go back to (the board is right, or the undo history doesn't reach that far, as after a relaunch).
+    /// How many undos reach the last board with no wrong digit on it, or nil when the board is right.
     var undosToLastCorrect: Int? {
         guard (0..<81).contains(where: isWrong) else { return nil }
-        let correct: ([UInt8]) -> Bool = { v in (0..<81).allSatisfy { v[$0] == 0 || Int(v[$0]) == self.solution[$0] } }
-        guard let i = undoStack.lastIndex(where: { correct($0.values) }) else { return nil }
-        return undoStack.count - i
+        return journal.undos { v in (0..<81).allSatisfy { v[$0] == 0 || Int(v[$0]) == self.solution[$0] } }
     }
 
-    var canUndo: Bool { !undoStack.isEmpty }
-    var canRedo: Bool { !redoStack.isEmpty }
+    func noteKind(_ c: Int) -> NoteKind { journal.styles[c] }
 
-    // MARK: Editing
+    /// Whether the cell's notes are drawn centered right now.
+    func drawsCentered(_ c: Int) -> Bool {
+        switch noteKind(c) {
+        case .grid: false
+        case .center: true
+        case .auto: notes[c].nonzeroBitCount <= 3
+        }
+    }
 
-    private func pushUndo() {
-        undoStack.append(snapshot)
-        if undoStack.count > 500 { undoStack.removeFirst() }
-        redoStack.removeAll()
+    // MARK: Changing the board
+
+    private var rules: BoardRules.Settings {
+        BoardRules.Settings(autoRemoveNotes: Prefs.autoRemoveNotes, protectValues: Prefs.protectValues,
+                            reenterUndoes: Prefs.reenterUndoes, smartEntry: Prefs.smartEntry && drill == nil)
+    }
+
+    /// Works out what a command changes and records it. The one way the board changes, apart
+    /// from undo, redo, a hint's Apply and auto-complete, which build their actions themselves.
+    /// Returns whether anything happened.
+    @discardableResult
+    private func perform(_ command: Command) -> Bool {
+        switch BoardRules.resolve(command, in: journal, settings: rules) {
+        case .nothing:
+            return false
+        case .refuse(let c):
+            refuse(c)
+            return false
+        case .undo:
+            undo()
+            return true
+        case let .apply(resolved, changes):
+            commit(Action(source: .player, command: resolved, changes: changes))
+            return true
+        }
+    }
+
+    /// Appends an action and lets the game react to it.
+    private func commit(_ a: Action) {
         hint = nil
-        lastPlaced = nil
-        justNoted = []
+        let applied = journal.append(a, at: elapsed())
+        react(to: applied)
+    }
+
+    /// What follows from an action besides the cells it changed: mistakes, flashes, the
+    /// drill and completion checks, move tracking.
+    private func react(to a: Action) {
+        switch a.source {
+        case .player:
+            if let p = a.placement {
+                placed(p)
+            } else if case .toggleNote = a.command {
+                breakFirstRun()
+            } else if case .setNote = a.command {
+                breakFirstRun()
+            } else if a.command.isFill && a.command != .unfill {
+                breakFirstRun()
+            }
+        case .hint:
+            for ch in a.changes where ch.cause == .direct && ch.after.value != 0 && ch.after.value != ch.before.value {
+                flashIfCompleted(Int(ch.after.value))
+            }
+        case .autoComplete, .debug:
+            break
+        }
+        trackProgress(tracked: a.source == .player || a.source == .hint, applied: a.source == .hint)
+        checkDrill()
+        checkComplete()
+    }
+
+    /// The player put digit `p` on the board: count it if it's wrong (or hold it, `unrevealed`),
+    /// and check the opening run and the digit.
+    private func placed(_ p: Candidate) {
+        let c = p.cell, d = p.digit
+        if revealed?.cell == c { revealed = nil }
+        if d != solution[c] {
+            // A slip that breaks no rule waits for the player's next move (`unrevealed`).
+            if delaysMistakes && unrevealed == nil && !conflicts.contains(c) {
+                unrevealed = p
+            } else {
+                countMistake(p)
+            }
+        }
+        // A later digit that clashes with the unrevealed one makes it plain: count it now.
+        if let u = unrevealed, u.cell != c, conflicts.contains(u.cell) {
+            unrevealed = nil
+            countMistake(u)
+        }
+        trackFirstRun(d, at: c)
+        flashIfCompleted(d)
+    }
+
+    private func countMistake(_ m: Candidate) {
+        journal.noteMistake(m, at: elapsed())
+        segment?.mistakes += 1
+    }
+
+    /// After undo, redo or a rewind: the board jumped, which isn't a move of the player's.
+    private func historyMoved() {
+        hint = nil
+        // Undoing the unrevealed digit is a correction: it's never counted.
+        if let u = unrevealed, values[u.cell] != UInt8(u.digit) { unrevealed = nil }
+        trackProgress(tracked: false, applied: false)
+        checkDrill()
+        refreshAutoComplete()
     }
 
     func undo() {
         let t = trace("undo"); defer { t.end() }
-        guard !autoCompleting, let s = undoStack.popLast() else { return }
-        redoStack.append(snapshot)
-        untracked = true
-        restore(s)
-        untracked = false
-        hint = nil
-        lastPlaced = nil
-        justNoted = []
-        // Undoing the unrevealed digit is a correction: it's never counted.
-        if let u = unrevealed, values[u.cell] != UInt8(u.digit) { unrevealed = nil }
-        refreshAutoComplete()
+        guard !autoCompleting, journal.canUndo else { return }
+        journal.undo(at: elapsed())
+        historyMoved()
     }
 
     func redo() {
         let t = trace("redo"); defer { t.end() }
-        guard !autoCompleting, let s = redoStack.popLast() else { return }
-        undoStack.append(snapshot)
-        untracked = true
-        restore(s)
-        untracked = false
-        hint = nil
-        lastPlaced = nil
-        justNoted = []
-        refreshAutoComplete()
+        guard !autoCompleting, journal.canRedo else { return }
+        journal.redo(at: elapsed())
+        historyMoved()
     }
 
     // MARK: Input
@@ -442,10 +430,7 @@ final class Game {
         let t = trace("tapCell", ["cell": c, "asNote": asNote]); defer { t.end() }
         guard !autoCompleting, inSpotlight(c) else { return }
         if let a = armed {
-            if a.small && usesSmartPad && values[c] == UInt8(a.digit) { place(a.digit, at: c) }
-            else if a.small { toggleNote(a.digit, at: c, kind: a.kind) }
-            else if asNote { toggleNote(a.digit, at: c, kind: Prefs.noteNotation.kind) }
-            else { place(a.digit, at: c) }
+            enter(a.digit, a.mode, at: c, asNote: asNote)
             return
         }
         // Tapping a cell of a multi-selection selects just that cell.
@@ -454,25 +439,34 @@ final class Game {
         lastDigit = nil
     }
 
+    /// A digit entered in one cell in `mode`: a note toggle or a placement. On the smart pad, the
+    /// digit already in the cell takes it out, as there's no Digits mode to do it with.
+    private func enter(_ d: Int, _ mode: EntryMode, at c: Int, asNote: Bool = false) {
+        if mode.isNote && usesSmartPad && values[c] == UInt8(d) {
+            place(d, at: c)
+        } else if let k = mode.noteKind {
+            toggleNote(d, at: c, kind: k)
+        } else if asNote {
+            toggleNote(d, at: c, kind: Prefs.noteNotation.kind)
+        } else {
+            place(d, at: c)
+        }
+    }
+
     /// Tapping a pad digit (or typing it): with a selected cell, enter it there;
     /// otherwise arm the digit so it can be applied to many cells. Tapping the armed digit disarms it.
-    /// `kind`: how an added note is drawn (the one-pad mode, or the Manual / Auto setting).
-    func tapDigit(_ d: Int, small: Bool, kind: NoteKind = .grid) {
-        let t = trace("tapDigit", ["digit": d, "small": small, "kind": "\(kind)"]); defer { t.end() }
+    /// `mode`: what the key enters (`EntryInterpreter.mode(for:in:)`).
+    func tapDigit(_ d: Int, mode: EntryMode) {
+        let t = trace("tapDigit", ["digit": d, "small": mode.isNote, "kind": (mode.noteKind ?? .grid).rawValue]); defer { t.end() }
         guard !autoCompleting else { return }
         if !multiSelection.isEmpty {
-            applyToSelection(d, kind: small ? kind : Prefs.noteNotation.kind)
+            applyToSelection(d, kind: mode.noteKind ?? Prefs.noteNotation.kind)
             return
         }
         if let c = selected {
-            if small && usesSmartPad && values[c] == UInt8(d) {
-                // The smart pad has no Digits mode: its digit on a cell holding it takes it out.
-                place(d, at: c)
-            } else if small {
-                toggleNote(d, at: c, kind: kind)
-            } else {
+            enter(d, mode, at: c)
+            if !mode.isNote {
                 // A value finishes with that cell: clear the selection so the next digit tap arms a digit.
-                place(d, at: c)
                 // A move the spotlight bounced leaves the cell selected for another try.
                 if values[c] != 0 || !spotlightActive { selected = nil }
                 lastDigit = values[c] != 0 ? d : nil
@@ -480,8 +474,18 @@ final class Game {
             return
         }
         lastDigit = nil
-        let a = ArmedDigit(digit: d, small: small, kind: small ? kind : .grid)
+        let a = ArmedDigit(digit: d, mode: mode)
         armed = armed == a ? nil : a
+    }
+
+    /// A digit from a pad key or the keyboard, its mode decided by `EntryInterpreter`.
+    func tapDigit(_ d: Int, from source: KeySource) {
+        tapDigit(d, mode: EntryInterpreter.mode(for: source, in: entryContext))
+    }
+
+    /// The older two-field form, for logs and tests: a small digit enters notes of `kind`.
+    func tapDigit(_ d: Int, small: Bool, kind: NoteKind = .grid) {
+        tapDigit(d, mode: small ? .note(kind) : .value)
     }
 
     func clearSelection() {
@@ -495,49 +499,61 @@ final class Game {
         let t = trace("place", ["digit": d, "cell": c]); defer { t.end() }
         guard !isComplete, !isGiven(c), inSpotlight(c) else { return }
         if spotlightActive && values[c] != UInt8(d) && !answersSpotlight(d, at: c) { bounce(d, at: c); return }
-        if values[c] == UInt8(d) {
-            // Entering the digit just placed takes the placement back, notes and all.
-            guard mayMove(touching: [c]) else { return }
-            if Prefs.reenterUndoes, lastPlaced == Candidate(c, d), canUndo { undo(); return }
-            pushUndo()
-            values[c] = 0
-            return
-        }
         // Typo protection: a value never replaces another; the player clears the cell first.
-        if values[c] != 0 && Prefs.protectValues { refuse(c); return }
+        if values[c] != 0 && values[c] != UInt8(d) && Prefs.protectValues { refuse(c); return }
         guard mayMove(touching: [c]) else { return }
-        pushUndo()
-        writeValue(d, at: c)
-        lastPlaced = Candidate(c, d)
+        perform(.place(digit: d, cell: c))
     }
 
-    private func writeValue(_ d: Int, at c: Int) {
-        if revealed?.cell == c { revealed = nil }
-        values[c] = UInt8(d)
-        notes[c] = 0
-        if Prefs.autoRemoveNotes {
-            let bit = ~Mask.bit(d)
-            for p in Geometry.peers[c] { notes[p] &= bit }
-        }
-        if d != solution[c] {
-            // A slip that breaks no rule waits for the player's next move (`unrevealed`).
-            if delaysMistakes && unrevealed == nil && !conflicts.contains(c) {
-                unrevealed = Candidate(c, d)
-            } else {
-                mistakes += 1; segment?.mistakes += 1
-            }
-        }
-        // A later digit that clashes with the unrevealed one makes it plain: count it now.
-        if let u = unrevealed, u.cell != c, conflicts.contains(u.cell) {
-            unrevealed = nil
-            mistakes += 1; segment?.mistakes += 1
-        }
-        trackFirstRun(d, at: c)
-        flashIfCompleted(d)
-        checkComplete()
+    /// Adding a note also sets how the cell draws its notes. `confirms`: tapping a note the
+    /// player's notes have earned enters it as a digit instead ("Smart Entry", `BoardRules`);
+    /// right-click, which only ever removes, passes false.
+    func toggleNote(_ d: Int, at c: Int, kind: NoteKind = .grid, confirms: Bool = true) {
+        let t = trace("toggleNote", ["digit": d, "cell": c, "kind": kind.rawValue, "confirms": confirms]); defer { t.end() }
+        guard !isComplete, values[c] == 0, inSpotlight(c), mayMove() else { return }
+        perform(.toggleNote(digit: d, cell: c, kind: kind, confirms: confirms))
     }
 
-    // MARK: Typo protection
+    /// Right-click: remove the armed digit's note from a cell (never adds one).
+    func removeArmedNote(at c: Int) {
+        let t = trace("removeArmedNote", ["cell": c]); defer { t.end() }
+        guard !autoCompleting, let a = armed, notes[c] & Mask.bit(a.digit) != 0 else { return }
+        toggleNote(a.digit, at: c, confirms: false)
+    }
+
+    func erase() {
+        let t = trace("erase"); defer { t.end() }
+        guard !isComplete, !autoCompleting else { return }
+        let cells = selectedCells.filter { !isGiven($0) && (values[$0] != 0 || notes[$0] != 0) }
+        guard !cells.isEmpty, mayMove(touching: cells) else { return }
+        perform(.clear(cells: cells))
+    }
+
+    /// The Fill key: fills every empty cell with all candidates that don't conflict with placed
+    /// values. Pressed again, it takes back the notes it added that the player hasn't touched
+    /// since. Pressed a third time, it puts back exactly what it took, less what a placed digit
+    /// now rules out (`BoardRules`, `Journal.fillOwned` / `refillable`).
+    func fillNotes() {
+        let t = trace("fillNotes"); defer { t.end() }
+        guard !isComplete, mayMove() else { return }
+        perform(.fill(kind: Prefs.noteNotation.kind))
+    }
+
+    /// Long-press on Fill: fills every candidate, even when Fill would take its notes back.
+    func fillAllNotes() {
+        let t = trace("fillAllNotes"); defer { t.end() }
+        guard !isComplete, mayMove() else { return }
+        perform(.fillAll(kind: Prefs.noteNotation.kind))
+    }
+
+    /// Long-press on Fill: removes every note on the board, the player's included. One undo step.
+    func clearAllNotes() {
+        let t = trace("clearAllNotes"); defer { t.end() }
+        guard !isComplete, notes.contains(where: { $0 != 0 }), mayMove() else { return }
+        perform(.clearAllNotes)
+    }
+
+    // MARK: Typo protection and delayed mistakes
 
     /// Mistakes wait a move only when the player would be told about them, and never in a spotlight
     /// question, which bounces wrong digits itself.
@@ -551,8 +567,7 @@ final class Game {
         unrevealed = nil
         guard values[u.cell] == UInt8(u.digit), !cells.contains(u.cell) else { return true }
         revealed = u
-        mistakes += 1
-        segment?.mistakes += 1
+        countMistake(u)
         return false
     }
 
@@ -565,7 +580,6 @@ final class Game {
     /// The first digit the player places starts a run; it's done once every copy of that digit is on
     /// the board, and broken by any other digit, a wrong copy, a note or a hint before then.
     private func trackFirstRun(_ d: Int, at c: Int) {
-        guard !untracked else { return }
         var run = firstRun ?? FirstDigitRun(digit: d)
         guard !run.broken, !run.done else { return }
         if d != run.digit || d != solution[c] {
@@ -578,26 +592,20 @@ final class Game {
 
     /// A note or a hint before the opening run is done ends it.
     private func breakFirstRun() {
-        guard !untracked, firstRun?.done != true else { return }
+        guard firstRun?.done != true else { return }
         firstRun = FirstDigitRun(digit: firstRun?.digit ?? 0, broken: true)
-    }
-
-    /// Right-click: remove the armed digit's note from a cell (never adds one).
-    func removeArmedNote(at c: Int) {
-        let t = trace("removeArmedNote", ["cell": c]); defer { t.end() }
-        guard !autoCompleting, let a = armed, notes[c] & Mask.bit(a.digit) != 0 else { return }
-        toggleNote(a.digit, at: c, confirms: false)
     }
 
     // MARK: Drags and multi-selection
 
     /// One note applied to many cells, by a drag with a digit armed or to a multi-selection. It
-    /// either adds or removes everywhere (decided up front), and it is one undo step.
+    /// either adds or removes everywhere (decided up front), and it is one undo step: the first
+    /// cell it changes appends an action, each later one adds to it.
     private struct Edit {
         var digit: Int
         var kind: NoteKind
         var adding: Bool
-        var pushedUndo = false
+        var cells: [Int] = []
         /// An unrevealed mistake stopped it (`mayMove`); it changes nothing more.
         var stopped = false
     }
@@ -649,7 +657,7 @@ final class Game {
         if onePad {
             if padMode == .digits { padMode = lastNoteMode; entryModeSwitches += 1 }
         } else if let a = armed, !a.small {
-            armed = ArmedDigit(digit: a.digit, small: true, kind: Prefs.noteNotation.kind)
+            armed = ArmedDigit(digit: a.digit, mode: EntryInterpreter.notes(Prefs.noteNotation))
             entryModeSwitches += 1
         }
     }
@@ -698,14 +706,21 @@ final class Game {
         let bit = Mask.bit(e.digit)
         let changes = values[c] == 0 && (notes[c] & bit != 0) != e.adding
         guard changes, !e.stopped, !isComplete, inSpotlight(c) else { return }
-        // Only before the edit's first change: a wrong digit it placed itself doesn't stop it.
-        if !e.pushedUndo {
-            guard mayMove(touching: [c]) else { e.stopped = true; return }
-            pushUndo(); e.pushedUndo = true
+        e.cells.append(c)
+        let command = Command.setNote(digit: e.digit, cells: e.cells, adding: e.adding, kind: e.kind)
+        if e.cells.count == 1 {
+            // Only before the edit's first change: a wrong digit it placed itself doesn't stop it.
+            guard mayMove(touching: [c]) else { e.stopped = true; e.cells = []; return }
+            perform(command)
+            return
         }
-        breakFirstRun()
-        notes[c] ^= bit
-        if e.adding { setNoteKind(e.kind, at: c); justNoted.insert(Candidate(c, e.digit)) }
+        guard case let .apply(_, cellChanges) = BoardRules.resolve(.setNote(digit: e.digit, cells: [c], adding: e.adding, kind: e.kind),
+                                                                   in: journal, settings: rules) else { return }
+        if journal.amend(with: cellChanges, command: command) {
+            checkDrill()
+        } else {
+            perform(command)
+        }
     }
 
     /// Long-press on a cell: switch between entering values and notes. With one pad, Digits and the
@@ -718,7 +733,7 @@ final class Game {
         if onePad {
             padMode = padMode == .digits ? lastNoteMode : .digits
         } else if let a = armed {
-            armed = ArmedDigit(digit: a.digit, small: !a.small, kind: a.small ? .grid : Prefs.noteNotation.kind)
+            armed = ArmedDigit(digit: a.digit, mode: a.small ? .value : EntryInterpreter.notes(Prefs.noteNotation))
         } else {
             return
         }
@@ -734,144 +749,7 @@ final class Game {
         let kind = m.noteKind(Prefs.noteNotation)
         let cells = selectedCells.filter { values[$0] == 0 && notes[$0] != 0 && noteKind($0) != kind }
         guard !cells.isEmpty else { return }
-        pushUndo()
-        for c in cells { setNoteKind(kind, at: c) }
-    }
-
-    func noteKind(_ c: Int) -> NoteKind {
-        centeredNotes.contains(c) ? .center : autoNotes.contains(c) ? .auto : .grid
-    }
-
-    /// Whether the cell's notes are drawn centered right now.
-    func drawsCentered(_ c: Int) -> Bool {
-        switch noteKind(c) {
-        case .grid: false
-        case .center: true
-        case .auto: notes[c].nonzeroBitCount <= 3
-        }
-    }
-
-    private func setNoteKind(_ k: NoteKind, at c: Int) {
-        centeredNotes.remove(c); autoNotes.remove(c)
-        switch k {
-        case .grid: break
-        case .center: centeredNotes.insert(c)
-        case .auto: autoNotes.insert(c)
-        }
-    }
-
-    /// Adding a note also sets how the cell draws its notes. `confirms`: tapping a note the
-    /// player's notes have earned enters it as a digit instead (`smartEnter`); right-click,
-    /// which only ever removes, passes false.
-    func toggleNote(_ d: Int, at c: Int, kind: NoteKind = .grid, confirms: Bool = true) {
-        let t = trace("toggleNote", ["digit": d, "cell": c, "kind": "\(kind)", "confirms": confirms]); defer { t.end() }
-        guard !isComplete, values[c] == 0, inSpotlight(c), mayMove() else { return }
-        if confirms && smartEnter(d, at: c) { return }
-        pushUndo()
-        breakFirstRun()
-        notes[c] ^= Mask.bit(d)
-        if notes[c] & Mask.bit(d) != 0 { setNoteKind(kind, at: c); justNoted = [Candidate(c, d)] }
-    }
-
-    /// "Smart Entry": tapping the last note left, in its cell or of its digit in a row,
-    /// column or box, once the player's notes or the board rule out the rest (`SmartEntry`),
-    /// enters it as a digit, as if typed, instead of removing it. Only the tapped cell, and only
-    /// on a tap: nothing fills by itself, and a note the previous move added comes back out
-    /// (`justNoted`) unless the placed digits alone force it (`SmartEntry.isForced`), as a stray
-    /// note can't be wrong there. Off in drills, which check one move themselves.
-    private func smartEnter(_ d: Int, at c: Int) -> Bool {
-        guard Prefs.smartEntry, drill == nil,
-              notes[c] & Mask.bit(d) != 0,
-              SmartEntry.isForced(d, at: c, values: values)
-                || !justNoted.contains(Candidate(c, d)) && SmartEntry.isEarned(d, at: c, values: values, notes: notes, everNoted: everNoted)
-        else { return false }
-        pushUndo()
-        writeValue(d, at: c)
-        lastPlaced = Candidate(c, d)
-        return true
-    }
-
-    func erase() {
-        let t = trace("erase"); defer { t.end() }
-        guard !isComplete, !autoCompleting else { return }
-        let cells = selectedCells.filter { !isGiven($0) && (values[$0] != 0 || notes[$0] != 0) }
-        guard !cells.isEmpty, mayMove(touching: cells) else { return }
-        pushUndo()
-        for c in cells {
-            if values[c] != 0 { values[c] = 0 } else { notes[c] = 0 }
-        }
-        refreshAutoComplete()
-    }
-
-    /// The Fill key: fills every empty cell with all candidates that don't conflict with placed
-    /// values. Pressed again, it takes back the notes it added that the player hasn't touched
-    /// since, leaving every note and digit the player entered, before or after. Pressed a third
-    /// time, it puts back exactly what it took (`unfilledNotes`), less what a placed digit now
-    /// rules out, so the board is as it was before Unfill.
-    func fillNotes() {
-        let t = trace("fillNotes"); defer { t.end() }
-        guard !isComplete, mayMove() else { return }
-        pushUndo()
-        restoringFill = true; defer { restoringFill = false }
-        if canUnfill {
-            for c in 0..<81 where filledNotes[c] != 0 { notes[c] &= ~filledNotes[c] }
-            unfilledNotes = filledNotes
-            filledNotes = Array(repeating: 0, count: 81)
-        } else if unfilledNotes.contains(where: { $0 != 0 }) {
-            breakFirstRun()
-            let kind = Prefs.noteNotation.kind
-            for c in 0..<81 where values[c] == 0 && unfilledNotes[c] != 0 {
-                let back = unfilledNotes[c] & candidates(at: c) & ~notes[c]
-                if notes[c] == 0 && back != 0 { setNoteKind(kind, at: c) }
-                notes[c] |= back
-                filledNotes[c] = back
-            }
-            unfilledNotes = Array(repeating: 0, count: 81)
-        } else {
-            writeAllCandidates()
-        }
-    }
-
-    /// Long-press on Fill: fills every candidate, even when Fill would take its notes back.
-    func fillAllNotes() {
-        let t = trace("fillAllNotes"); defer { t.end() }
-        guard !isComplete, mayMove() else { return }
-        pushUndo()
-        restoringFill = true; defer { restoringFill = false }
-        writeAllCandidates()
-        unfilledNotes = Array(repeating: 0, count: 81)
-    }
-
-    /// Long-press on Fill: removes every note on the board, the player's included. One undo step.
-    func clearAllNotes() {
-        let t = trace("clearAllNotes"); defer { t.end() }
-        guard !isComplete, notes.contains(where: { $0 != 0 }), mayMove() else { return }
-        pushUndo()
-        restoringFill = true; defer { restoringFill = false }
-        notes = Array(repeating: 0, count: 81)
-        filledNotes = Array(repeating: 0, count: 81)
-        unfilledNotes = Array(repeating: 0, count: 81)
-    }
-
-    /// The digits no placed peer rules out.
-    private func candidates(at c: Int) -> DigitMask {
-        var m = Mask.all
-        for p in Geometry.peers[c] where values[p] != 0 { m &= ~Mask.bit(Int(values[p])) }
-        return m
-    }
-
-    /// Every empty cell gets every candidate the placed digits allow. The notes it adds become
-    /// Fill's (`filledNotes`), alongside any of Fill's the player hasn't touched.
-    private func writeAllCandidates() {
-        breakFirstRun()
-        // Cells that had no notes get the Manual / Auto notation; cells with notes keep theirs.
-        let kind = Prefs.noteNotation.kind
-        for c in 0..<81 where values[c] == 0 && notes[c] == 0 { setNoteKind(kind, at: c) }
-        for c in 0..<81 where values[c] == 0 {
-            let m = candidates(at: c)
-            filledNotes[c] = (filledNotes[c] | m & ~notes[c]) & m
-            notes[c] = m
-        }
+        perform(.restyle(cells: cells, kind: kind))
     }
 
     enum MoveKind { case cell, box, edge }
@@ -910,7 +788,7 @@ final class Game {
 
     private func checkComplete() {
         refreshAutoComplete()
-        if values == solution.cells {
+        if !isComplete && values == solution.cells {
             isComplete = true
             pauseClock()
             selected = nil
@@ -940,21 +818,23 @@ final class Game {
         return log.steps.flatMap(\.placements)
     }
 
-    /// Fills the rest of the board, one cell at a time unless `animated` is false.
+    /// Fills the rest of the board, one cell at a time unless `animated` is false. One undo step.
     func autoComplete(animated: Bool) async {
         let t = trace("autoComplete", ["animated": animated]); defer { t.end() }
         guard let placements = remainingPlacements() else { return }
-        pushUndo()
         pauseClock()
         autoCompleting = true
-        untracked = true
         canAutoComplete = false
         selected = nil
         armed = nil
         lastDigit = nil
-        for p in placements {
-            values[p.cell] = UInt8(p.digit)
-            notes[p.cell] = 0
+        hint = nil
+        for (i, p) in placements.enumerated() {
+            var e = BoardEdit(journal, autoRemoveNotes: false)
+            e.place(p.digit, at: p.cell)
+            if i == 0 || !journal.amend(with: e.changes) {
+                journal.append(Action(source: .autoComplete, command: .autoComplete, changes: e.changes), at: elapsed())
+            }
             // Flash just this cell rather than highlighting every cell with the digit.
             flashes[p.cell] += 1
             flashIfCompleted(p.digit)
@@ -962,22 +842,23 @@ final class Game {
             if animated { try? await Task.sleep(for: .milliseconds(500)) }
         }
         autoCompleting = false
-        untracked = false
+        trackProgress(tracked: false, applied: false)
         checkComplete()
     }
 
     #if DEBUG
     /// Test hook: fill every empty cell from the solution except the last `leaving` ones.
-    /// Fills all but `leaving` empty cells from the solution. With `ones`, the cells left are ones
-    /// whose answer is 1 where possible, so a UI test that tries digits in order solves at once.
+    /// With `ones`, the cells left are ones whose answer is 1 where possible, so a UI test that
+    /// tries digits in order solves at once.
     func debugPrefill(leaving: Int, wrong: Bool, ones: Bool = false) {
         var empties = (0..<81).filter { values[$0] == 0 }
         if ones { empties = empties.filter { solution[$0] != 1 } + empties.filter { solution[$0] == 1 } }
-        untracked = true
-        for c in empties.dropLast(leaving) { values[c] = UInt8(solution[c]) }
-        if wrong, let c = empties.first { values[c] = UInt8(solution[c] % 9 + 1) }
-        untracked = false
-        refreshAutoComplete()
+        var e = BoardEdit(journal, autoRemoveNotes: false)
+        for c in empties.dropLast(leaving) { e.setValue(UInt8(solution[c]), at: c) }
+        if wrong, let c = empties.first { e.setValue(UInt8(solution[c] % 9 + 1), at: c) }
+        guard !e.changes.isEmpty else { return }
+        let a = journal.append(Action(source: .debug, command: .debug, changes: e.changes), at: elapsed())
+        react(to: a)
     }
     #endif
 
@@ -1007,7 +888,7 @@ final class Game {
         guard drill != nil, drillState == .searching, drillFoundStep != nil else { return }
         drillState = .found
         coach = nil
-        closeSegment()
+        closeSegment(applied: false)
     }
 
     // MARK: Spotlight
@@ -1031,7 +912,7 @@ final class Game {
     private func prepareSpotlight() {
         guard let sp = spotlight, drillState == .searching else { return }
         if let c = sp.cell { selected = c }
-        if let d = sp.digit, sp.cell == nil { armed = ArmedDigit(digit: d, small: false, kind: .grid) }
+        if let d = sp.digit, sp.cell == nil { armed = ArmedDigit(digit: d, mode: .value) }
         if let intro = sp.intro { coach = .intro(intro) }
     }
 
@@ -1045,7 +926,7 @@ final class Game {
         guard let sp = spotlight else { return }
         let board = Board(Grid(cells: values))
         let feedback = SpotlightFeedback.judge(digit: d, at: c, board: board, solution: solution, asked: sp.technique)
-        if d != solution[c] { mistakes += 1; segment?.mistakes += 1 }
+        if d != solution[c] { countMistake(Candidate(c, d)) }
         coach = .feedback(feedback, cell: c)
         attempts += 1
     }
@@ -1076,10 +957,10 @@ final class Game {
         if spotlightActive, let target = spotlightTargets.first {
             result = .step(target, instances: 1)
         } else {
-            result = HintEngine.hint(values: values, notes: notes, everNoted: everNoted, givens: givens, solution: solution,
+            result = HintEngine.hint(values: values, notes: notes, everNoted: journal.everNoted, givens: givens, solution: solution,
                                      solver: solver, level: techniqueLevel ?? .beginner1, near: selected)
         }
-        hintsUsed += 1
+        journal.noteHint(at: elapsed())
         breakFirstRun()
         let start: HintLevel
         switch result {
@@ -1096,37 +977,33 @@ final class Game {
     func applyHint() {
         let t = trace("applyHint"); defer { t.end() }
         guard let h = hint else { return }
-        // Wrong digits: go back to before the first of them, notes and all, when undo reaches that far.
+        // Wrong digits: go back to before the first of them, notes and all, for good (no redo).
         if case .wrongValues = h.hint, let n = undosToLastCorrect {
-            hint = nil
-            for _ in 0..<n { undo() }
+            journal.rewind(n, at: elapsed())
+            historyMoved()
             return
         }
-        pushUndo()
-        applyingHint = true
-        defer { applyingHint = false }
+        var e = BoardEdit(journal, autoRemoveNotes: Prefs.autoRemoveNotes)
+        /// A restored note: a cell with no notes takes the Manual / Auto style, as Fill gives it.
+        func addNote(_ c: Candidate) {
+            let s = e.cell(c.cell)
+            e.addNote(c.digit, at: c.cell, style: s.notes == 0 ? Prefs.noteNotation.kind : s.style)
+        }
         switch h.hint {
         case .solved: break
         case .wrongValues(let cells):
-            for c in cells { values[c] = 0 }
+            for c in cells { e.setValue(0, at: c) }
         case .missingCandidates(let cs):
-            for c in cs { notes[c.cell] |= Mask.bit(c.digit) }
+            cs.forEach(addNote)
         case .unfinishedNotes(let u):
-            for c in u.additions { notes[c.cell] |= Mask.bit(c.digit) }
+            u.additions.forEach(addNote)
         case .step(let s, _):
-            for e in s.eliminations { notes[e.cell] &= ~Mask.bit(e.digit) }
-            for p in s.placements {
-                values[p.cell] = UInt8(p.digit)
-                notes[p.cell] = 0
-                if Prefs.autoRemoveNotes {
-                    for q in Geometry.peers[p.cell] { notes[q] &= ~Mask.bit(p.digit) }
-                }
-                selected = p.cell
-                flashIfCompleted(p.digit)
-            }
-            checkComplete()
+            for x in s.eliminations { e.removeNote(x.digit, at: x.cell) }
+            for p in s.placements { e.place(p.digit, at: p.cell); selected = p.cell }
         }
-        hint = nil
+        let changes = e.changes
+        if changes.isEmpty { hint = nil; return }
+        commit(Action(source: .hint, command: .hint, changes: changes))
     }
 }
 
@@ -1153,15 +1030,16 @@ extension Game {
 
     private var correctCount: Int { (0..<81).reduce(0) { $0 + (values[$1] != 0 && !isWrong($1) ? 1 : 0) } }
 
-    /// Called whenever the values change. A new correct digit ends the move being worked on;
-    /// any change in the correct digits starts the next one from the new position.
-    fileprivate func trackProgress() {
+    /// Called after the board changes. A new correct digit the player (or a hint) made ends the
+    /// move being worked on; any change in the correct digits starts the next one from the new
+    /// position. `tracked` is false for undo, redo and auto-complete, which aren't moves.
+    fileprivate func trackProgress(tracked: Bool, applied: Bool) {
         guard drill == nil else { return }
         let now = correctCount
         guard now != progress else { return }
         let advanced = now > progress
         progress = now
-        if advanced && !untracked { closeSegment() } else { segment = nil }
+        if advanced && tracked { closeSegment(applied: applied) } else { segment = nil }
         startSegment()
     }
 
@@ -1174,12 +1052,12 @@ extension Game {
 
     /// Records the move being worked on, crediting the cell the player filled: the easiest
     /// technique that places it directly, or else the hardest one needed on the way to it
-    /// (`HumanSolver.placementTechnique`). Worked out in the background.
-    fileprivate func closeSegment() {
+    /// (`HumanSolver.placementTechnique`). Worked out in the background. `applied`: the hint's
+    /// Apply made it.
+    fileprivate func closeSegment(applied: Bool) {
         guard let s = segment else { return }
         segment = nil
         let at = elapsed()
-        let applied = applyingHint
         let technique: Task<Technique?, Never>
         if let t = s.drill {
             technique = Task { t }

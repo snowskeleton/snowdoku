@@ -12,8 +12,9 @@ extension GameStore {
         let url = path.hasPrefix("/") ? URL(filePath: path) : MoveLog.folder.appending(path: path)
         guard let text = try? String(contentsOf: url, encoding: .utf8) else { errorMessage = "Can't read \(url.path(percentEncoded: false))"; return }
         let lines = text.split(separator: "\n").compactMap { try? JSONSerialization.jsonObject(with: Data($0.utf8)) as? [String: Any] }
-        guard let header = lines.first, let gameObj = header["game"],
-              let data = try? JSONSerialization.data(withJSONObject: gameObj),
+        guard let header = lines.first, var gameObj = header["game"] as? [String: Any] else { errorMessage = "Not a move log"; return }
+        if gameObj["journal"] == nil, let start = Self.legacyJournal(gameObj) { gameObj["journal"] = start }
+        guard let data = try? JSONSerialization.data(withJSONObject: gameObj),
               var record = try? JSONDecoder().decode(GameRecord.self, from: data) else { errorMessage = "Not a move log"; return }
         // A fresh id, so the replay logs to its own file.
         record.id = UUID()
@@ -50,6 +51,29 @@ extension GameStore {
         let out = report.joined(separator: "\n")
         print(out)
         try? out.write(to: MoveLog.folder.appending(path: "replay-report.txt"), atomically: true, encoding: .utf8)
+    }
+
+    /// A log written before games were journals has the board as plain fields: start a journal
+    /// there (no undo history), with its mistakes and hints counted, so old logs still replay.
+    private static func legacyJournal(_ game: [String: Any]) -> Any? {
+        struct Legacy: Decodable {
+            var values: [UInt8]
+            var notes: [UInt16]
+            var centeredNotes: CellSet?
+            var autoNotes: CellSet?
+            var mistakes: Int?
+            var hintsUsed: Int?
+        }
+        guard let data = try? JSONSerialization.data(withJSONObject: game),
+              let old = try? JSONDecoder().decode(Legacy.self, from: data), old.values.count == 81, old.notes.count == 81 else { return nil }
+        let style: (Int) -> NoteKind = { c in
+            old.centeredNotes?.contains(c) == true ? .center : old.autoNotes?.contains(c) == true ? .auto : .grid
+        }
+        var j = Journal(start: (0..<81).map { CellState(value: old.values[$0], notes: old.notes[$0], style: style($0)) })
+        for _ in 0..<(old.mistakes ?? 0) { j.noteMistake(Candidate(0, 0), at: 0) }
+        for _ in 0..<(old.hintsUsed ?? 0) { j.noteHint(at: 0) }
+        guard let encoded = try? JSONEncoder().encode(j) else { return nil }
+        return try? JSONSerialization.jsonObject(with: encoded)
     }
 
     private func same(_ a: Any?, _ b: Any?) -> Bool {

@@ -1,4 +1,5 @@
 import Foundation
+import SudokuCore
 
 /// The notation for notes that don't come from the one-pad Notes / Center keys: the two-pad notes
 /// pad, Shift (keyboard and click) and Fill.

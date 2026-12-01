@@ -16,22 +16,16 @@ struct SavedGame: Codable {
 
 /// The unfinished games of every slot, in `UserDefaults`. Shared by all windows.
 enum SavedGames {
-    private static let key = "savedGames"
+    /// v2: games saved as journals (`GameRecord.journal`).
+    private static let key = "savedGames.v2"
+    /// Saves from before the journal. Dropped, not converted (beta).
+    private static let oldKeys = ["savedGames", "currentGame"]
     private static var defaults: UserDefaults { .standard }
 
     static func load() -> [String: SavedGame] {
-        if let data = defaults.data(forKey: key), let all = try? JSONDecoder().decode([String: SavedGame].self, from: data) {
-            return all
-        }
-        // Before slots there was a single saved game.
-        if let data = defaults.data(forKey: "currentGame"), let r = try? JSONDecoder().decode(GameRecord.self, from: data) {
-            defaults.removeObject(forKey: "currentGame")
-            guard !r.completed else { return [:] }
-            let all = [r.slot.key: SavedGame(record: r, savedAt: .now)]
-            store(all)
-            return all
-        }
-        return [:]
+        for k in oldKeys where defaults.object(forKey: k) != nil { defaults.removeObject(forKey: k) }
+        guard let data = defaults.data(forKey: key) else { return [:] }
+        return (try? JSONDecoder().decode([String: SavedGame].self, from: data)) ?? [:]
     }
 
     static func store(_ all: [String: SavedGame]) {

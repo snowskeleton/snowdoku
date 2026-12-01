@@ -29,6 +29,11 @@ struct DigitPads: View {
 
     var smart: Bool { game.usesSmartPad(smartEntry) }
 
+    /// What a key from `source` enters, from these views' settings (so they redraw when one changes).
+    func mode(_ source: KeySource) -> EntryMode {
+        EntryInterpreter.mode(for: source, in: .init(layout: layout, padMode: game.padMode, smartPad: smart, notation: notation))
+    }
+
     /// The smart pad keeps just the big digits, in one row at every width.
     @ViewBuilder var twoPads: some View {
         if smart {
@@ -58,12 +63,11 @@ struct DigitPads: View {
     /// The smart pad has no mode keys: its big digits enter notes.
     var onePad: some View {
         let smart = smart, modes = PadMode.shown(notation)
-        let small = smart || game.padMode != .digits
-        let kind = smart ? notation.kind : game.padMode.noteKind(notation)
+        let mode = mode(.mainPad)
         return ViewThatFits(in: .horizontal) {
             HStack(spacing: 6) {
                 ForEach(1...9, id: \.self) { d in
-                    DigitKey(game: game, digit: d, small: small, height: rowKeyHeight, noteKind: kind, showsRemaining: false, drawnBig: smart)
+                    DigitKey(game: game, digit: d, mode: mode, height: rowKeyHeight, showsRemaining: false, drawnBig: smart)
                 }
                 if !smart {
                     Color.clear.frame(width: 6, height: 1)
@@ -77,7 +81,7 @@ struct DigitPads: View {
                 ForEach(0..<3, id: \.self) { r in
                     GridRow {
                         ForEach(1...3, id: \.self) { k in
-                            DigitKey(game: game, digit: r * 3 + k, small: small, height: gridKeyHeight, noteKind: kind, showsRemaining: false, drawnBig: smart)
+                            DigitKey(game: game, digit: r * 3 + k, mode: mode, height: gridKeyHeight, showsRemaining: false, drawnBig: smart)
                         }
                         if !smart {
                             // Auto notes have two modes: the column's last slot stays empty.
@@ -115,7 +119,7 @@ struct DigitPads: View {
     func row(small: Bool) -> some View {
         HStack(spacing: 6) {
             ForEach(1...9, id: \.self) { d in
-                DigitKey(game: game, digit: d, small: small || smart, height: small ? noteRowKeyHeight : rowKeyHeight, noteKind: notation.kind, drawnBig: smart)
+                DigitKey(game: game, digit: d, mode: mode(small ? .notesPad : .mainPad), height: small ? noteRowKeyHeight : rowKeyHeight, drawnBig: smart)
             }
         }
     }
@@ -125,7 +129,7 @@ struct DigitPads: View {
             ForEach(0..<3, id: \.self) { r in
                 GridRow {
                     ForEach(1...3, id: \.self) { k in
-                        DigitKey(game: game, digit: r * 3 + k, small: small || smart, height: gridKeyHeight, noteKind: notation.kind, drawnBig: smart)
+                        DigitKey(game: game, digit: r * 3 + k, mode: mode(small ? .notesPad : .mainPad), height: gridKeyHeight, drawnBig: smart)
                     }
                 }
             }

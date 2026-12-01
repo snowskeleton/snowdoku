@@ -4,11 +4,9 @@ import SudokuCore
 struct DigitKey: View {
     @Bindable var game: Game
     let digit: Int
-    /// Enters notes rather than values.
-    let small: Bool
+    /// What the key enters (`EntryInterpreter.mode(for:in:)`, worked out by the pad).
+    let mode: EntryMode
     let height: Double
-    /// For a small key: how its notes are drawn. A centered or Auto key's digit sits in the middle.
-    var noteKind = NoteKind.grid
     /// The count of this digit still to place, under a big digit.
     var showsRemaining = true
     /// A notes key drawn as a big digit: the Smart Entry pad, whose notes become digits when earned.
@@ -16,10 +14,15 @@ struct DigitKey: View {
     @ScaledMetric(relativeTo: .title) private var digitSize = 28.0
     @ScaledMetric(relativeTo: .body) private var noteSize = 15.0
 
+    /// Enters notes rather than values.
+    var small: Bool { mode.isNote }
+    /// For a notes key: how its notes are drawn. A centered or Auto key's digit sits in the middle.
+    var noteKind: NoteKind { mode.noteKind ?? .grid }
+
     var body: some View {
         let left = game.remaining(digit)
-        let armed = game.armed == ArmedDigit(digit: digit, small: small, kind: small ? noteKind : .grid)
-        Button { game.tapDigit(digit, small: small, kind: noteKind) } label: {
+        let armed = game.armed == ArmedDigit(digit: digit, mode: mode)
+        Button { game.tapDigit(digit, mode: mode) } label: {
             ZStack(alignment: looksSmall ? notePosition : .center) {
                 Color.clear
                 if looksSmall {

@@ -97,6 +97,12 @@ struct GameView: View {
         return .cell
     }
 
+    /// What a number key enters (`EntryInterpreter`), from this view's settings.
+    func keyMode(shift: Bool) -> EntryMode {
+        EntryInterpreter.mode(for: .keyboard(shift: shift),
+                              in: .init(layout: padLayout, padMode: game.padMode, smartPad: game.usesSmartPad(smartEntry), notation: notation))
+    }
+
     /// Shifted number-row symbols (US layout) map to small digits.
     static let shiftedDigits: [Character: Int] = ["!": 1, "@": 2, "#": 3, "$": 4, "%": 5, "^": 6, "&": 7, "*": 8, "(": 9]
 
@@ -106,13 +112,10 @@ struct GameView: View {
     func handleKey(_ press: KeyPress) -> KeyPress.Result {
         if let ch = press.characters.first {
             if let d = ch.wholeNumberValue, (1...9).contains(d) {
-                if press.modifiers.contains(.shift) { game.tapDigit(d, small: true, kind: notation.kind); return .handled }
-                if game.usesSmartPad(smartEntry) { game.tapDigit(d, small: true, kind: notation.kind); return .handled }
-                let mode = padLayout == .onePad ? game.padMode : .digits
-                game.tapDigit(d, small: mode != .digits, kind: padLayout == .onePad ? mode.noteKind(notation) : notation.kind); return .handled
+                game.tapDigit(d, mode: keyMode(shift: press.modifiers.contains(.shift))); return .handled
             }
             if let d = Self.shiftedDigits[ch] {
-                game.tapDigit(d, small: true, kind: notation.kind); return .handled
+                game.tapDigit(d, mode: keyMode(shift: true)); return .handled
             }
         }
         switch press.key {

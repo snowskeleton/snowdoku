@@ -25,6 +25,7 @@ enum Prefs {
     static var reenterUndoes: Bool { bool("reenterUndoes", true) }
     /// A note toggle that leaves the player's notes forcing a digit enters it (`SmartEntry`).
     static var smartEntry: Bool { bool("smartEntry", true) }
+    static var padLayout: PadLayout { PadLayout(rawValue: UserDefaults.standard.string(forKey: "padLayout") ?? "") ?? .standard }
     static var mistakeMode: MistakeMode { MistakeMode(rawValue: UserDefaults.standard.string(forKey: "mistakeMode") ?? "") ?? .conflicts }
 
     /// One-time resets of saved settings, for defaults we change on purpose for everyone
