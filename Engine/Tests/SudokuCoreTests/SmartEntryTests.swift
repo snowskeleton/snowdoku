@@ -121,6 +121,23 @@ import Testing
         #expect(p.proven(3, at: 40))
     }
 
+    @Test func aHiddenSingleInAColumnOfAPlayersGame() {
+        // A player's Medium game: column 6's only place for a 7 is r2c6 (noted 2 7 9), since r3c6
+        // and r4c6 (noted 2 9) see the 7s at r3c8 and r4c3.
+        let rows = ["072345061", "641800053", "305610074", "037150486", "004068310",
+                    "168403520", "003001648", "006534092", "409086035"]
+        var p = Pos()
+        for (i, ch) in rows.joined().enumerated() where ch != "0" { p.values[i] = UInt8(String(ch))! }
+        for (cell, digits) in [(0, [8, 9]), (6, [8, 9]), (13, [2, 7, 9]), (14, [2, 7, 9]), (15, [2, 9]),
+                               (19, [8, 9]), (23, [2, 9]), (24, [2, 8, 9]), (27, [2, 9]), (32, [2, 9]),
+                               (36, [2, 5, 9]), (37, [5, 9]), (39, [2, 7, 9]), (44, [7, 9]), (49, [7, 9]),
+                               (53, [7, 9]), (54, [5, 7]), (55, [2, 5]), (57, [2, 7, 9]), (58, [2, 7, 9]),
+                               (63, [7, 8]), (64, [1, 8]), (69, [1, 7]), (73, [1, 2]), (75, [2, 7]), (78, [1, 7])] {
+            p.note([cell], digits)
+        }
+        #expect(p.proven(7, at: 14))
+    }
+
     @Test func aFullHouse() {
         var p = Pos()
         for (i, c) in Self.row0.dropLast().enumerated() { p.place(i + 1, at: c) }
