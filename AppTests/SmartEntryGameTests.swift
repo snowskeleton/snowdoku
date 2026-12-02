@@ -165,6 +165,24 @@ import SudokuCore
         #expect(game.values[r1c3] == 4, "noted: the player's eliminations prove it")
     }
 
+    @Test func aPlayersHiddenSingleAndFullHouseGoInOnTheFirstTap() {
+        // A player's Medium game (their digits taken as givens): column 6's only place for a 7 is
+        // r2c6 (r3c6 and r4c6 see the 7s at r3c8 and r4c3); with a 9 in r4c6, r3c6 is then the
+        // column's last cell.
+        let grid = Grid("072345061641800053305610074037150486004068310168403520003001648006534092409086035")!
+        guard case .unique(let solution) = BruteForce.analyze(grid) else { Issue.record("not unique"); return }
+        let game = Game(GeneratedPuzzle(puzzle: grid, solution: solution, rating: Rater.rate(grid, solution: solution)))
+        let (r2c6, r3c6) = (Self.cell(2, 6), Self.cell(3, 6))
+        game.toggleNote(2, at: r2c6, kind: .auto); game.toggleNote(9, at: r2c6, kind: .auto)
+        game.tapDigit(7, small: true, kind: .auto)
+        game.tapCell(r2c6)
+        #expect(game.values[r2c6] == 7)
+        game.place(9, at: Self.cell(4, 6))
+        game.tapDigit(2, small: true, kind: .auto)
+        game.tapCell(r3c6)
+        #expect(game.values[r3c6] == 2)
+    }
+
     // MARK: The smart pad (big digits that enter notes)
 
     @Test func theSmartPadHasNoModeSwitch() {
