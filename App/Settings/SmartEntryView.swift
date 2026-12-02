@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Settings → Smart Grid → Smart Entry: the toggle, and looping examples of what it does.
+/// Settings → Smart Grid → Smart Entry: the toggle, what it may use to rule digits out, and
+/// looping examples of what it does.
 struct SmartEntryView: View {
     @AppStorage("smartEntry") private var smartEntry = true
 
@@ -12,6 +13,14 @@ struct SmartEntryView: View {
                 } footer: {
                     Text(SmartEntryExamples.summary)
                 }
+                Section {
+                    ForEach(SmartEntryLogicOption.allCases) { SmartEntryLogicToggle($0) }
+                } header: {
+                    Text("Ruling digits out")
+                } footer: {
+                    Text("What Smart Entry can use to rule digits out, besides the digits already placed.")
+                }
+                .disabled(!smartEntry)
                 SmartEntryExamples()
             }
             .formStyle(.grouped)

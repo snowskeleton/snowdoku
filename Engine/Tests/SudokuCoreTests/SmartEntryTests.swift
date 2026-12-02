@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import SudokuCore
 
@@ -21,8 +22,8 @@ import Testing
         }
         mutating func place(_ d: Int, at c: Int) { values[c] = UInt8(d); notes[c] = 0; ruledOut[c] = 0; declined[c] = 0 }
 
-        func proven(_ d: Int, at c: Int) -> Bool {
-            SmartEntry.isProven(d, at: c, values: values, notes: notes, ruledOut: ruledOut, declined: declined)
+        func proven(_ d: Int, at c: Int, logic: SmartEntry.Logic = .all) -> Bool {
+            SmartEntry.isProven(d, at: c, values: values, notes: notes, ruledOut: ruledOut, declined: declined, logic: logic)
         }
     }
 
@@ -112,6 +113,13 @@ import Testing
         #expect(p.proven(2, at: 0), "noted: the player's elimination in r1c3 counts")
     }
 
+    @Test func withoutEliminationsOnlyTheBoardCounts() {
+        var p = Self.threeOrEight()
+        p.note([40], [3, 8]); p.remove(8, at: [40])
+        #expect(!p.proven(3, at: 40, logic: [.pointingAndClaiming, .nakedPairs]))
+        #expect(p.proven(3, at: 40, logic: [.eliminations]))
+    }
+
     @Test func anUnnotedDigitCountsOnlyTheBoard() {
         // The player's eliminations prove a 3 in r5c5 only once they've noted it there.
         var p = Self.threeOrEight()
@@ -156,6 +164,7 @@ import Testing
         for (d, c) in [(2, 9), (3, 10), (4, 11)] { p.place(d, at: c) }
         #expect(p.proven(1, at: 13))
         #expect(SmartEntry.boardCandidates(p.values)[4] & Mask.bit(1) == 0, "pointed out of r1c5")
+        #expect(SmartEntry.boardCandidates(p.values, logic: [])[4] & Mask.bit(1) != 0, "without pointing r1c5 keeps its 1")
     }
 
     @Test func claimingCountsAsTheBoard() {
@@ -169,6 +178,59 @@ import Testing
         #expect(!p.proven(1, at: 0))
         for (d, c) in zip([2, 3, 5, 6, 7, 8], [27, 36, 45, 54, 63, 72]) { p.place(d, at: c) }
         #expect(p.proven(1, at: 0), "column 1's other empty cells, r2c1 and r3c1, lost their 1 to claiming")
+    }
+
+    // MARK: Naked pairs
+
+    /// A player's Medium game: box 8's r7c4 and r9c4 can only be 1 or 4 (by the placed digits), so
+    /// that pair takes the 1 and 4 from r8c6, which leaves only the 7.
+    static func playersPairGame() -> Pos {
+        let rows = ["039216000", "008943002", "642875319", "016080000", "090600020",
+                    "003700601", "300060000", "900530206", "060008000"]
+        var p = Pos()
+        for (i, ch) in rows.joined().enumerated() where ch != "0" { p.values[i] = UInt8(String(ch))! }
+        return p
+    }
+
+    @Test func aNakedPairCountsAsTheBoard() {
+        let p = Self.playersPairGame()
+        let r8c6 = 7 * 9 + 5
+        #expect(SmartEntry.boardCandidates(p.values, logic: [])[r8c6] == Mask.from([1, 4, 7]))
+        #expect(SmartEntry.boardCandidates(p.values)[r8c6] == Mask.bit(7))
+        #expect(p.proven(7, at: r8c6))
+        #expect(!p.proven(7, at: r8c6, logic: [.eliminations, .pointingAndClaiming]), "pairs turned off")
+    }
+
+    @Test func aNakedPairInALine() {
+        // Row 1 has 4 … 8 placed. r1c1 and r1c2 can only be 1 or 2 (3 and 9 are in their box), so
+        // r1c9, which sees a 3 in column 9, can't be 1 or 2 either: it's the 9.
+        var p = Pos()
+        for (d, c) in zip(4...8, 2...6) { p.place(d, at: c) }
+        p.place(3, at: 11); p.place(9, at: 20); p.place(3, at: 44)
+        #expect(!p.proven(9, at: 8, logic: [.eliminations, .pointingAndClaiming]))
+        #expect(p.proven(9, at: 8))
+    }
+
+    @Test func theBoardsEliminationsNeverRemoveTheAnswerMidSolve() throws {
+        // Every 25th bank puzzle, part-solved from its solution in a seeded order.
+        let url = URL(filePath: #filePath).deletingLastPathComponent()
+            .appending(path: "../../../App/Resources/Puzzles.tsv").standardized
+        let bank = BankedPuzzle.parse(try String(contentsOf: url, encoding: .utf8))
+        var rng = SplitMix64(seed: 7)
+        for b in stride(from: 0, to: bank.count, by: 25).map({ bank[$0] }) {
+            guard case .unique(let solution) = BruteForce.analyze(b.puzzle) else { Issue.record("not unique"); continue }
+            var values = b.puzzle.cells
+            let empty = (0..<81).filter { values[$0] == 0 }.shuffled(using: &rng)
+            for (n, c) in empty.enumerated() {
+                if n % 6 == 0 {
+                    let cand = SmartEntry.boardCandidates(values)
+                    for x in 0..<81 where values[x] == 0 && cand[x] & Mask.bit(Int(solution.cells[x])) == 0 {
+                        Issue.record("removed the answer at \(x) in \(b.puzzle)"); return
+                    }
+                }
+                values[c] = solution.cells[c]
+            }
+        }
     }
 
     @Test func theBoardsEliminationsNeverRemoveTheAnswer() {

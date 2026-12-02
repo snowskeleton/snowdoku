@@ -320,7 +320,8 @@ final class Game {
 
     private var rules: BoardRules.Settings {
         BoardRules.Settings(autoRemoveNotes: Prefs.autoRemoveNotes, protectValues: Prefs.protectValues,
-                            reenterUndoes: Prefs.reenterUndoes, smartEntry: Prefs.smartEntry && drill == nil)
+                            reenterUndoes: Prefs.reenterUndoes, smartEntry: Prefs.smartEntry && drill == nil,
+                            smartLogic: Prefs.smartEntryLogic)
     }
 
     /// Works out what a command changes and records it. The one way the board changes, apart

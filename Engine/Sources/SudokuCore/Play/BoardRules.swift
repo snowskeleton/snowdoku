@@ -13,10 +13,13 @@ public enum BoardRules {
         /// A note press on a digit the board and the player's eliminations prove enters it, and
         /// one on that digit in its cell takes it back out (`SmartEntry`).
         public var smartEntry: Bool
+        /// What Smart Entry may use to prove a digit, beyond the placed digits.
+        public var smartLogic: SmartEntry.Logic
 
-        public init(autoRemoveNotes: Bool = true, protectValues: Bool = true, reenterUndoes: Bool = true, smartEntry: Bool = true) {
+        public init(autoRemoveNotes: Bool = true, protectValues: Bool = true, reenterUndoes: Bool = true, smartEntry: Bool = true,
+                    smartLogic: SmartEntry.Logic = .all) {
             self.autoRemoveNotes = autoRemoveNotes; self.protectValues = protectValues
-            self.reenterUndoes = reenterUndoes; self.smartEntry = smartEntry
+            self.reenterUndoes = reenterUndoes; self.smartEntry = smartEntry; self.smartLogic = smartLogic
         }
     }
 
@@ -54,7 +57,7 @@ public enum BoardRules {
                 // Smart Entry's pad has no Digits mode: the digit's key on its own cell declines it.
                 guard smart, j.values[c] == UInt8(d) else { return .nothing }
                 decline(d, at: c, in: j, &e)
-            } else if smart && proves(d, at: c, in: j) {
+            } else if smart && proves(d, at: c, in: j, logic: settings.smartLogic) {
                 e.place(d, at: c, cause: .smartEntry)
             } else if j.notes[c] & Mask.bit(d) != 0 {
                 e.removeNote(d, at: c, cause: justNoted.contains(Candidate(c, d)) ? .takenBack : .direct)
@@ -113,8 +116,8 @@ public enum BoardRules {
 
     /// Smart Entry: whether pressing `d` on `c` enters the digit, because the board (and, for a
     /// noted digit, the player's eliminations) leave nothing else (`SmartEntry.isProven`).
-    public static func proves(_ d: Int, at c: Int, in j: Journal) -> Bool {
-        SmartEntry.isProven(d, at: c, values: j.values, notes: j.notes, ruledOut: j.ruledOut, declined: j.declined)
+    public static func proves(_ d: Int, at c: Int, in j: Journal, logic: SmartEntry.Logic = .all) -> Bool {
+        SmartEntry.isProven(d, at: c, values: j.values, notes: j.notes, ruledOut: j.ruledOut, declined: j.declined, logic: logic)
     }
 
     /// Takes Smart Entry's digit `d` back out of `c`. Right after it went in, the cell gets back

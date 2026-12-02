@@ -25,6 +25,14 @@ enum Prefs {
     static var reenterUndoes: Bool { bool("reenterUndoes", true) }
     /// A note toggle that leaves the player's notes forcing a digit enters it (`SmartEntry`).
     static var smartEntry: Bool { bool("smartEntry", true) }
+    /// What Smart Entry may use to prove a digit, beyond the placed digits (Smart Entry's page).
+    static var smartEntryLogic: SmartEntry.Logic {
+        var logic: SmartEntry.Logic = []
+        if bool(SmartEntryLogicOption.eliminations.key, true) { logic.insert(.eliminations) }
+        if bool(SmartEntryLogicOption.pointingAndClaiming.key, true) { logic.insert(.pointingAndClaiming) }
+        if bool(SmartEntryLogicOption.nakedPairs.key, true) { logic.insert(.nakedPairs) }
+        return logic
+    }
     static var padLayout: PadLayout { PadLayout(rawValue: UserDefaults.standard.string(forKey: "padLayout") ?? "") ?? .standard }
     static var mistakeMode: MistakeMode { MistakeMode(rawValue: UserDefaults.standard.string(forKey: "mistakeMode") ?? "") ?? .conflicts }
 

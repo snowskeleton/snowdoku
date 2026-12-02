@@ -9,10 +9,11 @@
 /// - **a house** of the cell: every other empty cell there has `d` crossed out.
 ///
 /// What counts as crossed out depends on whether the player noted `d` in `c`:
-/// - **Not noted**: only the board: the placed digits, and the obvious moves on top of them,
-///   pointing and claiming (`boardCandidates`). So a press on an empty or un-noted cell enters a
-///   digit only for a naked or hidden single the board forces; for anything else it adds the note.
-/// - **Noted**: the board, or the player's own eliminations (`ruledOut`): the note is the
+/// - **Not noted**: only the board: the placed digits, and the moves on top of them the player
+///   lets Smart Entry use (`Logic`: pointing and claiming, naked pairs; `boardCandidates`). So a
+///   press on an empty or un-noted cell enters a digit only for a naked or hidden single the board
+///   forces; for anything else it adds the note.
+/// - **Noted**: the board, or (with `Logic.eliminations`) the player's own eliminations (`ruledOut`): the note is the
 ///   player's claim, and their removals elsewhere are the reasoning behind it. A note never
 ///   written can't have been ruled out, so notes the player hasn't got to yet prove nothing,
 ///   whichever way they take notes. Nor does a note taken back right after it was added (a tap or
@@ -22,16 +23,29 @@
 /// isn't proven in that cell again until the player notes it there again (so the next press adds
 /// the note, and the one after enters it, if it's still proven).
 public enum SmartEntry {
+    /// What Smart Entry may use to prove a digit, beyond the placed digits (always). A setting.
+    public struct Logic: OptionSet, Hashable, Sendable {
+        public let rawValue: Int
+        public init(rawValue: Int) { self.rawValue = rawValue }
+        /// The notes the player took out (`ruledOut`), for a digit noted in the pressed cell.
+        public static let eliminations = Logic(rawValue: 1 << 0)
+        /// Pointing and claiming (locked candidates) on the board.
+        public static let pointingAndClaiming = Logic(rawValue: 1 << 1)
+        /// Naked pairs on the board: two cells of a house that can only hold the same two digits.
+        public static let nakedPairs = Logic(rawValue: 1 << 2)
+        public static let all: Logic = [.eliminations, .pointingAndClaiming, .nakedPairs]
+    }
+
     /// - Parameters:
     ///   - values: the board's digits (0 = empty).
     ///   - notes: the board's notes. Whether `d` is noted in `c` decides whether `ruledOut` counts.
     ///   - ruledOut: the notes each cell lost to the player's (or a placed digit's) eliminations.
     ///   - declined: the digits each cell had taken back out right after they went in.
-    public static func isProven(_ d: Int, at c: Int, values: [UInt8], notes: [DigitMask], ruledOut: [DigitMask], declined: [DigitMask]) -> Bool {
+    public static func isProven(_ d: Int, at c: Int, values: [UInt8], notes: [DigitMask], ruledOut: [DigitMask], declined: [DigitMask], logic: Logic = .all) -> Bool {
         let bit = Mask.bit(d)
-        let board = boardCandidates(values)
+        let board = boardCandidates(values, logic: logic)
         guard values[c] == 0, declined[c] & bit == 0, board[c] & bit != 0 else { return false }
-        let noted = notes[c] & bit != 0
+        let noted = logic.contains(.eliminations) && notes[c] & bit != 0
         func crossedOut(_ e: Int, at x: Int) -> Bool {
             board[x] & Mask.bit(e) == 0 || (noted && ruledOut[x] & Mask.bit(e) != 0)
         }
@@ -42,10 +56,11 @@ public enum SmartEntry {
     }
 
     /// What each empty cell can hold by the board alone (0 for a filled cell): the digits no placed
-    /// peer rules out, less what pointing and claiming (locked candidates) remove from them, over
-    /// and over until nothing changes. Only eliminations: no single is placed along the way, so a
-    /// digit this proves needs one move, a single, after the obvious ones.
-    public static func boardCandidates(_ values: [UInt8]) -> [DigitMask] {
+    /// peer rules out, less what pointing and claiming (locked candidates) and naked pairs remove
+    /// from them (as far as `logic` allows), over and over until nothing changes. Only
+    /// eliminations: no single is placed along the way, so a digit this proves needs one move, a
+    /// single, after those.
+    public static func boardCandidates(_ values: [UInt8], logic: Logic = .all) -> [DigitMask] {
         var cand = (0..<81).map { values[$0] != 0 ? 0 : BoardRules.candidates(at: $0, values) }
         func eliminate(_ bit: DigitMask, from cells: [Int]) -> Bool {
             var changed = false
@@ -55,6 +70,18 @@ public enum SmartEntry {
         var changed = true
         while changed {
             changed = false
+            if logic.contains(.nakedPairs) {
+                for h in 0..<27 {
+                    // Two cells that can only hold the same two digits take those digits from the house.
+                    let pairs = Geometry.houses[h].filter { values[$0] == 0 && cand[$0].nonzeroBitCount == 2 }
+                    for (i, a) in pairs.enumerated() {
+                        for b in pairs[(i + 1)...] where cand[a] == cand[b] {
+                            changed = eliminate(cand[a], from: Geometry.houses[h].filter { $0 != a && $0 != b }) || changed
+                        }
+                    }
+                }
+            }
+            guard logic.contains(.pointingAndClaiming) else { continue }
             for d in 1...9 {
                 let bit = Mask.bit(d)
                 for h in 0..<27 {

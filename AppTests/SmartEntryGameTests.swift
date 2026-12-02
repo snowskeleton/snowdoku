@@ -183,6 +183,21 @@ import SudokuCore
         #expect(game.values[r3c6] == 2)
     }
 
+    @Test(arguments: [true, false]) func aNakedPairProvesADigitWhenAllowed(_ pairs: Bool) {
+        // A player's Medium game (their digits taken as givens): box 8's r7c4 and r9c4 can only be
+        // 1 or 4, which leaves r8c6 only the 7. Smart Entry's page can turn naked pairs off.
+        UserDefaults.standard.setVolatileDomain(["smartEntry": true, "smartEntryUses.nakedPairs": pairs],
+                                                forName: UserDefaults.argumentDomain)
+        let grid = Grid("039216000008943002642875319016080000090600020003700601300060000900530206060008000")!
+        guard case .unique(let solution) = BruteForce.analyze(grid) else { Issue.record("not unique"); return }
+        let game = Game(GeneratedPuzzle(puzzle: grid, solution: solution, rating: Rater.rate(grid, solution: solution)))
+        let r8c6 = Self.cell(8, 6)
+        game.tapDigit(7, small: true, kind: .auto)
+        game.tapCell(r8c6)
+        #expect(game.values[r8c6] == (pairs ? 7 : 0))
+        #expect(game.notes[r8c6] == (pairs ? 0 : Mask.bit(7)))
+    }
+
     // MARK: Tap and hold
 
     @Test func holdingACellEntersADigitSmartEntryCantProve() {
