@@ -25,6 +25,8 @@ final class Game {
     let techniques: [Technique]
     let dailyKey: String?
     let practice: Technique?
+    /// A puzzle the player brought in from a photo, a screenshot or text (`ImportView`).
+    private(set) var imported = false
     /// Set for a technique drill: a mid-solve position whose next move is the drill's technique.
     let drill: Drill?
     /// Set for a campaign game (a level, or a drill of a chapter's drill round).
@@ -183,11 +185,12 @@ final class Game {
         moves = []
     }
 
-    convenience init(_ p: GeneratedPuzzle, dailyKey: String? = nil, practice: Technique? = nil) {
+    convenience init(_ p: GeneratedPuzzle, dailyKey: String? = nil, practice: Technique? = nil, imported: Bool = false) {
         self.init(id: UUID(), puzzle: p.puzzle, solution: p.solution, givens: CellSet((0..<81).filter { p.puzzle[$0] != 0 }),
                   difficulty: p.rating.difficulty, level: p.rating.level, techniqueLevel: p.rating.techniqueLevel,
                   hardest: p.rating.hardest, techniques: p.rating.techniques, dailyKey: dailyKey, practice: practice,
                   drill: nil, campaign: nil, spotlight: nil, journal: Journal(values: p.puzzle.cells))
+        self.imported = imported
         refreshAutoComplete()
         startTracking()
     }
@@ -224,6 +227,7 @@ final class Game {
                   difficulty: r.difficulty, level: r.level, techniqueLevel: r.techniqueLevel, hardest: r.hardest,
                   techniques: r.techniques, dailyKey: r.dailyKey, practice: r.practice, drill: r.drill, campaign: r.campaign,
                   spotlight: r.spotlight, journal: r.journal)
+        imported = r.imported ?? false
         drillState = r.drillState ?? .searching
         isComplete = r.completed
         accumulated = r.elapsed
@@ -243,13 +247,14 @@ final class Game {
                    difficulty: difficulty, level: level, techniqueLevel: techniqueLevel, hardest: hardest,
                    techniques: techniques, dailyKey: dailyKey, practice: practice, completed: isComplete,
                    drill: drill, drillState: drill == nil ? nil : drillState, moves: moves, campaign: campaign,
-                   spotlight: spotlight, firstRun: firstRun, unrevealed: unrevealed)
+                   spotlight: spotlight, firstRun: firstRun, unrevealed: unrevealed, imported: imported ? true : nil)
     }
 
     var title: String {
         if let ch = campaign?.chapterInfo { return ch.title }
         if let drill { return "Drill: \(drill.technique.name)" }
         if let practice { return "Practice: \(practice.name)" }
+        if imported { return "Imported" }
         return dailyKey != nil ? "Daily" : levelName
     }
 

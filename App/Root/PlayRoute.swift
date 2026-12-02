@@ -10,5 +10,7 @@ enum PlayRoute: Hashable {
     case freePlay
     /// The levels of one tier in Free Play.
     case freePlayTier(Difficulty)
+    /// Bringing in a puzzle from a photo, a screenshot or text.
+    case importPuzzle
     case game
 }

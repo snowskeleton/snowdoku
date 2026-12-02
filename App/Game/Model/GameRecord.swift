@@ -33,4 +33,6 @@ struct GameRecord: Codable {
     var firstRun: FirstDigitRun?
     /// A wrong digit not yet shown or counted (`Game.unrevealed`).
     var unrevealed: Candidate?
+    /// A puzzle the player imported (missing for every other game).
+    var imported: Bool? = nil
 }

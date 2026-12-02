@@ -96,6 +96,7 @@ final class GameStore {
     private func noteActivity(_ slot: GameSlot) {
         switch slot {
         case .campaign: lastActivity = .campaign
+        case .imported: lastActivity = .imported
         case .random:
             if let l = saved[slot.key]?.record.level ?? game?.level { lastActivity = .freePlayLevel(l) }
         default: break
@@ -124,18 +125,32 @@ final class GameStore {
         save()
     }
 
-    private func start(_ p: GeneratedPuzzle, dailyKey: String? = nil, practice: Technique? = nil) {
-        game = Game(p, dailyKey: dailyKey, practice: practice)
+    private func start(_ p: GeneratedPuzzle, dailyKey: String? = nil, practice: Technique? = nil, imported: Bool = false) {
+        game = Game(p, dailyKey: dailyKey, practice: practice, imported: imported)
         stats.recordStart(p.rating.difficulty)
         isPlaying = true
         save()
-        if dailyKey == nil && practice == nil { lastActivity = .freePlayLevel(p.rating.level) }
+        if imported { lastActivity = .imported }
+        else if dailyKey == nil && practice == nil { lastActivity = .freePlayLevel(p.rating.level) }
     }
 
-    /// Starts a specific puzzle (used by debug/test launch arguments; later by puzzle import).
+    /// Starts a specific puzzle (used by debug/test launch arguments).
     func start(puzzle: Grid) {
         guard case .unique(let solution) = BruteForce.analyze(puzzle) else { errorMessage = "That puzzle doesn't have a unique solution."; return }
         start(GeneratedPuzzle(puzzle: puzzle, solution: solution, rating: Rater.rate(puzzle, solution: solution)))
+    }
+
+    /// Plays a puzzle the player imported, rated like any other (it goes in its own slot, so it
+    /// never replaces a Free Play game). Rating a hard puzzle can take a few seconds.
+    func play(imported puzzle: Grid) async {
+        generating = "Rating the puzzle…"
+        defer { generating = nil }
+        let p = await Task.detached(priority: .userInitiated) { () -> GeneratedPuzzle? in
+            guard case .unique(let solution) = BruteForce.analyze(puzzle) else { return nil }
+            return GeneratedPuzzle(puzzle: puzzle, solution: solution, rating: Rater.rate(puzzle, solution: solution))
+        }.value
+        guard let p else { errorMessage = "That puzzle doesn't have exactly one solution."; return }
+        start(p, imported: true)
     }
 
     /// Serves a puzzle of `level` from the bundled bank, randomly transformed; generates one on
@@ -316,6 +331,8 @@ final class GameStore {
         case .freePlayLevel(let l):
             if let s = savedGame(.random(l.tier)) { return .resume(s) }
             return .newGame(GameStore.playableLevel(l))
+        case .imported:
+            if let s = savedGame(.imported) { return .resume(s) }
         case nil:
             break
         }

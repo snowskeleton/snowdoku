@@ -45,8 +45,10 @@ struct RootView: View {
         .onChange(of: store.isPlaying) { _, playing in
             if playing {
                 tab = .play
-                // Playing from a lesson replaces it, so leaving the board goes back to the chapter.
+                // Playing from a lesson or an import replaces it, so leaving the board goes back
+                // to the chapter, or Home.
                 if case .lesson = playPath.last { playPath.removeLast() }
+                if playPath.last == .importPuzzle { playPath.removeLast() }
                 if playPath.last != .game { playPath.append(.game) }
             } else {
                 if playPath.last == .game { playPath.removeLast() }
@@ -101,6 +103,7 @@ struct RootView: View {
                 if i + 1 < args.count, CampaignChapter.named(args[i + 1]) != nil { playPath.append(.chapter(args[i + 1])) }
             }
             if args.contains("-dumpLessons") { LessonDump.run() }
+            if args.contains("-importPage") || args.contains("-importImage") { playPath = [.importPuzzle] }
             // `-lesson <chapterId>`: open a chapter's lesson.
             if let i = args.firstIndex(of: "-lesson"), i + 1 < args.count, CampaignChapter.named(args[i + 1]) != nil {
                 playPath = [.campaign, .chapter(args[i + 1]), .lesson(args[i + 1])]
@@ -135,6 +138,7 @@ struct RootView: View {
         case .lesson(let id): if let ch = CampaignChapter.named(id) { LessonView(chapter: ch) }
         case .freePlay: FreePlayView()
         case .freePlayTier(let d): FreePlayLevelsView(tier: d)
+        case .importPuzzle: ImportView()
         case .game:
             if let game = store.game {
                 GameView(game: game)
