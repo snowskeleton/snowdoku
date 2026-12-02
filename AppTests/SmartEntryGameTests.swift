@@ -183,6 +183,37 @@ import SudokuCore
         #expect(game.values[r3c6] == 2)
     }
 
+    // MARK: Tap and hold
+
+    @Test func holdingACellEntersADigitSmartEntryCantProve() {
+        // r1c3 is 4, but nothing proves it yet: a tap only notes it, a hold enters it.
+        let c = Self.cell(1, 3)
+        arm(4)
+        game.holdDigit(4, at: c)
+        #expect(game.values[c] == 4)
+        game.holdDigit(4, at: c)
+        #expect(game.values[c] == 4, "holding the cell's own digit leaves it")
+    }
+
+    @Test func holdingAWrongDigitCountsAMistake() {
+        let c = Self.cell(1, 3)
+        game.holdDigit(1, at: c)
+        #expect(game.values[c] == 1 && game.mistakes == 1)
+    }
+
+    @Test func holdingAKeyEntersItInTheSelectedCell() {
+        let c = Self.cell(1, 3)
+        #expect(!game.holdKey(4), "with no cell selected, a hold is just a tap")
+        game.selected = c
+        #expect(game.holdKey(4))
+        #expect(game.values[c] == 4 && game.selected == nil)
+    }
+
+    @Test func holdingNeverTouchesAGiven() {
+        game.holdDigit(9, at: 0)
+        #expect(game.values[0] == 5)
+    }
+
     // MARK: The smart pad (big digits that enter notes)
 
     @Test func theSmartPadHasNoModeSwitch() {

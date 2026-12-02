@@ -40,6 +40,25 @@ final class SmartEntryTests: XCTestCase {
         key(d).tap()
     }
 
+    // MARK: Tap and hold
+
+    func testHoldingACellEntersTheArmedDigit() {
+        launch()
+        key(4).tap()
+        cell(1, 3).press(forDuration: 0.8)
+        XCTAssertEqual(label(1, 3), "Row 1, column 3, 4", "nothing proves the 4, but a hold enters it")
+        cell(1, 4).tap()
+        XCTAssertEqual(label(1, 4), "Row 1, column 4, notes 4", "the release didn't count as a tap: the 4 is still armed")
+    }
+
+    func testHoldingAKeyEntersItInTheSelectedCell() {
+        launch()
+        cell(1, 3).tap()
+        key(4).press(forDuration: 0.8)
+        XCTAssertEqual(label(1, 3), "Row 1, column 3, 4")
+        XCTAssertFalse(key(4).isSelected, "the key's own tap was skipped, so nothing is armed")
+    }
+
     // MARK: Naked singles
 
     func testTappingTheLastNoteLeftEntersIt() {

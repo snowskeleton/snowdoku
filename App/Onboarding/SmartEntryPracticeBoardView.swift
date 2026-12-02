@@ -35,10 +35,12 @@ struct SmartEntryPracticeBoardView: View {
                     .frame(width: cell, height: cell)
                     .contentShape(Rectangle())
                     .onTapGesture { board.tapCell(c) }
+                    .onLongPressGesture(minimumDuration: 0.4) { board.holdCell(c) }
                     .accessibilityElement()
                     .accessibilityLabel(label(c))
                     .accessibilityAddTraits(board.selected == c ? [.isButton, .isSelected] : .isButton)
                     .accessibilityAction { board.tapCell(c) }
+                    .accessibilityAction(named: "Enter as digit") { board.holdCell(c) }
             }
         }
         .overlay { gridLines(cell) }

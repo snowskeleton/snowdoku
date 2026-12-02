@@ -27,7 +27,7 @@ struct SmartEntryDemoView: View {
         let cell = min(size.width / SmartEntryDemo.width, size.height / SmartEntryDemo.height)
         let tint = CellTint(colorScheme: colorScheme, contrast: contrast)
         let entry = demo.entry
-        let entered = t >= entry.time
+        let entered = t >= demo.entryTime
         // Fade in at the start of each loop and out at its end.
         ctx.opacity = min(1, t / 0.3, (demo.loop - t) / 0.5)
 
@@ -55,7 +55,7 @@ struct SmartEntryDemoView: View {
         }
         // The new digit's flash, like the board's: snaps on and fades.
         if entered {
-            let glow = max(0, 1 - (t - entry.time) / 1.2)
+            let glow = max(0, 1 - (t - demo.entryTime) / 1.2)
             ctx.fill(Path(rect(entry.cell)), with: .color(.accentColor.opacity(0.5 * glow)))
         }
 
@@ -104,7 +104,7 @@ struct SmartEntryDemoView: View {
 
         // The entered digit grows out of its note into the middle of the cell.
         if entered {
-            let u = min(1, (t - entry.time) / 0.45)
+            let u = min(1, (t - demo.entryTime) / 0.45)
             let move = 1 - pow(1 - u, 3)
             let grow = backOut(u)
             let from = notePoint(entry.cell, entry.digit), to = CGPoint(x: rect(entry.cell).midX, y: rect(entry.cell).midY)
@@ -134,10 +134,19 @@ struct SmartEntryDemoView: View {
             ctx.draw(armed ? label.foregroundStyle(.white) : label.foregroundStyle(.primary), at: p)
         }
 
-        // Ripples where the finger lands.
+        // A hold: a ring fills around the fingertip until the digit goes in.
+        for tap in demo.taps where tap.hold && t >= tap.time && t < tap.time + SmartEntryDemo.holdTime {
+            let p = demo.point(tap), u = (t - tap.time) / SmartEntryDemo.holdTime
+            var arc = Path()
+            arc.addArc(center: CGPoint(x: p.x * cell, y: p.y * cell), radius: cell * 0.46,
+                       startAngle: .degrees(-90), endAngle: .degrees(-90 + 360 * u), clockwise: false)
+            ctx.stroke(arc, with: .color(.accentColor), style: StrokeStyle(lineWidth: max(2, cell * 0.07), lineCap: .round))
+        }
+
+        // Ripples where the finger lands (a hold's, when its digit goes in).
         if !reduceMotion {
             for tap in demo.taps {
-                let x = t - tap.time
+                let x = t - tap.time - (tap.hold ? SmartEntryDemo.holdTime : 0)
                 guard x >= 0 && x < 0.55 else { continue }
                 let p = demo.point(tap), u = x / 0.55
                 let r = cell * (0.3 + 0.45 * u)

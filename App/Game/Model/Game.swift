@@ -522,6 +522,29 @@ final class Game {
         perform(.toggleNote(digit: d, cell: c, kind: kind, confirms: confirms))
     }
 
+    /// Tap and hold on the smart pad: enter `d` in `c` as a digit, whatever Smart Entry would make
+    /// of the press (a digit it can't prove, or no note there). It's a placement like a typed one,
+    /// so a wrong digit counts as a mistake. Holding a cell's own digit leaves it alone. Returns
+    /// whether the hold was the smart pad's, so the press doesn't also act as a tap.
+    @discardableResult
+    func holdDigit(_ d: Int, at c: Int) -> Bool {
+        let t = trace("holdDigit", ["digit": d, "cell": c]); defer { t.end() }
+        guard usesSmartPad, !autoCompleting else { return false }
+        if values[c] != UInt8(d) && !isGiven(c) { place(d, at: c) }
+        return true
+    }
+
+    /// Holding a smart pad key: with a cell selected, its digit goes in there (`holdDigit`).
+    /// Returns whether it did anything, so the key's own tap is skipped.
+    @discardableResult
+    func holdKey(_ d: Int) -> Bool {
+        let t = trace("holdKey", ["digit": d]); defer { t.end() }
+        guard usesSmartPad, multiSelection.isEmpty, let c = selected else { return false }
+        holdDigit(d, at: c)
+        if values[c] != 0 { selected = nil }
+        return true
+    }
+
     /// Right-click: remove the armed digit's note from a cell (never adds one).
     func removeArmedNote(at c: Int) {
         let t = trace("removeArmedNote", ["cell": c]); defer { t.end() }

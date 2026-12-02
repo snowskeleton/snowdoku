@@ -2,7 +2,7 @@ import Foundation
 
 /// The script of one Smart Entry example, played by `SmartEntryDemoView`: a row of the board, the
 /// notes pad under it, and the taps a fingertip makes. Each tap removes one note; the last tap is
-/// on the last note left, and enters it as a digit.
+/// on the last note left, and enters it as a digit, or is a hold that enters a digit anyway.
 struct SmartEntryDemo {
     /// One tap: removes `digit` from `cell`'s notes, or adds it (`adds`). On the pad (`onKey`) or
     /// on the cell itself.
@@ -12,7 +12,12 @@ struct SmartEntryDemo {
         let digit: Int
         let onKey: Bool
         var adds = false
+        /// Tap and hold: the digit goes in once the hold is long enough (`holdTime`).
+        var hold = false
     }
+
+    /// How long the fingertip holds before a hold's digit goes in, as on the board.
+    static let holdTime = 0.6
 
     /// Givens in the row (column index 0–8 → digit).
     let digits: [Int: Int]
@@ -33,6 +38,8 @@ struct SmartEntryDemo {
 
     /// The last tap: the note it lands on goes in as a digit.
     var entry: Tap { taps[taps.count - 1] }
+    /// When the digit goes in: at the last tap, or once its hold is long enough.
+    var entryTime: Double { entry.time + (entry.hold ? Self.holdTime : 0) }
 
     /// Tap the 4 out of every other cell in the row, and the last 4 left goes in.
     static let house: SmartEntryDemo = {
@@ -58,6 +65,16 @@ struct SmartEntryDemo {
             accessibilityLabel: "A cell with the notes 2, 5, and 8 is selected. A finger taps 2 and 8 on the notes pad, removing them, then taps 5, the last note left, and it goes in as a digit.")
     }()
 
+    /// The 8 is chosen, and the second cell could be 3 or 8: a tap would only take the note out.
+    /// Holding the cell enters the 8 anyway.
+    static let hold: SmartEntryDemo = SmartEntryDemo(
+        digits: [0: 5, 2: 1, 4: 7, 7: 2],
+        notes: [1: [3, 8], 3: [4, 8, 9], 5: [3, 6], 6: [4, 6, 9], 8: [3, 8, 9]],
+        armed: 8, selected: nil,
+        taps: [Tap(time: 1.4, cell: 1, digit: 8, onKey: false, hold: true)],
+        loop: 5.2,
+        accessibilityLabel: "With the 8 chosen on the notes pad, a finger touches a cell with the notes 3 and 8 and holds it there. A ring fills around the finger, and the 8 goes in as a digit.")
+
     /// Where a tap lands, in cells.
     func point(_ tap: Tap) -> CGPoint {
         tap.onKey ? CGPoint(x: Double(tap.digit) - 0.5, y: Self.padTop + Self.keyHeight / 2)
@@ -67,7 +84,7 @@ struct SmartEntryDemo {
     /// When `digit` leaves `cell`'s notes (removed, or swept away by the entry), if it does.
     func removal(of digit: Int, in cell: Int) -> Double? {
         if let tap = taps.first(where: { $0.cell == cell && $0.digit == digit && !$0.adds }) { return tap.time }
-        return cell == entry.cell ? entry.time : nil
+        return cell == entry.cell ? entryTime : nil
     }
 
     /// When a tap adds `digit` to `cell`'s notes, if one does.
@@ -110,13 +127,14 @@ struct SmartEntryDemo {
             let start = taps[i].time + 0.2, end = taps[i + 1].time - 0.15
             point = lerp(points[i], points[i + 1], ease((t - start) / (end - start)))
         } else {
-            let u = ease((t - entry.time - 0.6) / 0.6)
+            let u = ease((t - entryTime - 0.6) / 0.6)
             let last = points[points.count - 1]
             point = lerp(last, CGPoint(x: last.x + rest.x, y: last.y + rest.y), u)
             opacity = 1 - u
         }
         let press = taps.map { tap -> Double in
-            let x = t - tap.time
+            // A hold keeps the fingertip pressed down until the digit goes in.
+            let x = tap.hold && t > tap.time ? max(0, t - tap.time - Self.holdTime) : t - tap.time
             return x < 0 ? max(0, 1 + x / 0.1) : max(0, 1 - x / 0.18)
         }.max() ?? 0
         return Finger(point: point, opacity: opacity, press: press)

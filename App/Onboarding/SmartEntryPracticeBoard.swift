@@ -3,7 +3,8 @@ import Foundation
 /// The practice row in the Smart Entry introduction: the same row and notes pad as a
 /// `SmartEntryDemo`, played by the player. It uses a simplified Smart Entry, the version the
 /// introduction teaches: tapping a note that's the last in its cell, or the last of its digit in
-/// the row, enters it; any other note tap toggles the note.
+/// the row, enters it; any other note tap toggles the note. Holding a cell enters the chosen
+/// digit whatever its notes say (`hold`).
 struct SmartEntryPracticeBoard: Equatable {
     let givens: [Int: Int]
     var entered: [Int: Int] = [:]
@@ -15,6 +16,8 @@ struct SmartEntryPracticeBoard: Equatable {
     /// The cell entered last (for its flash), and how many entries so far.
     var lastEntry: Int?
     var entries = 0
+    /// How many entries came from holding a cell or key.
+    var holds = 0
 
     init(_ demo: SmartEntryDemo) {
         givens = demo.digits
@@ -47,6 +50,17 @@ struct SmartEntryPracticeBoard: Equatable {
             cell.insert(d)
         }
         notes[c] = cell
+    }
+
+    /// Tap and hold: the digit goes in the cell, unless the row already has it.
+    mutating func hold(_ d: Int, at c: Int) {
+        guard value(c) == nil, !(0..<9).contains(where: { value($0) == d }) else { return }
+        enter(d, at: c)
+        holds += 1
+    }
+
+    mutating func holdCell(_ c: Int) {
+        if let a = armed { hold(a, at: c) } else { tapCell(c) }
     }
 
     /// Places the digit and clears it from the row's notes, as the game does.

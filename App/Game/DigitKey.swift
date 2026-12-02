@@ -11,6 +11,9 @@ struct DigitKey: View {
     var showsRemaining = true
     /// A notes key drawn as a big digit: the Smart Entry pad, whose notes become digits when earned.
     var drawnBig = false
+    /// When a hold entered the digit, so the tap the same touch ends with is skipped. A time, not
+    /// a flag, so a touch that slid off the key (no tap) can't swallow a later tap.
+    @State private var heldAt: Date?
     @ScaledMetric(relativeTo: .title) private var digitSize = 28.0
     @ScaledMetric(relativeTo: .body) private var noteSize = 15.0
 
@@ -22,7 +25,11 @@ struct DigitKey: View {
     var body: some View {
         let left = game.remaining(digit)
         let armed = game.armed == ArmedDigit(digit: digit, mode: mode)
-        Button { game.tapDigit(digit, mode: mode) } label: {
+        Button {
+            if let h = heldAt, Date.now.timeIntervalSince(h) < 10 { heldAt = nil; return }
+            heldAt = nil
+            game.tapDigit(digit, mode: mode)
+        } label: {
             ZStack(alignment: looksSmall ? notePosition : .center) {
                 Color.clear
                 if looksSmall {
@@ -39,6 +46,13 @@ struct DigitKey: View {
             .frame(maxWidth: .infinity, minHeight: height, maxHeight: height)
         }
         .buttonStyle(PadKeyStyle(armed: armed, small: looksSmall, finished: left == 0))
+        // The smart pad: holding the key with a cell selected enters the digit there as a digit,
+        // whatever Smart Entry would make of a tap (`Game.holdKey`). (A simultaneous gesture:
+        // `onLongPressGesture` on a Button never fires.)
+        .simultaneousGesture(LongPressGesture(minimumDuration: 0.4).onEnded { _ in
+            if drawnBig && game.holdKey(digit) { heldAt = .now }
+        }, including: drawnBig ? .all : .subviews)
+        .accessibilityAction(named: "Enter as digit") { if drawnBig { game.holdKey(digit) } }
         .accessibilityLabel(looksSmall ? "\(noteKind == .center ? "Center note" : "Note") \(digit)" : "\(digit), \(left) remaining")
         .accessibilityValue(left == 0 ? "finished" : "")
         .accessibilityAddTraits(armed ? .isSelected : [])

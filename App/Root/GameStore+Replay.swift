@@ -98,6 +98,8 @@ extension GameStore {
         case "tapDigit": g.tapDigit(digit, small: flag("small"), kind: noteKind())
         case "clearSelection": g.clearSelection()
         case "place": g.place(digit, at: cell)
+        case "holdDigit": g.holdDigit(digit, at: cell)
+        case "holdKey": g.holdKey(digit)
         case "removeArmedNote": g.removeArmedNote(at: cell)
         case "beginStroke": g.beginStroke(at: cell, onePad: flag("onePad"))
         case "extendStroke": g.extendStroke(to: cell)

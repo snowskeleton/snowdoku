@@ -45,7 +45,8 @@ struct BoardView: View {
                 game.tapCell(cellIndex(at: p, cell: cell), asNote: shiftClickNotes && shift)
             })
             // A long press switches between entering values and notes, then letting go enters the
-            // armed digit in the new mode (or selects, with nothing armed), like a tap.
+            // armed digit in the new mode (or selects, with nothing armed), like a tap. On the smart
+            // pad it enters the armed digit as a digit (`Game.holdDigit`).
             .gesture(BoardLongPress { press($0, cell: cell) })
             #else
             .onTapGesture(coordinateSpace: .local) { p in
@@ -68,7 +69,11 @@ struct BoardView: View {
     func press(_ e: BoardPressEvent, cell: CGFloat) {
         switch e {
         case let .began(p):
-            pressedCell = cellIndex(at: p, cell: cell)
+            let c = cellIndex(at: p, cell: cell)
+            // On the smart pad, holding a cell enters the armed digit there as a digit, whatever
+            // Smart Entry would make of a tap; the release does nothing more.
+            if let a = game.armed, game.holdDigit(a.digit, at: c) { return }
+            pressedCell = c
             game.switchEntryMode(onePad: padLayout == .onePad)
         case .ended:
             if let c = pressedCell { game.tapCell(c) }
