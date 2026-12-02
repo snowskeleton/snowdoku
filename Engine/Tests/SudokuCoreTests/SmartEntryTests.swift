@@ -22,7 +22,7 @@ import Testing
         mutating func place(_ d: Int, at c: Int) { values[c] = UInt8(d); notes[c] = 0; ruledOut[c] = 0; declined[c] = 0 }
 
         func proven(_ d: Int, at c: Int) -> Bool {
-            SmartEntry.isProven(d, at: c, values: values, ruledOut: ruledOut, declined: declined)
+            SmartEntry.isProven(d, at: c, values: values, notes: notes, ruledOut: ruledOut, declined: declined)
         }
     }
 
@@ -107,7 +107,18 @@ import Testing
         p.note([2], [7]); p.remove(7, at: [2])
         #expect(!p.proven(2, at: 0), "ruling out a 7 says nothing about the 2")
         p.note([2], [2]); p.remove(2, at: [2])
-        #expect(p.proven(2, at: 0))
+        #expect(!p.proven(2, at: 0), "r1c1 has no 2 noted: only the board counts")
+        p.note([0], [2])
+        #expect(p.proven(2, at: 0), "noted: the player's elimination in r1c3 counts")
+    }
+
+    @Test func anUnnotedDigitCountsOnlyTheBoard() {
+        // The player's eliminations prove a 3 in r5c5 only once they've noted it there.
+        var p = Self.threeOrEight()
+        p.note([40], [8]); p.remove(8, at: [40])
+        #expect(!p.proven(3, at: 40), "8 was ruled out, but the 3 isn't noted")
+        p.note([40], [3])
+        #expect(p.proven(3, at: 40))
     }
 
     @Test func aFullHouse() {

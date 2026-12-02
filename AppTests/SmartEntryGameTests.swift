@@ -121,6 +121,50 @@ import SudokuCore
         #expect(game.values[c] == 0 && game.notes[c] == 0)
     }
 
+    @Test func aDragTakenBackAndAnUnnotedDigitProveNothing() {
+        // A real game's box 9 (r7c7 2, r8 6 3 9, r9c9 1): a 4 can only go in r7c8 or r9c8, since
+        // r7c9 and r9c7 see given 4s. A drag noted 4s in r9c8 and r7c8, a drag back took them out,
+        // and a tap on r9c8 entered the 4 as if the player had ruled it out of r7c8.
+        let grid = Grid("001000400009703000000002085010400760803050004000007000000030200000000639002000001")!
+        guard case .unique(let solution) = BruteForce.analyze(grid) else { fatalError("not unique") }
+        let game = Game(GeneratedPuzzle(puzzle: grid, solution: solution, rating: Rater.rate(grid, solution: solution)))
+        let (r9c8, r7c8) = (Self.cell(9, 8), Self.cell(7, 8))
+        game.armed = ArmedDigit(digit: 4, small: true, kind: .grid)
+        for _ in 0..<2 {
+            game.beginStroke(at: r9c8, onePad: false)
+            game.extendStroke(to: Self.cell(8, 8))
+            game.extendStroke(to: r7c8)
+            game.endStroke()
+        }
+        #expect(game.notes[r9c8] == 0 && game.notes[r7c8] == 0)
+        #expect(game.journal.ruledOut[r7c8] == 0, "the second drag took the first one back")
+        game.tapCell(r9c8)
+        #expect(game.values[r9c8] == 0 && game.notes[r9c8] == Mask.bit(4), "nothing forces it: just a note")
+        game.tapCell(r9c8)
+        #expect(game.values[r9c8] == 0 && game.notes[r9c8] == 0)
+    }
+
+    @Test func anUnnotedDigitIgnoresTheNotesTheyRuledOut() {
+        // r1c3 could be 1, 2 or 4 from the board. The player rules 4 out of the rest of box 1
+        // (r3c1 sees r5c1's 4): with the 4 noted in r1c3, their eliminations prove it there;
+        // without the note, only the board counts.
+        let r1c3 = Self.cell(1, 3)
+        game.fillNotes()
+        game.toggleNote(4, at: r1c3)
+        #expect(game.notes[r1c3] & Mask.bit(4) == 0)
+        // A drag (which never enters a digit) takes the 4s out of r2c2 and r2c3.
+        arm(4)
+        game.beginStroke(at: Self.cell(2, 2), onePad: false)
+        game.extendStroke(to: Self.cell(2, 3))
+        game.endStroke()
+        #expect(game.notes[Self.cell(2, 2)] & Mask.bit(4) == 0 && game.notes[Self.cell(2, 3)] & Mask.bit(4) == 0)
+        game.toggleNote(2, at: Self.cell(9, 7))   // so the next press isn't a stray taken back
+        game.toggleNote(4, at: r1c3)
+        #expect(game.values[r1c3] == 0 && game.notes[r1c3] & Mask.bit(4) != 0, "not noted: only the board counts")
+        game.toggleNote(4, at: r1c3)
+        #expect(game.values[r1c3] == 4, "noted: the player's eliminations prove it")
+    }
+
     // MARK: The smart pad (big digits that enter notes)
 
     @Test func theSmartPadHasNoModeSwitch() {

@@ -614,6 +614,9 @@ final class Game {
         var kind: NoteKind
         var adding: Bool
         var cells: [Int] = []
+        /// The notes the move before the edit added (`Journal.justNoted`), kept for its later cells,
+        /// which amend the edit's own action: a drag back over a drag's notes takes them all back.
+        var justNoted: Set<Candidate> = []
         /// An unrevealed mistake stopped it (`mayMove`); it changes nothing more.
         var stopped = false
     }
@@ -719,11 +722,12 @@ final class Game {
         if e.cells.count == 1 {
             // Only before the edit's first change: a wrong digit it placed itself doesn't stop it.
             guard mayMove(touching: [c]) else { e.stopped = true; e.cells = []; return }
+            e.justNoted = journal.justNoted
             perform(command)
             return
         }
         guard case let .apply(_, cellChanges) = BoardRules.resolve(.setNote(digit: e.digit, cells: [c], adding: e.adding, kind: e.kind),
-                                                                   in: journal, settings: rules) else { return }
+                                                                   in: journal, settings: rules, justNoted: e.justNoted) else { return }
         if journal.amend(with: cellChanges, command: command) {
             checkDrill()
         } else {

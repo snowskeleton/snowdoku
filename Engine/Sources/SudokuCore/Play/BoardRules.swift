@@ -30,8 +30,12 @@ public enum BoardRules {
         case nothing
     }
 
-    public static func resolve(_ command: Command, in j: Journal, settings: Settings) -> Outcome {
+    /// - Parameter justNoted: the notes the move before added, if not the journal's latest action's
+    ///   (`Journal.justNoted`): a drag extended cell by cell amends its own action, so it passes the
+    ///   ones from before it began, and taking back a whole drag is a stray, not eliminations.
+    public static func resolve(_ command: Command, in j: Journal, settings: Settings, justNoted: Set<Candidate>? = nil) -> Outcome {
         var e = BoardEdit(j, autoRemoveNotes: settings.autoRemoveNotes)
+        let justNoted = justNoted ?? j.justNoted
         switch command {
         case let .place(d, c):
             let v = j.values[c]
@@ -53,14 +57,14 @@ public enum BoardRules {
             } else if smart && proves(d, at: c, in: j) {
                 e.place(d, at: c, cause: .smartEntry)
             } else if j.notes[c] & Mask.bit(d) != 0 {
-                e.removeNote(d, at: c, cause: removal(d, at: c, in: j))
+                e.removeNote(d, at: c, cause: justNoted.contains(Candidate(c, d)) ? .takenBack : .direct)
             } else {
                 e.addNote(d, at: c, style: kind)
             }
 
         case let .setNote(d, cells, adding, kind):
             for c in cells where j.values[c] == 0 && (j.notes[c] & Mask.bit(d) != 0) != adding {
-                if adding { e.addNote(d, at: c, style: kind) } else { e.removeNote(d, at: c, cause: removal(d, at: c, in: j)) }
+                if adding { e.addNote(d, at: c, style: kind) } else { e.removeNote(d, at: c, cause: justNoted.contains(Candidate(c, d)) ? .takenBack : .direct) }
             }
 
         case let .clear(cells):
@@ -107,16 +111,10 @@ public enum BoardRules {
         return .apply(command, changes)
     }
 
-    /// Smart Entry: whether pressing `d` on `c` enters the digit, because the board and the
-    /// player's eliminations leave nothing else (`SmartEntry.isProven`). Noted or not.
+    /// Smart Entry: whether pressing `d` on `c` enters the digit, because the board (and, for a
+    /// noted digit, the player's eliminations) leave nothing else (`SmartEntry.isProven`).
     public static func proves(_ d: Int, at c: Int, in j: Journal) -> Bool {
-        SmartEntry.isProven(d, at: c, values: j.values, ruledOut: j.ruledOut, declined: j.declined)
-    }
-
-    /// A note the player removes is ruled out, unless the move before added it: that's a stray
-    /// touch taken back, which rules nothing out.
-    static func removal(_ d: Int, at c: Int, in j: Journal) -> Change.Cause {
-        j.justNoted.contains(Candidate(c, d)) ? .takenBack : .direct
+        SmartEntry.isProven(d, at: c, values: j.values, notes: j.notes, ruledOut: j.ruledOut, declined: j.declined)
     }
 
     /// Takes Smart Entry's digit `d` back out of `c`. Right after it went in, the cell gets back
