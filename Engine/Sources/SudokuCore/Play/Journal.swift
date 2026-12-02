@@ -42,9 +42,19 @@ public struct Journal: Sendable, Equatable {
     public private(set) var values: [UInt8]
     public private(set) var notes: [DigitMask]
     public private(set) var styles: [NoteKind]
-    /// Every note each cell has had since it last held a digit. Smart Entry and hints use it
-    /// to tell notes the player ruled out from ones they haven't written yet.
+    /// Every note each cell has had since it last held a digit. Hints use it to tell notes the
+    /// player removed from ones they haven't written yet.
     public private(set) var everNoted: [DigitMask]
+    /// The notes each cell lost to an elimination: removed by the player (not a stray note taken
+    /// back at once), cleared by a placed digit, or eliminated by a hint. Adding a note back, Erase
+    /// and Clear All Notes undo it; Unfill isn't an elimination. Kept while the cell holds a digit
+    /// (which the rule ignores), so a digit taken back out finds them again. Smart Entry's
+    /// evidence (`SmartEntry.isProven`).
+    public private(set) var ruledOut: [DigitMask]
+    /// Digits taken back out of each cell right after Smart Entry put them in
+    /// (`Change.Cause.declined`), until the player notes them there again or the cell next holds
+    /// a digit.
+    public private(set) var declined: [DigitMask]
     /// Notes Fill added that nothing has touched since: what Unfill takes back out.
     public private(set) var fillOwned: [DigitMask]
     /// Notes the last Unfill took out that nothing has touched since: what Fill puts back.
@@ -63,6 +73,8 @@ public struct Journal: Sendable, Equatable {
         notes = start.map(\.notes)
         styles = start.map(\.style)
         everNoted = notes
+        ruledOut = Array(repeating: 0, count: 81)
+        declined = Array(repeating: 0, count: 81)
         fillOwned = Array(repeating: 0, count: 81)
         refillable = Array(repeating: 0, count: 81)
     }
@@ -197,6 +209,7 @@ public struct Journal: Sendable, Equatable {
         case .clearAllNotes:
             fillOwned = Array(repeating: 0, count: 81)
             refillable = Array(repeating: 0, count: 81)
+            ruledOut = Array(repeating: 0, count: 81)
         case .fill, .fillAll, .refill:
             refillable = Array(repeating: 0, count: 81)
         default:
@@ -212,6 +225,20 @@ public struct Journal: Sendable, Equatable {
         notes[c] = ch.after.notes
         styles[c] = ch.after.style
         if ch.after.value != 0 { everNoted[c] = 0 } else { everNoted[c] |= ch.after.notes }
+        if ch.after.value != 0 {
+            // A digit keeps the cell's eliminations, so taking it back out (a decline) finds them.
+            declined[c] = 0
+        } else {
+            switch command {
+            case .clear, .clearAllNotes:
+                ruledOut[c] = 0   // Erase or Clear All Notes: the player starts over
+            default:
+                ruledOut[c] &= ~ch.addedNotes
+                declined[c] &= ~ch.addedNotes
+                if ch.cause == .direct || ch.cause == .autoRemoved { ruledOut[c] |= ch.before.notes & ~ch.after.notes }
+                if ch.cause == .declined && ch.before.value != 0 { declined[c] |= Mask.bit(Int(ch.before.value)) }
+            }
+        }
         switch command {
         case .fill, .fillAll, .refill:
             fillOwned[c] = (fillOwned[c] | ch.addedNotes) & ch.after.notes
@@ -232,6 +259,8 @@ public struct Journal: Sendable, Equatable {
         notes = start.map(\.notes)
         styles = start.map(\.style)
         everNoted = notes
+        ruledOut = Array(repeating: 0, count: 81)
+        declined = Array(repeating: 0, count: 81)
         fillOwned = Array(repeating: 0, count: 81)
         refillable = Array(repeating: 0, count: 81)
         for k in 0..<cursor {

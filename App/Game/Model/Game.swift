@@ -357,7 +357,7 @@ final class Game {
         case .player:
             if let p = a.placement {
                 placed(p)
-            } else if case .toggleNote = a.command {
+            } else if case .toggleNote = a.command, !a.changes.contains(where: { $0.cause == .declined }) {
                 breakFirstRun()
             } else if case .setNote = a.command {
                 breakFirstRun()
@@ -444,11 +444,12 @@ final class Game {
         lastDigit = nil
     }
 
-    /// A digit entered in one cell in `mode`: a note toggle or a placement. On the smart pad, the
-    /// digit already in the cell takes it out, as there's no Digits mode to do it with.
+    /// A digit entered in one cell in `mode`: a note toggle or a placement. On the smart pad, which
+    /// has no Digits mode, the digit already in the cell takes it back out (`BoardRules.decline`),
+    /// and another digit there is refused, as typo protection would.
     private func enter(_ d: Int, _ mode: EntryMode, at c: Int, asNote: Bool = false) {
-        if mode.isNote && usesSmartPad && values[c] == UInt8(d) {
-            place(d, at: c)
+        if let k = mode.noteKind, usesSmartPad, values[c] != 0 {
+            if values[c] == UInt8(d) { toggleNote(d, at: c, kind: k) } else if !isGiven(c) && !isComplete { refuse(c) }
         } else if let k = mode.noteKind {
             toggleNote(d, at: c, kind: k)
         } else if asNote {
@@ -510,12 +511,14 @@ final class Game {
         perform(.place(digit: d, cell: c))
     }
 
-    /// Adding a note also sets how the cell draws its notes. `confirms`: tapping a note the
-    /// player's notes have earned enters it as a digit instead ("Smart Entry", `BoardRules`);
-    /// right-click, which only ever removes, passes false.
+    /// Adding a note also sets how the cell draws its notes. `confirms`: with Smart Entry, a press
+    /// on a digit the board and the player's eliminations prove enters it instead, and one on
+    /// that digit in its own cell takes it back out (`BoardRules`); right-click, which only ever
+    /// removes, passes false.
     func toggleNote(_ d: Int, at c: Int, kind: NoteKind = .grid, confirms: Bool = true) {
         let t = trace("toggleNote", ["digit": d, "cell": c, "kind": kind.rawValue, "confirms": confirms]); defer { t.end() }
-        guard !isComplete, values[c] == 0, inSpotlight(c), mayMove() else { return }
+        let declines = confirms && usesSmartPad && values[c] == UInt8(d) && !isGiven(c)
+        guard !isComplete, values[c] == 0 || declines, inSpotlight(c), mayMove(touching: [c]) else { return }
         perform(.toggleNote(digit: d, cell: c, kind: kind, confirms: confirms))
     }
 

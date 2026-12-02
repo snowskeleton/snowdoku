@@ -64,10 +64,11 @@ import Testing
         var rng = SystemRandomNumberGenerator()
         for _ in 0..<400 {
             let c = Int.random(in: 0..<81, using: &rng), d = Int.random(in: 1...9, using: &rng)
-            switch Int.random(in: 0..<10, using: &rng) {
+            switch Int.random(in: 0..<11, using: &rng) {
             case 0..<4: run(.toggleNote(digit: d, cell: c, kind: .auto, confirms: true))
             case 4: run(.place(digit: d, cell: c))
             case 5: run(.clear(cells: [c]))
+            case 10: run(.toggleNote(digit: d, cell: c, kind: .auto, confirms: true)); run(.toggleNote(digit: d, cell: c, kind: .auto, confirms: true))
             case 6: run(.fill(kind: .grid))
             case 7: j.undo(at: t)
             case 8: j.redo(at: t)
@@ -77,11 +78,13 @@ import Testing
         let r = try reloaded()
         #expect(r.values == j.values && r.notes == j.notes && r.styles == j.styles)
         #expect(r.everNoted == j.everNoted && r.fillOwned == j.fillOwned && r.refillable == j.refillable)
+        #expect(r.ruledOut == j.ruledOut && r.declined == j.declined)
         #expect(r.cursor == j.cursor && r.timeline == j.timeline)
         // Undoing everything gets back to the start.
         var u = j
         while u.canUndo { u.undo(at: 0) }
         #expect(u.board == u.start && u.everNoted == u.start.map(\.notes))
+        #expect(u.ruledOut.allSatisfy { $0 == 0 } && u.declined.allSatisfy { $0 == 0 })
     }
 
     @Test mutating func countsSurviveUndoAndReload() throws {
@@ -174,5 +177,115 @@ import Testing
         run(.place(digit: 2, cell: Self.cell(2, 3)))
         #expect(j.fillOwned[Self.cell(2, 3)] == 0)
         #expect(j.fillOwned[Self.cell(2, 2)] & Mask.bit(2) == 0, "the auto-removed note is touched too")
+    }
+
+    // MARK: Smart Entry (positions in the puzzle: r1c3 can be 1 2 4 and is 4; r1c4 is 2 or 6)
+
+    mutating func tap(_ d: Int, _ r: Int, _ c: Int) { run(.toggleNote(digit: d, cell: Self.cell(r, c), kind: .grid, confirms: true)) }
+
+    @Test mutating func aProvenDigitGoesInOnTheFirstPress() {
+        // r5c3 is box 4's only 6: no note, no double-tap.
+        tap(6, 5, 3)
+        #expect(j.values[Self.cell(5, 3)] == 6 && j.latestAction!.changes.first!.cause == .smartEntry)
+    }
+
+    @Test mutating func removedNotesAreRuledOutAndAddingOneBackUnrulesIt() {
+        let c = Self.cell(1, 3)
+        for d in [1, 2, 4] { tap(d, 1, 3) }
+        tap(1, 1, 3)
+        #expect(j.ruledOut[c] == Mask.bit(1))
+        tap(1, 1, 3)
+        #expect(j.ruledOut[c] == 0 && j.notes[c] & Mask.bit(1) != 0)
+    }
+
+    @Test mutating func aStrayNoteTakenBackRulesNothingOut() {
+        let c = Self.cell(1, 3)
+        tap(1, 1, 3); tap(1, 1, 3)          // a mis-tap, cleared at once
+        #expect(j.latestAction!.changes.first!.cause == .takenBack && j.ruledOut[c] == 0)
+        tap(2, 1, 3)
+        tap(1, 9, 1)                         // any other move
+        tap(2, 1, 3)                         // meant to take it out
+        #expect(j.values[c] == 0 && j.notes[c] == 0, "1 and 4 were never ruled out")
+    }
+
+    @Test mutating func unfillClearAllAndEraseRuleNothingOut() {
+        let c = Self.cell(1, 3)
+        run(.fill(kind: .grid)); run(.fill(kind: .grid))
+        #expect(j.notes.allSatisfy { $0 == 0 } && j.ruledOut.allSatisfy { $0 == 0 }, "Unfill isn't an elimination")
+        run(.fillAll(kind: .grid))
+        tap(1, 1, 3)
+        #expect(j.ruledOut[c] == Mask.bit(1))
+        run(.clear(cells: [c]))
+        #expect(j.ruledOut[c] == 0, "Erase starts the cell over")
+        run(.fillAll(kind: .grid)); tap(1, 1, 3)
+        run(.clearAllNotes)
+        #expect(j.ruledOut.allSatisfy { $0 == 0 })
+        tap(1, 1, 3); tap(1, 9, 1); tap(1, 1, 3)
+        #expect(j.values[c] == 0, "a first note after starting over proves nothing")
+    }
+
+    @Test mutating func aDragThatOvershootsTwiceEntersNothing() {
+        run(.setNote(digit: 2, cells: [Self.cell(1, 3), Self.cell(1, 4), Self.cell(1, 6)], adding: true, kind: .grid))
+        tap(2, 1, 6)
+        tap(2, 1, 4)
+        #expect(j.values[Self.cell(1, 4)] == 0 && j.notes[Self.cell(1, 4)] == 0)
+    }
+
+    @Test mutating func oneRuledOutCellDoesntProveAHouse() {
+        for d in [1, 2, 4] { tap(d, 1, 3) }
+        tap(2, 1, 3)                         // 2 ruled out of r1c3
+        tap(2, 1, 4); tap(6, 1, 4)
+        tap(2, 1, 4)                         // and out of r1c4: it's elsewhere in row 1
+        #expect(j.values[Self.cell(1, 4)] == 0 && j.notes[Self.cell(1, 4)] == Mask.bit(6))
+    }
+
+    @Test mutating func otherDigitsNotesDontAccountForThisOne() {
+        // A digit at a time: 2s across row 1 (a 4 where 2 can't go), then the first 8.
+        for c in [3, 4, 6, 8, 9] { tap(2, 1, c) }
+        tap(4, 1, 7); tap(8, 1, 7)
+        tap(1, 9, 1)
+        tap(8, 1, 7)
+        #expect(j.values[Self.cell(1, 7)] == 0 && j.notes[Self.cell(1, 7)] == Mask.bit(4))
+    }
+
+    @Test mutating func pressingTheDigitRightAfterDeclinesItNotesAndPeersBack() {
+        let c = Self.cell(1, 3), peer = Self.cell(2, 3)
+        run(.fillAll(kind: .grid))
+        tap(1, 1, 3); tap(4, 1, 3)           // leaves 2, wrongly
+        tap(2, 1, 3)
+        #expect(j.values[c] == 2 && j.notes[peer] & Mask.bit(2) == 0)
+        tap(2, 1, 3)
+        #expect(j.values[c] == 0 && j.notes[c] == 0, "the digit goes, and so does its note")
+        #expect(j.notes[peer] & Mask.bit(2) != 0, "the peers' 2s come back")
+        #expect(j.declined[c] == Mask.bit(2))
+        tap(2, 1, 3)
+        #expect(j.values[c] == 0 && j.notes[c] == Mask.bit(2), "declined: the next press only notes it")
+        #expect(j.declined[c] == 0, "noting it again ends the decline")
+        tap(2, 1, 3)
+        #expect(j.values[c] == 2, "so the press after enters it again")
+        j.undo(at: t); j.undo(at: t)
+        #expect(j.values[c] == 0 && j.declined[c] == Mask.bit(2))
+        j.undo(at: t)
+        #expect(j.values[c] == 2 && j.declined[c] == 0, "undoing the decline puts the digit back")
+    }
+
+    @Test mutating func pressingTheDigitLaterJustEmptiesTheCell() {
+        let c = Self.cell(5, 3)
+        tap(6, 5, 3)
+        tap(1, 9, 1)
+        tap(6, 5, 3)
+        #expect(j.values[c] == 0 && j.notes[c] == 0 && j.declined[c] == Mask.bit(6))
+        tap(6, 5, 3)
+        #expect(j.values[c] == 0 && j.notes[c] == Mask.bit(6), "declined: the next press only notes it")
+        tap(6, 5, 3)
+        #expect(j.values[c] == 6)
+    }
+
+    @Test mutating func aDifferentDigitOnAFilledCellDoesNothing() {
+        tap(6, 5, 3)
+        #expect(run(.toggleNote(digit: 3, cell: Self.cell(5, 3), kind: .grid, confirms: true)) == .nothing)
+        settings.smartEntry = false
+        tap(1, 9, 1)
+        #expect(run(.toggleNote(digit: 6, cell: Self.cell(5, 3), kind: .grid, confirms: true)) == .nothing, "no decline without Smart Entry")
     }
 }

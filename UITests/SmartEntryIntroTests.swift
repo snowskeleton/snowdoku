@@ -46,16 +46,8 @@ final class SmartEntryIntroTests: XCTestCase {
         app.buttons["5, notes"].tap()
         XCTAssertEqual(label(5), "Practice cell 5, 5")
         XCTAssertTrue(app.staticTexts["That's it!"].exists)
-        app.buttons["Next"].tap()
-
-        // Try 3: the 7 is armed. Double-tap the empty middle cell.
-        XCTAssertEqual(label(5), "Practice cell 5, empty")
-        cell(5).tap()
-        XCTAssertEqual(label(5), "Practice cell 5, notes 7")
-        cell(5).tap()
-        XCTAssertEqual(label(5), "Practice cell 5, 7")
-        XCTAssertTrue(app.buttons["Try Again"].exists)
-        snapshot("try 3 done")
+        XCTAssertTrue(app.buttons["Try Again"].exists, "two tries")
+        snapshot("try 2 done")
 
         // Customize closes the introduction and opens Settings → Smart Grid → Smart Entry.
         app.scroll(to: app.buttons["Customize"])

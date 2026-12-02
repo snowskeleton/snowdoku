@@ -1,7 +1,7 @@
 /// The one place board changes are worked out: a command, the journal it applies to and the
 /// player's settings in, the cells it changes out (with why each one changed). Placing a digit
-/// clears the cell's notes and its peers' copies, a note tap Smart Entry has earned becomes
-/// the digit, Fill toggles, and so on, the same whoever asked: a tap, a drag, a hint, auto-complete.
+/// clears the cell's notes and its peers' copies, a note press on a digit Smart Entry proves
+/// becomes the digit, Fill toggles, and so on, the same whoever asked: a tap, a drag, a hint, auto-complete.
 public enum BoardRules {
     public struct Settings: Sendable {
         /// Placing a digit removes that digit's notes from the cell's peers.
@@ -10,7 +10,8 @@ public enum BoardRules {
         public var protectValues: Bool
         /// Entering the digit just placed again takes the placement back (an undo).
         public var reenterUndoes: Bool
-        /// A note tap the player's notes have earned enters the digit (`SmartEntry`).
+        /// A note press on a digit the board and the player's eliminations prove enters it, and
+        /// one on that digit in its cell takes it back out (`SmartEntry`).
         public var smartEntry: Bool
 
         public init(autoRemoveNotes: Bool = true, protectValues: Bool = true, reenterUndoes: Bool = true, smartEntry: Bool = true) {
@@ -44,18 +45,22 @@ public enum BoardRules {
             }
 
         case let .toggleNote(d, c, kind, confirms):
-            guard j.values[c] == 0 else { return .nothing }
-            if confirms && settings.smartEntry && earns(d, at: c, in: j) {
+            let smart = confirms && settings.smartEntry
+            if j.values[c] != 0 {
+                // Smart Entry's pad has no Digits mode: the digit's key on its own cell declines it.
+                guard smart, j.values[c] == UInt8(d) else { return .nothing }
+                decline(d, at: c, in: j, &e)
+            } else if smart && proves(d, at: c, in: j) {
                 e.place(d, at: c, cause: .smartEntry)
             } else if j.notes[c] & Mask.bit(d) != 0 {
-                e.removeNote(d, at: c)
+                e.removeNote(d, at: c, cause: removal(d, at: c, in: j))
             } else {
                 e.addNote(d, at: c, style: kind)
             }
 
         case let .setNote(d, cells, adding, kind):
             for c in cells where j.values[c] == 0 && (j.notes[c] & Mask.bit(d) != 0) != adding {
-                if adding { e.addNote(d, at: c, style: kind) } else { e.removeNote(d, at: c) }
+                if adding { e.addNote(d, at: c, style: kind) } else { e.removeNote(d, at: c, cause: removal(d, at: c, in: j)) }
             }
 
         case let .clear(cells):
@@ -102,13 +107,35 @@ public enum BoardRules {
         return .apply(command, changes)
     }
 
-    /// Smart Entry: whether tapping note `d` in `c` should enter it. The placed digits alone
-    /// force it, or the player's notes earned it and it isn't a note the last move just added.
-    public static func earns(_ d: Int, at c: Int, in j: Journal) -> Bool {
-        guard j.notes[c] & Mask.bit(d) != 0 else { return false }
-        if SmartEntry.isForced(d, at: c, values: j.values) { return true }
-        return !j.justNoted.contains(Candidate(c, d))
-            && SmartEntry.isEarned(d, at: c, values: j.values, notes: j.notes, everNoted: j.everNoted)
+    /// Smart Entry: whether pressing `d` on `c` enters the digit, because the board and the
+    /// player's eliminations leave nothing else (`SmartEntry.isProven`). Noted or not.
+    public static func proves(_ d: Int, at c: Int, in j: Journal) -> Bool {
+        SmartEntry.isProven(d, at: c, values: j.values, ruledOut: j.ruledOut, declined: j.declined)
+    }
+
+    /// A note the player removes is ruled out, unless the move before added it: that's a stray
+    /// touch taken back, which rules nothing out.
+    static func removal(_ d: Int, at c: Int, in j: Journal) -> Change.Cause {
+        j.justNoted.contains(Candidate(c, d)) ? .takenBack : .direct
+    }
+
+    /// Takes Smart Entry's digit `d` back out of `c`. Right after it went in, the cell gets back
+    /// the notes it had, less `d`, and the peers get back the copies it cleared; later, the cell
+    /// is just emptied. Either way `d` is declined there (`Journal.declined`).
+    static func decline(_ d: Int, at c: Int, in j: Journal, _ e: inout BoardEdit) {
+        var before = CellState()
+        if j.latestPlacement == Candidate(c, d), let a = j.latestAction {
+            for ch in a.changes {
+                if ch.cell == c {
+                    before = ch.before
+                } else if ch.cause == .autoRemoved && j.values[ch.cell] == 0 {
+                    e.setNotes(j.notes[ch.cell] | ch.before.notes & Mask.bit(d), at: ch.cell, cause: .declined)
+                }
+            }
+        }
+        e.setValue(0, at: c, cause: .declined)
+        e.setNotes(before.notes & ~Mask.bit(d), at: c, cause: .declined)
+        if before.notes & ~Mask.bit(d) != 0 { e.setStyle(before.style, at: c, cause: .declined) }
     }
 
     /// The digits no placed peer rules out.

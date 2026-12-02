@@ -1,9 +1,9 @@
 import XCTest
 
-/// Smart Grid → Smart Entry: tapping a note the player's notes have proved (the cell's
-/// last note after others were removed, or the last note of its digit in a row, column or box
-/// that was worked out) enters it as a digit. Nothing fills by itself, never in another cell, and
-/// a note the previous tap added comes back out. With it on, the pad is just big digits that enter notes.
+/// Smart Grid → Smart Entry: pressing a digit the board and the player's eliminations prove (every
+/// other digit crossed out of the cell, or every other place in a row, column or box) enters it.
+/// Nothing fills by itself, never in another cell, and a stray note taken back proves nothing.
+/// Pressing the digit on its cell again takes it out. With it on, the pad is just big digits that enter notes.
 /// Positions are in `BoardInputTests.puzzle`; Fill gives every empty cell its candidates.
 final class SmartEntryTests: XCTestCase {
     var app: XCUIApplication!
@@ -54,9 +54,9 @@ final class SmartEntryTests: XCTestCase {
         XCTAssertEqual(label(2, 2), "Row 2, column 2, notes 4 7", "and clears its peers' 2s")
     }
 
-    func testASecondTapOnANoteJustAddedTakesItBackOut() {
+    func testAStrayNoteTakenBackProvesNothing() {
         launch()
-        // Box 1 once had a 1 in r1c3, so a 1 in r3c1 is the box's last one: earned.
+        // A 1 noted in r1c3 and taken back at once rules nothing out in box 1.
         tapNote(1, 1, 3)
         tapNote(1, 1, 3)
         key(1).tap()
@@ -68,7 +68,7 @@ final class SmartEntryTests: XCTestCase {
         cell(9, 1).tap()   // another move in between
         XCTAssertEqual(label(3, 1), "Row 3, column 1, notes 1")
         cell(3, 1).tap()
-        XCTAssertEqual(label(3, 1), "Row 3, column 1, 1", "tapped later, it's earned")
+        XCTAssertEqual(label(3, 1), "Row 3, column 1, empty", "tapped later, it's still just a note")
     }
 
     func testAFirstNoteIsNotTheLastOne() {
@@ -143,7 +143,7 @@ final class SmartEntryTests: XCTestCase {
         tapNote(2, 1, 3)
         XCTAssertEqual(label(1, 3), "Row 1, column 3, empty", "the penultimate 2 comes out")
         tapNote(2, 3, 1)
-        XCTAssertEqual(label(3, 1), "Row 3, column 1, 2", "the last 2 left in the box goes in")
+        XCTAssertEqual(label(3, 1), "Row 3, column 1, empty", "r2c3 was never noted, so the last 2 noted proves nothing")
     }
 
     // MARK: Setting, undo, one pad
@@ -214,7 +214,12 @@ final class SmartEntryTests: XCTestCase {
         key(6).tap()
         XCTAssertEqual(label(5, 3), "Row 5, column 3, 6", "box 4's only 6")
         key(6).tap()   // the cell is still selected
-        XCTAssertTrue(label(5, 3).hasPrefix("Row 5, column 3, notes"), "the same key on it takes it back out, notes and all")
+        XCTAssertTrue(label(5, 3).hasPrefix("Row 5, column 3, notes"), "the same key on it takes it back out")
+        XCTAssertFalse(label(5, 3).contains("6"), "note and all")
+        key(6).tap()
+        XCTAssertTrue(label(5, 3).hasSuffix(" 6") || label(5, 3).contains(" 6 "), "then it's only a note")
+        key(6).tap()
+        XCTAssertEqual(label(5, 3), "Row 5, column 3, 6", "and the next press enters it again")
     }
 
     func testDrillsKeepTheSwitch() {

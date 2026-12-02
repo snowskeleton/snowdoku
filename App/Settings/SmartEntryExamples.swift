@@ -1,9 +1,9 @@
 import SwiftUI
 
-/// The three looping Smart Entry examples, as Form sections. Shared by the settings page and the
-/// first-launch introduction.
+/// The Smart Entry examples, as Form sections: two looping demos and how to take a digit back.
+/// Shared by the settings page and the first-launch introduction.
 struct SmartEntryExamples: View {
-    static let summary = "The number pad enters notes. When you tap the last note left, it goes in as a digit instead of disappearing."
+    static let summary = "The number pad enters notes. When you've ruled out everything else, tapping the digit that's left puts it in."
 
     var body: some View {
         Section {
@@ -23,13 +23,11 @@ struct SmartEntryExamples: View {
             Text("Remove a cell's notes until one is left. Tapping that last one enters it.")
         }
         Section {
-            SmartEntryDemoView(demo: .doubleTap)
-                .padding(.vertical, 8)
+            Text("Tap the same digit on it again, and the digit and its note come out. To put it back, note it there again, then tap it.")
+                .font(.callout)
         } header: {
-            Text("Double-tap to enter a digit")
-        } footer: {
-            Text("Already know the answer? Choose the digit and double-tap the cell. The first tap adds the note, and the second enters it.")
+            Text("Changed your mind?")
         }
-        .id("doubleTap")
+        .id("takeBack")
     }
 }

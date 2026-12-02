@@ -20,7 +20,7 @@ struct SmartEntryView: View {
             .task {
                 if ProcessInfo.processInfo.arguments.contains("bottom") {
                     try? await Task.sleep(for: .milliseconds(300))
-                    proxy.scrollTo("doubleTap", anchor: .top)
+                    proxy.scrollTo("takeBack", anchor: .top)
                 }
             }
             #endif

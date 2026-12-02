@@ -58,17 +58,6 @@ struct SmartEntryDemo {
             accessibilityLabel: "A cell with the notes 2, 5, and 8 is selected. A finger taps 2 and 8 on the notes pad, removing them, then taps 5, the last note left, and it goes in as a digit.")
     }()
 
-    /// With 7 chosen on the notes pad, double-tap a cell: the first tap adds the note, the second
-    /// enters it.
-    static let doubleTap = SmartEntryDemo(
-        digits: [0: 3, 2: 5, 3: 1, 6: 2, 7: 8],
-        notes: [1: [4, 6], 5: [4, 6, 9], 8: [4, 6, 9]],
-        armed: 7, selected: nil,
-        taps: [Tap(time: 1.3, cell: 4, digit: 7, onKey: false, adds: true),
-               Tap(time: 1.62, cell: 4, digit: 7, onKey: false)],
-        loop: 4.6,
-        accessibilityLabel: "With the 7 chosen on the notes pad, a finger double-taps an empty cell: the first tap adds a 7 note, the second enters 7 as a digit.")
-
     /// Where a tap lands, in cells.
     func point(_ tap: Tap) -> CGPoint {
         tap.onKey ? CGPoint(x: Double(tap.digit) - 0.5, y: Self.padTop + Self.keyHeight / 2)

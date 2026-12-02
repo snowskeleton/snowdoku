@@ -32,7 +32,7 @@ import SudokuCore
         game.endStroke()
     }
 
-    @Test func aCellsOnlyCandidateAfterFillIsEarned() {
+    @Test func aCellsOnlyCandidateAfterFillIsProven() {
         // r5c5 can only be 5 (its row, column and box have other 5s): nothing was ever removed
         // from it, but the board proves it.
         let c = Self.cell(5, 5)
@@ -83,9 +83,9 @@ import SudokuCore
         #expect(game.notes[Self.cell(1, 4)] == Mask.bit(4))
     }
 
-    @Test func tappingANoteADragJustAddedTakesItBackOut() {
-        // Box 1 once had a 1 in r1c3, so a 1 in r3c1 is the box's last one: earned. But a drag
-        // that overshot into r3c1 and a tap to clear it shouldn't enter a digit.
+    @Test func aStrayNoteTakenBackProvesNothing() {
+        // A 1 noted in r1c3 and taken back at once, then a drag that overshot into r3c1 and a tap
+        // to clear it: neither rules a 1 out, so a 1 noted in r3c1 later is just a note.
         game.toggleNote(1, at: Self.cell(1, 3))
         game.toggleNote(1, at: Self.cell(1, 3))
         arm(1)
@@ -96,22 +96,29 @@ import SudokuCore
         #expect(game.notes[Self.cell(3, 1)] == Mask.bit(1))
         game.tapCell(Self.cell(3, 1))
         #expect(game.values[Self.cell(3, 1)] == 0 && game.notes[Self.cell(3, 1)] == 0)
-        // Tapped later, after another move, it's earned.
         game.toggleNote(1, at: Self.cell(3, 1))
         game.toggleNote(2, at: Self.cell(9, 7))
         game.tapCell(Self.cell(3, 1))
-        #expect(game.values[Self.cell(3, 1)] == 1)
+        #expect(game.values[Self.cell(3, 1)] == 0 && game.notes[Self.cell(3, 1)] == 0)
     }
 
-    @Test func aNoteThePlacedDigitsForceFillsOnTheSecondTap() {
+    @Test func aDigitTheBoardProvesGoesInOnTheFirstTap() {
         // r5c3 is box 4's only place for a 6: every other empty cell there sees a placed 6.
-        // Noting it and tapping it again enters it, though the note was just added.
         let c = Self.cell(5, 3)
         arm(6)
         game.tapCell(c)
-        #expect(game.notes[c] == Mask.bit(6))
-        game.tapCell(c)
         #expect(game.values[c] == 6)
+        #expect(game.record.firstRun?.broken == false, "no note went in first, so the opening run goes on")
+    }
+
+    @Test func aKnownButUnprovenAnswerIsJustANote() {
+        // r1c3 is 4, but nothing on the board or in the notes shows it yet: no double-tap.
+        let c = Self.cell(1, 3)
+        arm(4)
+        game.tapCell(c)
+        #expect(game.values[c] == 0 && game.notes[c] == Mask.bit(4))
+        game.tapCell(c)
+        #expect(game.values[c] == 0 && game.notes[c] == 0)
     }
 
     // MARK: The smart pad (big digits that enter notes)
@@ -129,7 +136,20 @@ import SudokuCore
         game.tapDigit(6, small: true, kind: .auto)
         #expect(game.values[c] == 6)
         game.tapDigit(6, small: true, kind: .auto)
-        #expect(game.values[c] == 0 && game.notes[c] & Mask.bit(6) != 0, "the same key takes it back out")
+        #expect(game.values[c] == 0 && game.notes[c] & Mask.bit(6) == 0, "the same key takes it back out, note and all")
+        game.tapDigit(6, small: true, kind: .auto)
+        #expect(game.values[c] == 0 && game.notes[c] & Mask.bit(6) != 0, "then the key only notes it")
+        game.tapDigit(6, small: true, kind: .auto)
+        #expect(game.values[c] == 6, "and the next press enters it again")
+    }
+
+    @Test func anotherDigitOnAFilledCellIsRefused() {
+        let c = Self.cell(5, 3)
+        game.selected = c
+        game.tapDigit(6, small: true, kind: .auto)
+        let refusals = game.refusals
+        game.tapDigit(3, small: true, kind: .auto)
+        #expect(game.values[c] == 6 && game.refusals == refusals + 1)
     }
 
     @Test func autoNotesHaveOneNoteMode() {
