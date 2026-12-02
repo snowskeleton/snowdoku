@@ -11,7 +11,7 @@ extension HintSession {
     /// Whether the hint reveals itself in steps (Show more), rather than all at once.
     var steps: Bool {
         switch hint {
-        case .step, .unfinishedNotes: true
+        case .step, .unfinishedNotes, .clashingNotes: true
         default: false
         }
     }

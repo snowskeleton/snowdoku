@@ -46,6 +46,29 @@ import SudokuCore
         #expect(game.hintsUsed == 1)
     }
 
+    /// A note whose digit is already placed in its row, column or box: the hint points it out,
+    /// house first, then the note and the placed digit, and applying removes it.
+    @Test func theHintPointsOutANoteThatBreaksARule() {
+        game.fillNotes()
+        let c = (0..<81).first { c in game.values[c] == 0 && Geometry.houses[c / 9].contains { game.values[$0] != 0 } }!
+        let placed = Geometry.houses[c / 9].first { game.values[$0] != 0 }!
+        let d = Int(game.values[placed])
+        game.clearSelection()
+        game.toggleNote(d, at: c, kind: .grid)
+        #expect(game.notes[c] & Mask.bit(d) != 0)
+        game.requestHint()
+        guard case .clashingNotes(let clash) = game.hint?.hint else { Issue.record("expected the clashing-note hint"); return }
+        #expect(clash.note == Candidate(c, d) && clash.placed == placed)
+        #expect(game.hint?.level == .nudge)
+        game.requestHint()
+        #expect(game.hint?.level == .region, "no technique to name")
+        game.requestHint(); game.requestHint()
+        #expect(game.hint?.level == .answer)
+        game.applyHint()
+        #expect(game.notes[c] & Mask.bit(d) == 0)
+        #expect(game.values[c] == 0)
+    }
+
     @Test func notesAHintRestoresTakeTheNoteStyle() {
         game.fillNotes()
         // Remove the answer's note from a cell, and every other note too.

@@ -215,6 +215,52 @@ func assertSound(_ puzzle: Grid, solution: Grid, solver: HumanSolver = HumanSolv
         }
         #expect(cs == [Candidate(a, sol[a])])
     }
+
+    /// A note whose digit is already placed in its row, column or box is pointed out before
+    /// anything else about notes, and names the placed digit it clashes with.
+    @Test func pointsOutNotesThatClashWithAPlacedDigit() throws {
+        let g = try #require(Grid(classic))
+        let sol = BruteForce.solution(g)!
+        let board = Board(g)
+        var notes = board.candidates
+        // An empty cell with a given in its row: note that given's digit there.
+        let a = (0..<81).first { c in g[c] == 0 && Geometry.houses[c / 9].contains { g[$0] != 0 } }!
+        let placed = Geometry.houses[a / 9].first { g[$0] != 0 }!
+        let d = g[placed]
+        notes[a] |= Mask.bit(d)
+        // A second clash elsewhere, so applying takes out both.
+        let b = (0..<81).last { c in g[c] == 0 && c / 9 != a / 9 && Geometry.peers[c].contains { g[$0] != 0 } }!
+        let e = g[Geometry.peers[b].first { g[$0] != 0 }!]
+        notes[b] |= Mask.bit(e)
+        // Also a removed answer elsewhere: the clash still comes first.
+        let other = (0..<81).first { g[$0] == 0 && $0 != a && $0 != b }!
+        notes[other] &= ~Mask.bit(sol[other])
+
+        guard case .clashingNotes(let c) = HintEngine.hint(values: g.cells, notes: notes, givens: board.givens,
+                                                            solution: sol, near: a) else {
+            Issue.record("expected clashing notes"); return
+        }
+        #expect(c.note == Candidate(a, d))
+        #expect(c.placed == placed && c.house == a / 9)
+        #expect(Set(c.notes) == [Candidate(a, d), Candidate(b, e)])
+        #expect(c.hintText(.nudge).contains("breaks a rule") || c.hintText(.nudge).contains("break a rule"))
+        #expect(c.hintText(.region).contains(Geometry.houseName(a / 9)))
+        #expect(c.hintText(.pattern).contains(Geometry.cellName(a)))
+        #expect(c.hintText(.answer).contains(Geometry.cellName(placed)))
+
+        // Near the other clash, the hint points at that one instead.
+        guard case .clashingNotes(let near) = HintEngine.hint(values: g.cells, notes: notes, givens: board.givens,
+                                                               solution: sol, near: b) else {
+            Issue.record("expected clashing notes"); return
+        }
+        #expect(near.note == Candidate(b, e))
+
+        // Without the clashes, the removed answer is what the hint is about.
+        notes[a] &= ~Mask.bit(d); notes[b] &= ~Mask.bit(e)
+        guard case .missingCandidates = HintEngine.hint(values: g.cells, notes: notes, givens: board.givens, solution: sol) else {
+            Issue.record("expected removed notes"); return
+        }
+    }
 }
 
 @Suite struct BottleneckTests {

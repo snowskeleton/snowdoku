@@ -81,6 +81,8 @@ struct HintPanel: View {
             return "Some of your notes removed the real answer: \(cs.prefix(4).map(\.description).formatted())\(cs.count > 4 ? "…" : "")."
         case .unfinishedNotes(let u):
             return u.hintText(h.level)
+        case .clashingNotes(let c):
+            return c.hintText(h.level)
         case .step(let s, let instances):
             return s.hintText(h.level, instances: instances)
         }
@@ -89,7 +91,7 @@ struct HintPanel: View {
     func applicable(_ h: HintSession) -> Bool {
         switch h.hint {
         case .solved: false
-        case .step, .unfinishedNotes: h.level == .answer
+        case .step, .unfinishedNotes, .clashingNotes: h.level == .answer
         default: true
         }
     }
@@ -99,6 +101,7 @@ struct HintPanel: View {
         case .wrongValues: game.undosToLastCorrect == nil ? "Clear them" : "Go back"
         case .missingCandidates: "Restore notes"
         case .unfinishedNotes: "Add notes"
+        case .clashingNotes(let c): c.notes.count == 1 ? "Remove note" : "Remove notes"
         default: "Apply"
         }
     }

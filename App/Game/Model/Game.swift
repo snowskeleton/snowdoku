@@ -975,7 +975,10 @@ final class Game {
         if var h = hint {
             if var next = HintLevel(rawValue: h.level.rawValue + 1) {
                 // Unfinished notes have no technique to name: from the nudge, go straight to the box.
-                if case .unfinishedNotes = h.hint, next == .technique { next = .region }
+                switch h.hint {
+                case .unfinishedNotes, .clashingNotes: if next == .technique { next = .region }
+                default: break
+                }
                 h.level = next; hint = h; noteHint(h)
             }
             return
@@ -999,7 +1002,7 @@ final class Game {
         breakFirstRun()
         let start: HintLevel
         switch result {
-        case .step, .unfinishedNotes: start = .nudge
+        case .step, .unfinishedNotes, .clashingNotes: start = .nudge
         default: start = .answer
         }
         // The same step as last time (the board changed elsewhere): back to how far the player had got.
@@ -1032,6 +1035,8 @@ final class Game {
             cs.forEach(addNote)
         case .unfinishedNotes(let u):
             u.additions.forEach(addNote)
+        case .clashingNotes(let c):
+            for x in c.notes { e.removeNote(x.digit, at: x.cell) }
         case .step(let s, _):
             for x in s.eliminations { e.removeNote(x.digit, at: x.cell) }
             for p in s.placements { e.place(p.digit, at: p.cell); selected = p.cell }

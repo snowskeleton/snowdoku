@@ -15,6 +15,8 @@ extension Hint {
             a.technique == b.technique && Set(a.placements) == Set(b.placements) && Set(a.eliminations) == Set(b.eliminations)
         case let (.unfinishedNotes(a), .unfinishedNotes(b)):
             Set(a.additions) == Set(b.additions)
+        case let (.clashingNotes(a), .clashingNotes(b)):
+            a.note == b.note
         default:
             false
         }

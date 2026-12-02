@@ -18,6 +18,8 @@ public enum Hint: Sendable {
     case solved
     /// Cells whose entered value disagrees with the solution.
     case wrongValues([Int])
+    /// Notes that break a rule: the digit is already placed in the note's row, column or box.
+    case clashingNotes(ClashingNotes)
     /// The player removed a candidate that is actually the answer.
     case missingCandidates([Candidate])
     /// Some cells' notes never had their answer: the player hasn't finished noting them.
@@ -45,6 +47,10 @@ public enum HintEngine {
         let wrong = (0..<81).filter { values[$0] != 0 && Int(values[$0]) != solution[$0] }
         if !wrong.isEmpty { return .wrongValues(wrong) }
         if !values.contains(0) { return .solved }
+
+        if let notes, let clashing = ClashingNotes(values: values, notes: notes, near: near) {
+            return .clashingNotes(clashing)
+        }
 
         var board = Board(Grid(cells: values))
         board = Board(values: values, candidates: board.candidates, givens: givens)
@@ -82,6 +88,65 @@ public enum HintEngine {
         }
         let nearest = all.min { distance($0) < distance($1) } ?? step
         return .step(nearest, instances: all.count)
+    }
+}
+
+/// Notes whose digit is already placed in the same row, column or box: a rule any player can check
+/// by eye. The hint narrows from "a note" to the house the clash is in, then the note and the
+/// placed digit it clashes with. Applying it removes every such note on the board.
+public struct ClashingNotes: Sendable, Equatable {
+    /// Every note on the board that clashes with a placed digit.
+    public let notes: [Candidate]
+    /// The note the hint points at (the one nearest the selected cell).
+    public let note: Candidate
+    /// The cell holding the same digit, and the house it shares with the note's cell.
+    public let placed: Int
+    public let house: Int
+
+    /// Nil when no note clashes. `near` is the selected cell, if any.
+    init?(values: [UInt8], notes: [DigitMask], near: Int?) {
+        var found: [Candidate] = []
+        for c in 0..<81 where values[c] == 0 && notes[c] != 0 {
+            var seen: DigitMask = 0
+            for p in Geometry.peers[c] where values[p] != 0 { seen |= Mask.bit(Int(values[p])) }
+            let bad = notes[c] & seen
+            for d in 1...9 where bad & Mask.bit(d) != 0 { found.append(Candidate(c, d)) }
+        }
+        guard !found.isEmpty else { return nil }
+        func distance(_ x: Candidate) -> Int {
+            guard let near else { return 0 }
+            return abs(x.cell / 9 - near / 9) + abs(x.cell % 9 - near % 9)
+        }
+        let pick = found.min { distance($0) < distance($1) }!
+        // The house to name: the note cell's row, then column, then box, whichever holds the digit.
+        var placed = -1, house = -1
+        for h in Geometry.housesOfCell[pick.cell] {
+            if let p = Geometry.houses[h].first(where: { Int(values[$0]) == pick.digit }) { placed = p; house = h; break }
+        }
+        self.notes = found
+        note = pick
+        self.placed = placed
+        self.house = house
+    }
+
+    /// Text for a hint level. There's no technique to name, so `.technique` reads like `.nudge`.
+    public func hintText(_ level: HintLevel) -> String {
+        let houseName = Geometry.houseName(house)
+        switch level {
+        case .nudge, .technique:
+            return notes.count == 1
+                ? "One of your notes breaks a rule: its digit is already placed in the same row, column or box."
+                : "Some of your notes break a rule: their digit is already placed in the same row, column or box."
+        case .region:
+            return "Look at \(houseName). One of its notes is a digit already placed there."
+        case .pattern:
+            return "Look at the \(note.digit) noted in \(Geometry.cellName(note.cell)). \(houseName.prefix(1).uppercased() + houseName.dropFirst()) already has a \(note.digit)."
+        case .answer:
+            let main = "The \(note.digit) noted in \(Geometry.cellName(note.cell)) can't go there: \(Geometry.cellName(placed)) in \(houseName) already holds a \(note.digit)."
+            let others = notes.count - 1
+            if others == 0 { return main + " Remove the note." }
+            return main + " \(others == 1 ? "1 other note clashes" : "\(others) other notes clash") with a placed digit too. Remove them all."
+        }
     }
 }
 
