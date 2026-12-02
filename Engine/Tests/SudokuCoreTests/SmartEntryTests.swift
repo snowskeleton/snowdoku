@@ -99,7 +99,7 @@ import Testing
 
     @Test func crossHatchingProvesAHiddenSingleWithoutNotes() {
         var p = Pos()
-        for c in [13, 26, 46, 38] { p.place(2, at: c) }
+        for c in [13, 26, 55, 38] { p.place(2, at: c) }
         #expect(p.proven(2, at: 0))
         #expect(!p.proven(2, at: 2), "r1c3 sees the 2 in column 3")
         p.values[38] = 0
@@ -125,6 +125,45 @@ import Testing
         var p = Pos()
         for (i, c) in Self.row0.dropLast().enumerated() { p.place(i + 1, at: c) }
         #expect(p.proven(9, at: 8))
+    }
+
+    // MARK: Pointing and claiming
+
+    @Test func pointingCountsAsTheBoard() {
+        // Box 2's 1 has to go in r2c5: r3c9's 1 clears row 3, r5c4's and r8c6's clear columns 4 and
+        // 6, and box 1's 1s, once row 2 there is full, all lie in row 1, so they point it out of
+        // r1c4-6. No notes anywhere.
+        var p = Pos()
+        for (d, c) in [(1, 26), (1, 39), (1, 68)] { p.place(d, at: c) }
+        #expect(!p.proven(1, at: 13), "box 1's 1 could still be in row 2")
+        for (d, c) in [(2, 9), (3, 10), (4, 11)] { p.place(d, at: c) }
+        #expect(p.proven(1, at: 13))
+        #expect(SmartEntry.boardCandidates(p.values)[4] & Mask.bit(1) == 0, "pointed out of r1c5")
+    }
+
+    @Test func claimingCountsAsTheBoard() {
+        // Row 1's 1 has to be in box 1 (r1c4-9 hold 4 … 9), which claims it out of the box's rows 2
+        // and 3. With column 1 filled below the box, r1c1 is then the column's only place for a 1.
+        var p = Pos()
+        for (d, c) in zip(4...9, 3...8) { p.place(d, at: c) }
+        let candidates = SmartEntry.boardCandidates(p.values)
+        #expect([9, 10, 11, 18, 19, 20].allSatisfy { candidates[$0] & Mask.bit(1) == 0 })
+        #expect(candidates[0] & Mask.bit(1) != 0)
+        #expect(!p.proven(1, at: 0))
+        for (d, c) in zip([2, 3, 5, 6, 7, 8], [27, 36, 45, 54, 63, 72]) { p.place(d, at: c) }
+        #expect(p.proven(1, at: 0), "column 1's other empty cells, r2c1 and r3c1, lost their 1 to claiming")
+    }
+
+    @Test func theBoardsEliminationsNeverRemoveTheAnswer() {
+        for s in ["530070000600195000098000060800060003400803001700020006060000280000419005000080079",
+                  "001000400009703000000002085010400760803050004000007000000030200000000639002000001"] {
+            let grid = Grid(s)!
+            guard case .unique(let solution) = BruteForce.analyze(grid) else { Issue.record("not unique"); continue }
+            let candidates = SmartEntry.boardCandidates(grid.cells)
+            for c in 0..<81 where grid.cells[c] == 0 {
+                #expect(candidates[c] & Mask.bit(Int(solution.cells[c])) != 0)
+            }
+        }
     }
 
     // MARK: Never
