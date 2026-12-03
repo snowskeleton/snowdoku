@@ -25,6 +25,21 @@ final class DrillTests: XCTestCase {
         XCTAssertFalse(app.staticTexts["That's the Pointing!"].exists)
     }
 
+    /// A campaign drill round's "Next drill" serves another drill, not the one just made.
+    func testCampaignDrillRoundNextDrill() {
+        let app = XCUIApplication.forTesting()
+        app.launchArguments = ["-padLayout", "twoPads", "-resetGames", "-resetCampaign", "-campaign", "xWing", "drills", "-hint", "4"]
+        app.launch()
+        XCTAssertTrue(app.buttons["Apply"].waitForExistence(timeout: 10))
+        app.buttons["Apply"].tap()
+        XCTAssertTrue(app.staticTexts["That's the X-Wing!"].waitForExistence(timeout: 5))
+
+        app.buttons["Next drill"].tap()
+        XCTAssertTrue(app.staticTexts["Find the next move: X-Wing"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.staticTexts["That's the X-Wing!"].waitForExistence(timeout: 2), "Next drill left the finished drill up")
+        XCTAssertFalse(app.staticTexts["Found: X-Wing"].exists)
+    }
+
     func testKeepSolvingDismissesTheCard() {
         let app = XCUIApplication.forTesting()
         app.launchArguments = ["-padLayout", "twoPads", "-drill", "xWing", "-hint", "4"]

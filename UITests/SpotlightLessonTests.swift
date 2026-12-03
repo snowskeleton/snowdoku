@@ -80,6 +80,11 @@ final class SpotlightLessonTests: XCTestCase {
             cell.tap()
             if app.staticTexts["That's it!"].waitForExistence(timeout: 1) {
                 XCTAssertTrue(cell.label.contains(", \(d)"), cell.label)
+                // "Next question" serves a new question, not the one just answered.
+                app.buttons["Next question"].tap()
+                XCTAssertTrue(prompt.waitForExistence(timeout: 10))
+                XCTAssertFalse(app.staticTexts["That's it!"].waitForExistence(timeout: 2), "Next question left the answered question up")
+                XCTAssertGreaterThan(cells(app, "label ENDSWITH 'empty, in focus'").count, 0, "the new question has cells to answer")
                 return
             }
             XCTAssertTrue(cell.label.hasSuffix("empty, in focus"), "a wrong cell bounces: \(cell.label)")

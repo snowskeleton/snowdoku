@@ -76,14 +76,14 @@ struct DrillPanel: View {
     func nextDrill() {
         if let (ch, i) = lesson {
             if lessonDone, let next = store.nextCampaignStep(after: game) {
-                Task { await store.playCampaign(next.chapter, next.step) }
+                Task { await store.playCampaign(next.chapter, next.step, fresh: true) }
             } else {
-                Task { await store.playCampaign(ch, .lesson(i)) }
+                Task { await store.playCampaign(ch, .lesson(i), fresh: true) }
             }
             return
         }
         if let ch = chapter {
-            Task { await store.playCampaign(ch, roundDone ? .boss : .drills) }
+            Task { await store.playCampaign(ch, roundDone ? .boss : .drills, fresh: true) }
             return
         }
         guard let t = game.drill?.technique else { return }
