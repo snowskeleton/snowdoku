@@ -31,6 +31,7 @@ enum Prefs {
         if bool(SmartEntryLogicOption.eliminations.key, true) { logic.insert(.eliminations) }
         if bool(SmartEntryLogicOption.pointingAndClaiming.key, true) { logic.insert(.pointingAndClaiming) }
         if bool(SmartEntryLogicOption.nakedPairs.key, true) { logic.insert(.nakedPairs) }
+        if bool(SmartEntryLogicOption.hiddenPairs.key, true) { logic.insert(.hiddenPairs) }
         return logic
     }
     static var padLayout: PadLayout { PadLayout(rawValue: UserDefaults.standard.string(forKey: "padLayout") ?? "") ?? .standard }

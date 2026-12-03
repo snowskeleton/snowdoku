@@ -10,7 +10,7 @@
 ///
 /// What counts as crossed out depends on whether the player noted `d` in `c`:
 /// - **Not noted**: only the board: the placed digits, and the moves on top of them the player
-///   lets Smart Entry use (`Logic`: pointing and claiming, naked pairs; `boardCandidates`). So a
+///   lets Smart Entry use (`Logic`: pointing and claiming, naked and hidden pairs; `boardCandidates`). So a
 ///   press on an empty or un-noted cell enters a digit only for a naked or hidden single the board
 ///   forces; for anything else it adds the note.
 /// - **Noted**: the board, or (with `Logic.eliminations`) the player's own eliminations (`ruledOut`): the note is the
@@ -33,7 +33,9 @@ public enum SmartEntry {
         public static let pointingAndClaiming = Logic(rawValue: 1 << 1)
         /// Naked pairs on the board: two cells of a house that can only hold the same two digits.
         public static let nakedPairs = Logic(rawValue: 1 << 2)
-        public static let all: Logic = [.eliminations, .pointingAndClaiming, .nakedPairs]
+        /// Hidden pairs on the board: two digits that can only go in the same two cells of a house.
+        public static let hiddenPairs = Logic(rawValue: 1 << 3)
+        public static let all: Logic = [.eliminations, .pointingAndClaiming, .nakedPairs, .hiddenPairs]
     }
 
     /// - Parameters:
@@ -56,7 +58,7 @@ public enum SmartEntry {
     }
 
     /// What each empty cell can hold by the board alone (0 for a filled cell): the digits no placed
-    /// peer rules out, less what pointing and claiming (locked candidates) and naked pairs remove
+    /// peer rules out, less what pointing and claiming (locked candidates) and naked and hidden pairs remove
     /// from them (as far as `logic` allows), over and over until nothing changes. Only
     /// eliminations: no single is placed along the way, so a digit this proves needs one move, a
     /// single, after those.
@@ -77,6 +79,18 @@ public enum SmartEntry {
                     for (i, a) in pairs.enumerated() {
                         for b in pairs[(i + 1)...] where cand[a] == cand[b] {
                             changed = eliminate(cand[a], from: Geometry.houses[h].filter { $0 != a && $0 != b }) || changed
+                        }
+                    }
+                }
+            }
+            if logic.contains(.hiddenPairs) {
+                for h in 0..<27 {
+                    // Two digits with the same two cells left in a house take every other digit from those cells.
+                    let spots = (1...9).map { d in Geometry.houses[h].filter { cand[$0] & Mask.bit(d) != 0 } }
+                    for a in 0..<8 where spots[a].count == 2 {
+                        for b in (a + 1)..<9 where spots[b] == spots[a] {
+                            let keep = Mask.bit(a + 1) | Mask.bit(b + 1)
+                            for x in spots[a] where cand[x] & ~keep != 0 { cand[x] &= keep; changed = true }
                         }
                     }
                 }

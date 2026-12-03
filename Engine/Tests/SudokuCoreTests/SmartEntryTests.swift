@@ -211,6 +211,22 @@ import Testing
         #expect(p.proven(9, at: 8))
     }
 
+    // MARK: Hidden pairs
+
+    @Test func aHiddenPairCountsAsTheBoard() {
+        // A player's Hard game: in box 8 the 3 and the 4 can only go in r9c4 and r9c5, so r9c4
+        // can't be the 5, which leaves r8c6 as the box's only place for it.
+        let rows = ["048000000", "300204090", "002050000", "009000300", "000003010",
+                    "200069070", "500610020", "126890000", "097002001"]
+        var p = Pos()
+        for (i, ch) in rows.joined().enumerated() where ch != "0" { p.values[i] = UInt8(String(ch))! }
+        let (r8c6, r9c4) = (7 * 9 + 5, 8 * 9 + 3)
+        #expect(SmartEntry.boardCandidates(p.values, logic: [])[r9c4] & Mask.bit(5) != 0)
+        #expect(SmartEntry.boardCandidates(p.values)[r9c4] == Mask.from([3, 4]))
+        #expect(p.proven(5, at: r8c6))
+        #expect(!p.proven(5, at: r8c6, logic: [.eliminations, .pointingAndClaiming, .nakedPairs]), "hidden pairs turned off")
+    }
+
     @Test func theBoardsEliminationsNeverRemoveTheAnswerMidSolve() throws {
         // Every 25th bank puzzle, part-solved from its solution in a seeded order.
         let url = URL(filePath: #filePath).deletingLastPathComponent()

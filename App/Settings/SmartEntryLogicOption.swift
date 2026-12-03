@@ -2,7 +2,7 @@ import SudokuCore
 
 /// One thing Smart Entry may use to prove a digit, as a toggle on its settings page.
 enum SmartEntryLogicOption: String, CaseIterable, Identifiable {
-    case eliminations, pointingAndClaiming, nakedPairs
+    case eliminations, pointingAndClaiming, nakedPairs, hiddenPairs
 
     var id: String { rawValue }
     /// The `@AppStorage` key. Every option defaults to on.
@@ -13,6 +13,7 @@ enum SmartEntryLogicOption: String, CaseIterable, Identifiable {
         case .eliminations: "Your crossed-out notes"
         case .pointingAndClaiming: "Pointing and claiming"
         case .nakedPairs: "Naked pairs"
+        case .hiddenPairs: "Hidden pairs"
         }
     }
 
@@ -24,6 +25,8 @@ enum SmartEntryLogicOption: String, CaseIterable, Identifiable {
             "A box's only spots for a digit in one row or column rule it out of the rest of that line, and the other way round."
         case .nakedPairs:
             "Two cells in a row, column or box that can only hold the same two digits rule both out of the rest of it."
+        case .hiddenPairs:
+            "Two digits that can only go in the same two cells of a row, column or box rule every other digit out of those cells."
         }
     }
 }
