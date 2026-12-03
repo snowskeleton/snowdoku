@@ -87,7 +87,7 @@ struct NotesView: View {
     }
 
     func noteColor(_ d: Int, _ roles: [Int: Highlight.Role], _ cand: Candidate) -> Color {
-        if ctx.hintElims.contains(cand) { return .red }
+        if ctx.hintElims.contains(cand) || ctx.clashingNotes[cell] & Mask.bit(d) != 0 { return .red }
         if ctx.hintMissing.contains(cand) { return .green }
         if isGhost(d) { return .secondary.opacity(0.55) }
         if roles[d] != nil { return .primary }

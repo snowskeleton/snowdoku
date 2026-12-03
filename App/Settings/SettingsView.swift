@@ -3,6 +3,7 @@ import SudokuCore
 
 struct SettingsView: View {
     @AppStorage("mistakeMode") private var mistakeMode: MistakeMode = .conflicts
+    @AppStorage("showNoteMistakes") private var showNoteMistakes = true
     @AppStorage("showTimer") private var showTimer = true
     @AppStorage("padLayout") private var padLayout: PadLayout = .standard
     @AppStorage("shiftClickNotes") private var shiftClickNotes = true
@@ -23,10 +24,16 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
-            Section("Mistakes") {
+            Section {
                 Picker("Show mistakes", selection: $mistakeMode) {
                     ForEach(MistakeMode.allCases) { Text($0.label).tag($0) }
                 }
+                Toggle("Show mistakes in notes", isOn: $showNoteMistakes)
+                    .disabled(mistakeMode == .off)
+            } header: {
+                Text("Mistakes")
+            } footer: {
+                Text("A note turns red when its digit is already placed in the same row, column or box.")
             }
             Section {
                 Picker("Layout", selection: $padLayout) {

@@ -12,9 +12,9 @@ final class TypoProtectionTests: XCTestCase {
         continueAfterFailure = false
     }
 
-    func launch(_ extra: [String] = []) {
+    func launch(_ extra: [String] = [], mistakeMode: String = "solution") {
         app = XCUIApplication.forTesting()
-        app.launchArguments = ["-padLayout", "twoPads", "-puzzle", BoardInputTests.puzzle, "-mistakeMode", "solution", "-noteNotation", "manual"] + extra
+        app.launchArguments = ["-padLayout", "twoPads", "-puzzle", BoardInputTests.puzzle, "-mistakeMode", mistakeMode, "-noteNotation", "manual"] + extra
         app.launch()
         XCTAssertTrue(bigDigit(4).waitForExistence(timeout: 10))
     }
@@ -105,6 +105,31 @@ final class TypoProtectionTests: XCTestCase {
         cell(1, 3).tap()
         XCTAssertEqual(cell(1, 3).label, "Row 1, column 3, empty")
         XCTAssertEqual(cell(1, 4).label, "Row 1, column 4, notes 4", "and taking it back restored it")
+    }
+
+    /// Show mistakes in notes: a note whose digit is already placed in its row, column or box is
+    /// marked (and drawn red), as digits come and go; never with mistakes off.
+    func testNotesThatBreakARuleAreMarked() {
+        launch(["-showNoteMistakes", "YES", "-autoRemoveNotes", "NO"])
+        for d in [4, 6] {
+            app.buttons["Note \(d)"].tap()
+            cell(1, 4).tap()
+        }
+        XCTAssertEqual(cell(1, 4).label, "Row 1, column 4, notes 4 6, mistake 4", "column 4 already has a 4")
+        app.buttons["Note 8"].tap()
+        cell(1, 6).tap()
+        XCTAssertEqual(cell(1, 6).label, "Row 1, column 6, notes 8")
+        enter(8, 1, 4)
+        XCTAssertEqual(cell(1, 6).label, "Row 1, column 6, notes 8, mistake 8", "placing an 8 in its row makes it one")
+        app.buttons["Undo"].tap()
+        XCTAssertEqual(cell(1, 6).label, "Row 1, column 6, notes 8")
+    }
+
+    func testNotesAreNotMarkedWithMistakesOff() {
+        launch(["-showNoteMistakes", "YES"], mistakeMode: "off")
+        app.buttons["Note 4"].tap()
+        cell(1, 4).tap()
+        XCTAssertEqual(cell(1, 4).label, "Row 1, column 4, notes 4")
     }
 
     /// The wrong-digits hint goes back to the last board with no wrong digit, notes and all,

@@ -4,6 +4,7 @@ import SudokuCore
 struct BoardView: View {
     let game: Game
     @AppStorage("mistakeMode") private var mistakeMode: MistakeMode = .conflicts
+    @AppStorage("showNoteMistakes") private var showNoteMistakes = true
     @AppStorage("highlightSame") private var highlightSame = true
     @AppStorage("highlightPeers") private var highlightPeers = true
     @AppStorage("shiftClickNotes") private var shiftClickNotes = true
@@ -17,7 +18,7 @@ struct BoardView: View {
     #endif
 
     var body: some View {
-        let ctx = BoardContext(game: game, mistakeMode: mistakeMode, highlightSame: highlightSame, highlightPeers: highlightPeers)
+        let ctx = BoardContext(game: game, mistakeMode: mistakeMode, showNoteMistakes: showNoteMistakes, highlightSame: highlightSame, highlightPeers: highlightPeers)
         GeometryReader { geo in
             let side = min(geo.size.width, geo.size.height)
             let cell = side / 9

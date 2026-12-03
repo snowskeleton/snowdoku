@@ -15,11 +15,15 @@ public enum BoardRules {
         public var smartEntry: Bool
         /// What Smart Entry may use to prove a digit, beyond the placed digits.
         public var smartLogic: SmartEntry.Logic
+        /// With Smart Entry on, a note added across several cells at once (a drag, a multi-selection)
+        /// skips the cells where a placed peer already holds the digit (`skipsNote`).
+        public var skipClashingNotes: Bool
 
         public init(autoRemoveNotes: Bool = true, protectValues: Bool = true, reenterUndoes: Bool = true, smartEntry: Bool = true,
-                    smartLogic: SmartEntry.Logic = .all) {
+                    smartLogic: SmartEntry.Logic = .all, skipClashingNotes: Bool = true) {
             self.autoRemoveNotes = autoRemoveNotes; self.protectValues = protectValues
             self.reenterUndoes = reenterUndoes; self.smartEntry = smartEntry; self.smartLogic = smartLogic
+            self.skipClashingNotes = skipClashingNotes
         }
     }
 
@@ -67,6 +71,7 @@ public enum BoardRules {
 
         case let .setNote(d, cells, adding, kind):
             for c in cells where j.values[c] == 0 && (j.notes[c] & Mask.bit(d) != 0) != adding {
+                if adding && skipsNote(d, at: c, in: j, settings: settings) { continue }
                 if adding { e.addNote(d, at: c, style: kind) } else { e.removeNote(d, at: c, cause: justNoted.contains(Candidate(c, d)) ? .takenBack : .direct) }
             }
 
@@ -144,6 +149,19 @@ public enum BoardRules {
         var m = Mask.all
         for p in Geometry.peers[c] where values[p] != 0 { m &= ~Mask.bit(Int(values[p])) }
         return m
+    }
+
+    /// The notes of an empty cell that break a rule: their digit is already placed in the cell's
+    /// row, column or box.
+    public static func clashingNotes(at c: Int, values: [UInt8], notes: [DigitMask]) -> DigitMask {
+        values[c] == 0 ? notes[c] & ~candidates(at: c, values) : 0
+    }
+
+    /// Whether a note `d` added to `c` by a drag or a multi-selection edit (`Command.setNote`) skips
+    /// the cell: with Smart Entry and `skipClashingNotes` on, when a placed peer already holds `d`.
+    /// Single-cell presses (`toggleNote`) never skip.
+    public static func skipsNote(_ d: Int, at c: Int, in j: Journal, settings: Settings) -> Bool {
+        settings.smartEntry && settings.skipClashingNotes && candidates(at: c, j.values) & Mask.bit(d) == 0
     }
 }
 

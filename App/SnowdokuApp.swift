@@ -9,12 +9,13 @@ struct SnowdokuApp: App {
         Prefs.migrate()
         #if DEBUG
         // UI tests (`SNOWDOKU_CLASSIC_PADS`) default to the pads without Smart Entry and to Manual notes,
-        // so the Digits / Notes / Center switch and the notes pad are there. They go in the argument
+        // so the Digits / Notes / Center switch and the notes pad are there, and without notes marked as
+        // mistakes (most tests note digits freely and compare exact labels). They go in the argument
         // domain, over whatever an earlier test saved, but under the test's own launch arguments.
         if ProcessInfo.processInfo.environment["SNOWDOKU_CLASSIC_PADS"] != nil {
             let d = UserDefaults.standard, name = UserDefaults.argumentDomain
             let args = d.volatileDomain(forName: name)
-            let classic: [String: Any] = ["smartEntry": false, "noteNotation": NoteNotation.manual.rawValue]
+            let classic: [String: Any] = ["smartEntry": false, "noteNotation": NoteNotation.manual.rawValue, "showNoteMistakes": false]
             d.setVolatileDomain(classic.merging(args) { _, own in own }, forName: name)
         }
         #endif

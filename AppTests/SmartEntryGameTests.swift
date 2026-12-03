@@ -74,13 +74,13 @@ import SudokuCore
     }
 
     @Test func aRealDragStillNotesEveryCell() {
-        arm(4)
+        arm(2)
         game.beginStroke(at: Self.cell(1, 3), onePad: false)
         game.extendStroke(to: Self.cell(1, 3))
         game.extendStroke(to: Self.cell(1, 4))
         game.endStroke()
-        #expect(game.notes[Self.cell(1, 3)] == Mask.bit(4))
-        #expect(game.notes[Self.cell(1, 4)] == Mask.bit(4))
+        #expect(game.notes[Self.cell(1, 3)] == Mask.bit(2))
+        #expect(game.notes[Self.cell(1, 4)] == Mask.bit(2))
     }
 
     @Test func aStrayNoteTakenBackProvesNothing() {

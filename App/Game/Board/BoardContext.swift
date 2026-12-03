@@ -10,6 +10,9 @@ struct BoardContext {
     var highlightDigit: Int
     var peers: CellSet
     var conflicts: Set<Int>
+    /// Per cell, the notes drawn red as mistakes: their digit is already placed among the cell's
+    /// peers (`BoardRules.clashingNotes`). All zero when notes' mistakes aren't shown.
+    var clashingNotes: [DigitMask]
     var mistakeMode: MistakeMode
     var highlightSame: Bool
     var highlightPeers: Bool
@@ -36,7 +39,7 @@ struct BoardContext {
     func isSelected(_ c: Int) -> Bool { multiSelection.isEmpty ? selected == c : multiSelection.contains(c) }
 
     @MainActor
-    init(game: Game, mistakeMode: MistakeMode, highlightSame: Bool, highlightPeers: Bool) {
+    init(game: Game, mistakeMode: MistakeMode, showNoteMistakes: Bool = false, highlightSame: Bool, highlightPeers: Bool) {
         selected = game.selected
         multiSelection = game.multiSelection
         // With several cells selected, no one cell's digit or peers stands out.
@@ -44,6 +47,10 @@ struct BoardContext {
         highlightDigit = game.armed?.digit ?? single.map { game.value($0) } ?? game.lastDigit ?? 0
         peers = single.map { Geometry.peerSets[$0] } ?? CellSet()
         conflicts = mistakeMode == .off ? [] : game.conflicts
+        let values = game.values, notes = game.notes
+        clashingNotes = mistakeMode == .off || !showNoteMistakes
+            ? Array(repeating: 0, count: 81)
+            : (0..<81).map { BoardRules.clashingNotes(at: $0, values: values, notes: notes) }
         self.mistakeMode = mistakeMode
         self.highlightSame = highlightSame
         self.highlightPeers = highlightPeers

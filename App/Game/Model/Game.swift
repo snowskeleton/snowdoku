@@ -321,7 +321,7 @@ final class Game {
     private var rules: BoardRules.Settings {
         BoardRules.Settings(autoRemoveNotes: Prefs.autoRemoveNotes, protectValues: Prefs.protectValues,
                             reenterUndoes: Prefs.reenterUndoes, smartEntry: Prefs.smartEntry && drill == nil,
-                            smartLogic: Prefs.smartEntryLogic)
+                            smartLogic: Prefs.smartEntryLogic, skipClashingNotes: Prefs.smartEntrySkipsClashes)
     }
 
     /// Works out what a command changes and records it. The one way the board changes, apart
@@ -732,7 +732,7 @@ final class Game {
         guard !isComplete else { return }
         let cells = multiSelection.array
         let bit = Mask.bit(d)
-        let adding = cells.contains { values[$0] == 0 && notes[$0] & bit == 0 }
+        let adding = cells.contains { values[$0] == 0 && notes[$0] & bit == 0 && !BoardRules.skipsNote(d, at: $0, in: journal, settings: rules) }
         var e = Edit(digit: d, kind: kind, adding: adding)
         for c in cells { apply(&e, to: c) }
     }
@@ -740,6 +740,7 @@ final class Game {
     private func apply(_ e: inout Edit, to c: Int) {
         let bit = Mask.bit(e.digit)
         let changes = values[c] == 0 && (notes[c] & bit != 0) != e.adding
+            && !(e.adding && BoardRules.skipsNote(e.digit, at: c, in: journal, settings: rules))
         guard changes, !e.stopped, !isComplete, inSpotlight(c) else { return }
         e.cells.append(c)
         let command = Command.setNote(digit: e.digit, cells: e.cells, adding: e.adding, kind: e.kind)
@@ -892,6 +893,16 @@ final class Game {
         var e = BoardEdit(journal, autoRemoveNotes: false)
         for c in empties.dropLast(leaving) { e.setValue(UInt8(solution[c]), at: c) }
         if wrong, let c = empties.first { e.setValue(UInt8(solution[c] % 9 + 1), at: c) }
+        guard !e.changes.isEmpty else { return }
+        let a = journal.append(Action(source: .debug, command: .debug, changes: e.changes), at: elapsed())
+        react(to: a)
+    }
+
+    /// Every digit noted in every empty cell, clashes and all (`-allNotes`, for looking at the
+    /// notes drawn as mistakes).
+    func debugNoteEverything() {
+        var e = BoardEdit(journal, autoRemoveNotes: false)
+        for c in 0..<81 where values[c] == 0 { e.setNotes(Mask.all, at: c) }
         guard !e.changes.isEmpty else { return }
         let a = journal.append(Action(source: .debug, command: .debug, changes: e.changes), at: elapsed())
         react(to: a)

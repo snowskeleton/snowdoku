@@ -117,8 +117,8 @@ import Testing
     }
 
     @Test mutating func justNotedAndLatestPlacementOnlyLastOneMove() {
-        run(.setNote(digit: 4, cells: [2, 3], adding: true, kind: .grid))
-        #expect(j.justNoted == [Candidate(2, 4), Candidate(3, 4)])
+        run(.setNote(digit: 2, cells: [2, 3], adding: true, kind: .grid))
+        #expect(j.justNoted == [Candidate(2, 2), Candidate(3, 2)])
         j.undo(at: 9)
         #expect(j.justNoted.isEmpty)
         run(.place(digit: 4, cell: 2))
@@ -287,5 +287,40 @@ import Testing
         settings.smartEntry = false
         tap(1, 9, 1)
         #expect(run(.toggleNote(digit: 6, cell: Self.cell(5, 3), kind: .grid, confirms: true)) == .nothing, "no decline without Smart Entry")
+    }
+
+    // MARK: Notes across several cells skip clashes
+
+    /// r3c1 shares a box with r1c1's 5 and r3c4 one with r2c6's 5; r3c7 has no 5 among its peers.
+    static let clashing5s = [cell(3, 1), cell(3, 4), cell(3, 7)]
+
+    @Test mutating func aDragAddingANoteSkipsCellsWhereItClashes() {
+        run(.setNote(digit: 5, cells: Self.clashing5s, adding: true, kind: .grid))
+        #expect(Self.clashing5s.map { j.notes[$0] } == [0, 0, Mask.bit(5)])
+        #expect(BoardRules.clashingNotes(at: Self.cell(3, 7), values: j.values, notes: j.notes) == 0)
+    }
+
+    @Test mutating func aDragOnlyOnClashesChangesNothing() {
+        #expect(run(.setNote(digit: 5, cells: [Self.cell(3, 1), Self.cell(3, 4)], adding: true, kind: .grid)) == .nothing)
+    }
+
+    @Test mutating func clashingNotesGoInWithTheOptionOrSmartEntryOff() {
+        settings.skipClashingNotes = false
+        run(.setNote(digit: 5, cells: Self.clashing5s, adding: true, kind: .grid))
+        #expect(Self.clashing5s.allSatisfy { j.notes[$0] == Mask.bit(5) })
+        #expect(BoardRules.clashingNotes(at: Self.cell(3, 1), values: j.values, notes: j.notes) == Mask.bit(5))
+        j.undo(at: t)
+        settings.skipClashingNotes = true; settings.smartEntry = false
+        run(.setNote(digit: 5, cells: Self.clashing5s, adding: true, kind: .grid))
+        #expect(Self.clashing5s.allSatisfy { j.notes[$0] == Mask.bit(5) }, "only with Smart Entry")
+        // Removing never skips.
+        settings.smartEntry = true
+        run(.setNote(digit: 5, cells: Self.clashing5s, adding: false, kind: .grid))
+        #expect(Self.clashing5s.allSatisfy { j.notes[$0] == 0 })
+    }
+
+    @Test mutating func aSingleCellPressStillNotesAClash() {
+        tap(5, 3, 1)
+        #expect(j.notes[Self.cell(3, 1)] == Mask.bit(5) && j.values[Self.cell(3, 1)] == 0)
     }
 }

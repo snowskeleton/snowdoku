@@ -106,10 +106,8 @@ public struct ClashingNotes: Sendable, Equatable {
     /// Nil when no note clashes. `near` is the selected cell, if any.
     init?(values: [UInt8], notes: [DigitMask], near: Int?) {
         var found: [Candidate] = []
-        for c in 0..<81 where values[c] == 0 && notes[c] != 0 {
-            var seen: DigitMask = 0
-            for p in Geometry.peers[c] where values[p] != 0 { seen |= Mask.bit(Int(values[p])) }
-            let bad = notes[c] & seen
+        for c in 0..<81 {
+            let bad = BoardRules.clashingNotes(at: c, values: values, notes: notes)
             for d in 1...9 where bad & Mask.bit(d) != 0 { found.append(Candidate(c, d)) }
         }
         guard !found.isEmpty else { return nil }

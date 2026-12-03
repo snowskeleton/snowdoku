@@ -4,6 +4,7 @@ import SwiftUI
 /// looping examples of what it does.
 struct SmartEntryView: View {
     @AppStorage("smartEntry") private var smartEntry = true
+    @AppStorage("smartEntrySkipsClashes") private var skipsClashes = true
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -19,6 +20,15 @@ struct SmartEntryView: View {
                     Text("Ruling digits out")
                 } footer: {
                     Text("What Smart Entry can use to rule digits out, besides the digits already placed.")
+                }
+                .disabled(!smartEntry)
+                Section {
+                    Toggle(isOn: $skipsClashes) {
+                        Text("Skip notes that break a rule")
+                        Text("Dragging a note across cells, or adding one to several selected cells, leaves out the cells where that digit is already placed in the row, column or box.")
+                    }
+                } header: {
+                    Text("Notes in several cells")
                 }
                 .disabled(!smartEntry)
                 SmartEntryExamples()

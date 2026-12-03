@@ -34,6 +34,11 @@ enum Prefs {
         if bool(SmartEntryLogicOption.hiddenPairs.key, true) { logic.insert(.hiddenPairs) }
         return logic
     }
+    /// With Smart Entry, a drag or multi-selection adding a note skips the cells where the digit is
+    /// already placed among their peers (`BoardRules.Settings.skipClashingNotes`).
+    static var smartEntrySkipsClashes: Bool { bool("smartEntrySkipsClashes", true) }
+    /// Notes whose digit is already placed in their row, column or box are drawn red (Mistakes).
+    static var showNoteMistakes: Bool { bool("showNoteMistakes", true) }
     static var padLayout: PadLayout { PadLayout(rawValue: UserDefaults.standard.string(forKey: "padLayout") ?? "") ?? .standard }
     static var mistakeMode: MistakeMode { MistakeMode(rawValue: UserDefaults.standard.string(forKey: "mistakeMode") ?? "") ?? .conflicts }
 

@@ -208,10 +208,12 @@ final class GameStore {
     // MARK: Campaign
 
     /// Plays a campaign step: resumes it if it's the unfinished campaign game, else serves its
-    /// next puzzle (randomly transformed) or, for the drill round, a drill.
-    func playCampaign(_ ch: CampaignChapter, _ step: CampaignStep) async {
+    /// next puzzle (randomly transformed) or, for the drill round, a drill. `fresh` always serves a
+    /// new one: a lesson question or drill stays unfinished after its move is found, so "Next
+    /// question" and "Next drill" would otherwise resume the one just answered.
+    func playCampaign(_ ch: CampaignChapter, _ step: CampaignStep, fresh: Bool = false) async {
         lastActivity = .campaign
-        if let s = savedGame(.campaign)?.record.campaign, s.chapter == ch.id, s.step == step {
+        if !fresh, let s = savedGame(.campaign)?.record.campaign, s.chapter == ch.id, s.step == step {
             continueGame(.campaign); return
         }
         if step == .drills { await campaignDrill(ch); return }
@@ -397,12 +399,16 @@ final class GameStore {
             if let n = value(after: "-prefill").flatMap(Int.init) {
                 game?.debugPrefill(leaving: n, wrong: args.contains("-wrong"), ones: args.contains("-leaveOnes"))
             }
+            if args.contains("-allNotes") { game?.debugNoteEverything() }
             return
         }
         if let id = value(after: "-campaign"), let ch = CampaignChapter.named(id) {
             let step = args.firstIndex(of: "-campaign").flatMap { $0 + 2 < args.count ? CampaignStep(key: args[$0 + 2]) : nil } ?? .spotlight(0)
             await playCampaign(ch, step)
             if let n = value(after: "-prefill").flatMap(Int.init) { game?.debugPrefill(leaving: n, wrong: false, ones: args.contains("-leaveOnes")) }
+            if let level = value(after: "-hint").flatMap(Int.init) {
+                for _ in 0...level { game?.requestHint() }
+            }
             return
         }
         if let raw = value(after: "-drill"), let t = Technique(rawValue: raw) {
