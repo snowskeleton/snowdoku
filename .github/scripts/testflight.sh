@@ -20,6 +20,20 @@ call() {
   BODY=$(sed '$d' <<<"$out")
 }
 
+# POST until App Store Connect answers with the expected status. Right after a
+# build turns VALID, its other endpoints can still say it doesn't exist (404),
+# so try for up to 10 minutes before giving up.
+post() {
+  local path=$1 file=$2 want=$3
+  for _ in $(seq 1 20); do
+    call POST "$path" "$file"
+    [[ "$STATUS" == "$want" ]] && return 0
+    echo "POST $path returned HTTP $STATUS, retrying in 30 s"
+    sleep 30
+  done
+  return 1
+}
+
 json() { python3 -I -c "import sys, json; d = json.load(sys.stdin); print($1)" <<<"$BODY"; }
 
 # Processing usually takes a minute or two; give up after 30 minutes.
@@ -46,11 +60,9 @@ else
 fi
 
 printf '{"data":[{"type":"betaGroups","id":"%s"}]}' "$EXTERNAL_GROUP" > "$TMP/group.json"
-call POST "/v1/builds/$BUILD_ID/relationships/betaGroups" "$TMP/group.json"
-[[ "$STATUS" == 204 ]] || { echo "::error::adding the external group failed (HTTP $STATUS): $BODY"; exit 1; }
+post "/v1/builds/$BUILD_ID/relationships/betaGroups" "$TMP/group.json" 204 || { echo "::error::adding the external group failed (HTTP $STATUS): $BODY"; exit 1; }
 echo "added to All Users - External"
 
 printf '{"data":{"type":"betaAppReviewSubmissions","relationships":{"build":{"data":{"type":"builds","id":"%s"}}}}}' "$BUILD_ID" > "$TMP/review.json"
-call POST /v1/betaAppReviewSubmissions "$TMP/review.json"
-[[ "$STATUS" == 201 ]] || { echo "::error::beta review submission failed (HTTP $STATUS): $BODY"; exit 1; }
+post /v1/betaAppReviewSubmissions "$TMP/review.json" 201 || { echo "::error::beta review submission failed (HTTP $STATUS): $BODY"; exit 1; }
 echo "submitted for beta review: $(json 'd["data"]["attributes"]["betaReviewState"]')"
