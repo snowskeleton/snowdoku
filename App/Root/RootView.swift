@@ -44,12 +44,14 @@ struct RootView: View {
         // Leaving the board (back button or swipe) pauses and saves.
         .onChange(of: store.isPlaying) { _, playing in
             if playing {
-                tab = .play
-                // Playing from a lesson or an import replaces it, so leaving the board goes back
-                // to the chapter, or Home.
-                if case .lesson = playPath.last { playPath.removeLast() }
-                if playPath.last == .importPuzzle { playPath.removeLast() }
-                if playPath.last != .game { playPath.append(.game) }
+                // A drill or practice puzzle from a technique page starts here from another tab.
+                inPlayTab {
+                    // Playing from a lesson or an import replaces it, so leaving the board goes back
+                    // to the chapter, or Home.
+                    if case .lesson = playPath.last { playPath.removeLast() }
+                    if playPath.last == .importPuzzle { playPath.removeLast() }
+                    if playPath.last != .game { playPath.append(.game) }
+                }
             } else {
                 if playPath.last == .game { playPath.removeLast() }
                 store.leaveGame()
@@ -59,10 +61,9 @@ struct RootView: View {
         .onChange(of: GameCenter.shared.requestedActivity) { _, activity in
             guard let activity else { return }
             GameCenter.shared.requestedActivity = nil
-            tab = .play
             switch activity {
-            case .chapter(let id): playPath = [.campaign, .chapter(id)]
-            case .daily: Task { await store.daily() }
+            case .chapter(let id): inPlayTab { playPath = [.campaign, .chapter(id)] }
+            case .daily: tab = .play; Task { await store.daily() }
             }
         }
         // The back button or a swipe popped the board.
@@ -97,6 +98,11 @@ struct RootView: View {
             if let i = args.firstIndex(of: "-technique"), i + 1 < args.count, let t = Technique(rawValue: args[i + 1]) {
                 tab = .techniques
                 techniquePath = [t]
+                // `-startDrill`: then press the page's drill button, as a player would.
+                if args.contains("-startDrill") {
+                    try? await Task.sleep(for: .seconds(1))
+                    await store.drill(t)
+                }
             }
             if let i = args.firstIndex(of: "-campaignPath") {
                 playPath = [.campaign]
@@ -117,6 +123,16 @@ struct RootView: View {
             guard store.isPlaying else { if phase == .active { store.reloadSaved() }; return }
             if phase == .active { store.game?.resumeClock() } else { store.game?.pauseClock(); store.save() }
         }
+    }
+
+    /// Shows the Play tab, then changes its path. Switching tabs and changing the newly selected
+    /// tab's path in the same update traps on the Mac (`NavigationColumnState.boundPathChange`, in
+    /// the sidebar's detail column, which is still bound to the old tab's stack), so when the tab
+    /// changes, the path waits for the next turn of the main run loop.
+    func inPlayTab(_ change: @escaping @MainActor @Sendable () -> Void) {
+        guard tab != .play else { change(); return }
+        tab = .play
+        DispatchQueue.main.async(execute: change)
     }
 
     /// The introduction's Customize button: open Settings → Smart Grid → Smart Entry.
