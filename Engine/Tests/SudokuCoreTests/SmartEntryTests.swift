@@ -192,11 +192,17 @@ import Testing
         return p
     }
 
-    @Test func aNakedPairCountsAsTheBoard() {
-        let p = Self.playersPairGame()
-        let r8c6 = 7 * 9 + 5
+    @Test func aNakedPairCountsOnceNoted() {
+        var p = Self.playersPairGame()
+        let (r7c4, r8c6, r9c4) = (6 * 9 + 3, 7 * 9 + 5, 8 * 9 + 3)
         #expect(SmartEntry.boardCandidates(p.values, logic: [])[r8c6] == Mask.from([1, 4, 7]))
-        #expect(SmartEntry.boardCandidates(p.values)[r8c6] == Mask.bit(7))
+        #expect(SmartEntry.boardCandidates(p.values)[r8c6] == Mask.bit(7), "the pair is on the board")
+        #expect(!p.proven(7, at: r8c6), "but the player hasn't noted it")
+        p.note([r7c4], [1, 4])
+        #expect(!p.proven(7, at: r8c6), "noted in one cell only")
+        p.note([r9c4], [1, 4, 6])
+        #expect(!p.proven(7, at: r8c6), "r9c4's notes aren't just the pair")
+        p.remove(6, at: [r9c4])
         #expect(p.proven(7, at: r8c6))
         #expect(!p.proven(7, at: r8c6, logic: [.eliminations, .pointingAndClaiming]), "pairs turned off")
     }
@@ -207,13 +213,32 @@ import Testing
         var p = Pos()
         for (d, c) in zip(4...8, 2...6) { p.place(d, at: c) }
         p.place(3, at: 11); p.place(9, at: 20); p.place(3, at: 44)
+        p.note([0, 1], [1, 2])
         #expect(!p.proven(9, at: 8, logic: [.eliminations, .pointingAndClaiming]))
         #expect(p.proven(9, at: 8))
     }
 
+    @Test func aPairThePlayerHasntNotedDoesntCount() {
+        // A player's Medium 2 game (the report behind noted-only pairs). Box 3's 3s are all in
+        // column 8, which points the 3 out of r4c8; r4c8 and r4c9 are then a naked 5 6 pair in row
+        // 4, which takes the 5 from r4c7 and leaves the 3. Sound, but the player had no notes in
+        // r4c8 or r4c9, so a press on 3 in r4c7 only notes it until they do.
+        let g = "..3548...5.....1.......16...798......32...4.1........23...5........64..32..3.7.48"
+        var p = Pos()
+        for (i, ch) in g.enumerated() where ch != "." { p.values[i] = UInt8(String(ch))! }
+        p.note([0, 1], [1]); p.note([31, 32], [2]); p.note([60, 69], [2]); p.note([61, 70], [1])
+        let (r4c7, r4c8, r4c9) = (3 * 9 + 6, 3 * 9 + 7, 3 * 9 + 8)
+        p.note([r4c7], [3])
+        #expect(SmartEntry.boardCandidates(p.values)[r4c7] == Mask.bit(3), "the pair is on the board")
+        #expect(!p.proven(3, at: r4c7))
+        p.note([r4c8, r4c9], [5, 6])
+        #expect(p.proven(3, at: r4c7))
+        #expect(!p.proven(3, at: r4c7, logic: [.eliminations, .pointingAndClaiming]))
+    }
+
     // MARK: Hidden pairs
 
-    @Test func aHiddenPairCountsAsTheBoard() {
+    @Test func aHiddenPairCountsOnceNoted() {
         // A player's Hard game: in box 8 the 3 and the 4 can only go in r9c4 and r9c5, so r9c4
         // can't be the 5, which leaves r8c6 as the box's only place for it.
         let rows = ["048000000", "300204090", "002050000", "009000300", "000003010",
@@ -223,6 +248,13 @@ import Testing
         let (r8c6, r9c4) = (7 * 9 + 5, 8 * 9 + 3)
         #expect(SmartEntry.boardCandidates(p.values, logic: [])[r9c4] & Mask.bit(5) != 0)
         #expect(SmartEntry.boardCandidates(p.values)[r9c4] == Mask.from([3, 4]))
+        #expect(!p.proven(5, at: r8c6), "the player hasn't noted the pair")
+        let r9c5 = r9c4 + 1
+        p.note([r9c4, r9c5], [3, 4, 5])
+        #expect(p.proven(5, at: r8c6), "3 and 4 noted in both cells, other notes there or not")
+        p.note([6 * 9 + 5, 8 * 9], [4])
+        #expect(!p.proven(5, at: r8c6), "a 4 noted in r7c6 and r9c1 hides the pair in box 8 and in row 9")
+        p.remove(4, at: [6 * 9 + 5])
         #expect(p.proven(5, at: r8c6))
         #expect(!p.proven(5, at: r8c6, logic: [.eliminations, .pointingAndClaiming, .nakedPairs]), "hidden pairs turned off")
     }

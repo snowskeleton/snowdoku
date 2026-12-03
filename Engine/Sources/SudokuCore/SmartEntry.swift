@@ -12,7 +12,8 @@
 /// - **Not noted**: only the board: the placed digits, and the moves on top of them the player
 ///   lets Smart Entry use (`Logic`: pointing and claiming, naked and hidden pairs; `boardCandidates`). So a
 ///   press on an empty or un-noted cell enters a digit only for a naked or hidden single the board
-///   forces; for anything else it adds the note.
+///   forces; for anything else it adds the note. A pair counts only once the player has noted it
+///   (see `boardCandidates`): Smart Entry never uses a pair the player hasn't found.
 /// - **Noted**: the board, or (with `Logic.eliminations`) the player's own eliminations (`ruledOut`): the note is the
 ///   player's claim, and their removals elsewhere are the reasoning behind it. A note never
 ///   written can't have been ruled out, so notes the player hasn't got to yet prove nothing,
@@ -31,9 +32,11 @@ public enum SmartEntry {
         public static let eliminations = Logic(rawValue: 1 << 0)
         /// Pointing and claiming (locked candidates) on the board.
         public static let pointingAndClaiming = Logic(rawValue: 1 << 1)
-        /// Naked pairs on the board: two cells of a house that can only hold the same two digits.
+        /// Naked pairs the player has noted: two cells of a house that can only hold the same two
+        /// digits, by the board, and whose notes are exactly those two digits.
         public static let nakedPairs = Logic(rawValue: 1 << 2)
-        /// Hidden pairs on the board: two digits that can only go in the same two cells of a house.
+        /// Hidden pairs the player has noted: two digits that can only go in the same two cells of
+        /// a house, by the board, noted in both cells and in no other cell of the house.
         public static let hiddenPairs = Logic(rawValue: 1 << 3)
         public static let all: Logic = [.eliminations, .pointingAndClaiming, .nakedPairs, .hiddenPairs]
     }
@@ -45,7 +48,7 @@ public enum SmartEntry {
     ///   - declined: the digits each cell had taken back out right after they went in.
     public static func isProven(_ d: Int, at c: Int, values: [UInt8], notes: [DigitMask], ruledOut: [DigitMask], declined: [DigitMask], logic: Logic = .all) -> Bool {
         let bit = Mask.bit(d)
-        let board = boardCandidates(values, logic: logic)
+        let board = boardCandidates(values, notes: notes, logic: logic)
         guard values[c] == 0, declined[c] & bit == 0, board[c] & bit != 0 else { return false }
         let noted = logic.contains(.eliminations) && notes[c] & bit != 0
         func crossedOut(_ e: Int, at x: Int) -> Bool {
@@ -62,7 +65,14 @@ public enum SmartEntry {
     /// from them (as far as `logic` allows), over and over until nothing changes. Only
     /// eliminations: no single is placed along the way, so a digit this proves needs one move, a
     /// single, after those.
-    public static func boardCandidates(_ values: [UInt8], logic: Logic = .all) -> [DigitMask] {
+    ///
+    /// A pair counts only when the board has it **and** the player's `notes` show it, so Smart
+    /// Entry never builds on a pair the player hasn't found (a player once got a 3 entered by a
+    /// naked pair in two cells they had no notes in). A naked pair: both cells' notes are exactly
+    /// the pair. A hidden pair: both digits noted in both cells, and in no other cell of the house.
+    /// Pointing and claiming need no notes. With `notes` nil, every pair on the board counts (for
+    /// checking the board's logic alone).
+    public static func boardCandidates(_ values: [UInt8], notes: [DigitMask]? = nil, logic: Logic = .all) -> [DigitMask] {
         var cand = (0..<81).map { values[$0] != 0 ? 0 : BoardRules.candidates(at: $0, values) }
         func eliminate(_ bit: DigitMask, from cells: [Int]) -> Bool {
             var changed = false
@@ -77,7 +87,7 @@ public enum SmartEntry {
                     // Two cells that can only hold the same two digits take those digits from the house.
                     let pairs = Geometry.houses[h].filter { values[$0] == 0 && cand[$0].nonzeroBitCount == 2 }
                     for (i, a) in pairs.enumerated() {
-                        for b in pairs[(i + 1)...] where cand[a] == cand[b] {
+                        for b in pairs[(i + 1)...] where cand[a] == cand[b] && notes.map({ $0[a] == cand[a] && $0[b] == cand[a] }) ?? true {
                             changed = eliminate(cand[a], from: Geometry.houses[h].filter { $0 != a && $0 != b }) || changed
                         }
                     }
@@ -90,6 +100,9 @@ public enum SmartEntry {
                     for a in 0..<8 where spots[a].count == 2 {
                         for b in (a + 1)..<9 where spots[b] == spots[a] {
                             let keep = Mask.bit(a + 1) | Mask.bit(b + 1)
+                            if let notes, !Geometry.houses[h].allSatisfy({ x in
+                                spots[a].contains(x) ? notes[x] & keep == keep : notes[x] & keep == 0
+                            }) { continue }
                             for x in spots[a] where cand[x] & ~keep != 0 { cand[x] &= keep; changed = true }
                         }
                     }

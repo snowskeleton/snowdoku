@@ -24,9 +24,9 @@ enum SmartEntryLogicOption: String, CaseIterable, Identifiable {
         case .pointingAndClaiming:
             "A box's only spots for a digit in one row or column rule it out of the rest of that line, and the other way round."
         case .nakedPairs:
-            "Two cells in a row, column or box that can only hold the same two digits rule both out of the rest of it."
+            "Two cells in a row, column or box that can only hold the same two digits rule both out of the rest of it, once you've noted just those two digits in both cells."
         case .hiddenPairs:
-            "Two digits that can only go in the same two cells of a row, column or box rule every other digit out of those cells."
+            "Two digits that can only go in the same two cells of a row, column or box rule every other digit out of those cells, once you've noted both digits in those cells and nowhere else there."
         }
     }
 }

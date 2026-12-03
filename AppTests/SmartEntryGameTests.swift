@@ -185,7 +185,8 @@ import SudokuCore
 
     @Test(arguments: [true, false]) func aNakedPairProvesADigitWhenAllowed(_ pairs: Bool) {
         // A player's Medium game (their digits taken as givens): box 8's r7c4 and r9c4 can only be
-        // 1 or 4, which leaves r8c6 only the 7. Smart Entry's page can turn naked pairs off.
+        // 1 or 4, which leaves r8c6 only the 7, once the player has noted the pair. Smart Entry's
+        // page can turn naked pairs off.
         UserDefaults.standard.setVolatileDomain(["smartEntry": true, "smartEntryUses.nakedPairs": pairs, "smartEntryUses.hiddenPairs": false],
                                                 forName: UserDefaults.argumentDomain)
         let grid = Grid("039216000008943002642875319016080000090600020003700601300060000900530206060008000")!
@@ -194,19 +195,22 @@ import SudokuCore
         let r8c6 = Self.cell(8, 6)
         game.tapDigit(7, small: true, kind: .auto)
         game.tapCell(r8c6)
+        #expect(game.values[r8c6] == 0 && game.notes[r8c6] == Mask.bit(7), "the pair isn't noted yet: only the note")
+        for c in [Self.cell(7, 4), Self.cell(9, 4)] { for d in [1, 4] { game.toggleNote(d, at: c, kind: .auto) } }
+        game.tapCell(r8c6)
         #expect(game.values[r8c6] == (pairs ? 7 : 0))
-        #expect(game.notes[r8c6] == (pairs ? 0 : Mask.bit(7)))
     }
 
     @Test(arguments: [true, false]) func aHiddenPairProvesADigitWhenAllowed(_ pairs: Bool) {
-        // A player's Hard game: box 8's 3 and 4 can only go in r9c4 and r9c5, so r8c6 is the
-        // box's only place for the 5.
+        // A player's Hard game: box 8's 3 and 4 can only go in r9c4 and r9c5 (noted there), so
+        // r8c6 is the box's only place for the 5.
         UserDefaults.standard.setVolatileDomain(["smartEntry": true, "smartEntryUses.hiddenPairs": pairs],
                                                 forName: UserDefaults.argumentDomain)
         let grid = Grid("048000000300204090002050000009000300000003010200069070500610020126890000097002001")!
         guard case .unique(let solution) = BruteForce.analyze(grid) else { Issue.record("not unique"); return }
         let game = Game(GeneratedPuzzle(puzzle: grid, solution: solution, rating: Rater.rate(grid, solution: solution)))
         let r8c6 = Self.cell(8, 6)
+        for c in [Self.cell(9, 4), Self.cell(9, 5)] { for d in [3, 4] { game.toggleNote(d, at: c, kind: .auto) } }
         game.tapDigit(5, small: true, kind: .auto)
         game.tapCell(r8c6)
         #expect(game.values[r8c6] == (pairs ? 5 : 0))
