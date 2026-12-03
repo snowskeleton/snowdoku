@@ -28,9 +28,9 @@ struct TechniqueSkillRow: View {
     }
 
     private var detail: String {
-        var parts = ["\(skill.moves.formatted()) \(skill.moves == 1 ? "move" : "moves")"]
+        var parts = [counted(skill.moves, "move")]
         if skill.hinted > 0 { parts.append("\(skill.hinted.formatted()) with hints") }
-        if skill.mistakes > 0 { parts.append("\(skill.mistakes.formatted()) \(skill.mistakes == 1 ? "mistake" : "mistakes")") }
+        if skill.mistakes > 0 { parts.append(counted(skill.mistakes, "mistake")) }
         if let s = skill.averageSeconds { parts.append("about \(formatTime(s)) to spot") }
         return parts.joined(separator: " · ")
     }

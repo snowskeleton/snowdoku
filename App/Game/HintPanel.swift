@@ -76,7 +76,7 @@ struct HintPanel: View {
         case .wrongValues(let cells):
             let what = cells.count == 1 ? "\(Geometry.cellName(cells[0])) has the wrong value." : "\(cells.count) cells have wrong values."
             guard let n = game.undosToLastCorrect else { return what }
-            return what + " The last board without \(cells.count == 1 ? "it" : "them") was \(n == 1 ? "1 move" : "\(n) moves") ago."
+            return what + " The last board without \(cells.count == 1 ? "it" : "them") was \(counted(n, "move")) ago."
         case .missingCandidates(let cs):
             return "Some of your notes removed the real answer: \(cs.prefix(4).map(\.description).formatted())\(cs.count > 4 ? "…" : "")."
         case .unfinishedNotes(let u):

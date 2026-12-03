@@ -13,7 +13,7 @@ struct CompletionView: View {
             Text("\(subtitle) · \(formatTime(game.elapsed()))")
                 .foregroundStyle(.secondary)
             if game.hintsUsed > 0 || game.mistakes > 0 {
-                Text("^[\(game.hintsUsed) hint](inflect: true) · ^[\(game.mistakes) mistake](inflect: true)")
+                Text("\(counted(game.hintsUsed, "hint")) · \(counted(game.mistakes, "mistake"))")
                     .font(.footnote).foregroundStyle(.secondary)
             }
             if let note = campaignNote {
@@ -54,12 +54,15 @@ struct CompletionView: View {
     var campaignNote: String? {
         guard let c = game.campaign, let ch = chapter else { return nil }
         if needsRetry { return "Solve one without hints to move on. The next try is a different puzzle." }
-        let uses = game.focusUses
-        let used = uses > 0 ? "You used \(c.focus.count == 1 ? c.focus.first!.name : ch.title) ^[\(uses) time](inflect: true)." : nil
-        if finishedChapter, ch.index + 1 < CampaignChapter.all.count {
-            return [used, "\(CampaignChapter.all[ch.index + 1].title) is open."].compactMap { $0 }.joined(separator: " ")
-        }
-        return used
+        let next = finishedChapter && ch.index + 1 < CampaignChapter.all.count ? CampaignChapter.all[ch.index + 1] : nil
+        return Self.usedNote(c.focus.count == 1 ? c.focus.first!.name : ch.title, uses: game.focusUses, opens: next?.title)
+    }
+
+    /// "You used Full House 21 times. Hidden Single in a Box is open."
+    static func usedNote(_ name: String, uses: Int, opens next: String?) -> String? {
+        let parts = [uses > 0 ? "You used \(name) \(counted(uses, "time"))." : nil, next.map { "\($0) is open." }]
+        let text = parts.compactMap { $0 }.joined(separator: " ")
+        return text.isEmpty ? nil : text
     }
 
     var nextTitle: String {

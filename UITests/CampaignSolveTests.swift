@@ -39,6 +39,21 @@ final class CampaignSolveTests: XCTestCase {
         XCTAssertTrue(continueSubtitle(app).contains("Claiming"), continueSubtitle(app))
     }
 
+    /// The chapter-complete card counts the chapter's technique in plain words: it once showed
+    /// Foundation's grammar markup raw ("^[1 time](inflect: true)").
+    func testBossCardCountsUsesInPlainWords() {
+        let app = XCUIApplication.forTesting()
+        app.launchArguments = ["-padLayout", "twoPads", "-resetGames", "-campaign", "fullHouse", "boss", "-prefill", "1", "-leaveOnes"]
+        app.launch()
+        solveLastCell(app)
+        XCTAssertTrue(app.staticTexts["Chapter complete!"].exists)
+        let note = app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'You used Full House'")).firstMatch
+        XCTAssertTrue(note.exists)
+        XCTAssertTrue(note.label.hasPrefix("You used Full House 1 time."), note.label)
+        XCTAssertFalse(note.label.contains("^["), note.label)
+        XCTAssertFalse(app.staticTexts.containing(NSPredicate(format: "label CONTAINS '^['")).firstMatch.exists)
+    }
+
     func testContinueAfterFreePlayStartsAnotherOfThatLevel() throws {
         let app = XCUIApplication.forTesting()
         // A Beginner puzzle from the bank.

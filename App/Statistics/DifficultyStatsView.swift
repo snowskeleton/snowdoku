@@ -69,8 +69,8 @@ struct DifficultyStatsView: View {
     private static func detail(_ s: SolveRecord) -> String {
         var parts = [s.hardest.name]
         if s.daily { parts.append("Daily") }
-        if s.hintsUsed > 0 { parts.append(s.hintsUsed == 1 ? "1 hint" : "\(s.hintsUsed) hints") }
-        if s.mistakes > 0 { parts.append(s.mistakes == 1 ? "1 mistake" : "\(s.mistakes) mistakes") }
+        if s.hintsUsed > 0 { parts.append(counted(s.hintsUsed, "hint")) }
+        if s.mistakes > 0 { parts.append(counted(s.mistakes, "mistake")) }
         return parts.joined(separator: " · ")
     }
 }

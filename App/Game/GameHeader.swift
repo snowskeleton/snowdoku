@@ -19,7 +19,7 @@ struct GameHeader: View {
                     Text("\(focusName(c)) ×\(game.focusUses)")
                         .foregroundStyle(Color.accentColor)
                         .contentTransition(.numericText())
-                        .accessibilityLabel("\(focusName(c)) used \(game.focusUses) times")
+                        .accessibilityLabel("\(focusName(c)) used \(counted(game.focusUses, "time"))")
                 }
             } else if let drill = game.drill {
                 Label(drillPrompt(drill), systemImage: game.drillState == .searching ? "scope" : "checkmark.circle.fill")

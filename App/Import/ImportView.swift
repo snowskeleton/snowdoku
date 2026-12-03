@@ -152,7 +152,7 @@ struct ImportView: View {
         case .empty where draft.message == nil: parts.append("Select a cell, then a digit, to enter each clue.")
         case .empty: break
         case .clash(_, let text): parts.append(draft.photo == nil ? text : "\(text) Check them against the photo.")
-        case .tooFew(let n): parts.append("\(n) \(n == 1 ? "clue" : "clues") so far. A sudoku needs at least 17.")
+        case .tooFew(let n): parts.append("\(counted(n, "clue")) so far. A sudoku needs at least 17.")
         case .checking: parts.append("Checking…")
         case .noSolution: parts.append("This grid has no solution. A digit may be misread.")
         case .multipleSolutions: parts.append("This grid has more than one solution. A clue may be missing.")
