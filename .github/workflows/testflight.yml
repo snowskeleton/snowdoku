@@ -8,6 +8,8 @@
 # - Read-only GITHUB_TOKEN, third-party actions pinned by commit SHA.
 # - The tag must point at a commit on main, and N must match
 #   CURRENT_PROJECT_VERSION in project.yml.
+# - Archiving makes a development certificate on every fresh runner; the run
+#   revokes those (revoke-dev-certs.sh) so they never reach the account's limit.
 name: TestFlight
 
 on:
@@ -56,6 +58,12 @@ jobs:
           (umask 077; printf '%s\n' "$ASC_PRIVATE_KEY" > "$key")
           echo "ASC_KEY_FILE=$key" >> "$GITHUB_ENV"
 
+      - name: Revoke leftover development certificates
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: bash .github/scripts/revoke-dev-certs.sh
+
       - name: Archive
         env:
           DEVELOPER_DIR: ${{ env.XCODE }}
@@ -90,6 +98,13 @@ jobs:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
         run: bash .github/scripts/testflight.sh "${{ steps.tag.outputs.build }}" "$RUNNER_TEMP/notes.txt"
+
+      - name: Revoke this run's development certificate
+        if: always()
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: bash .github/scripts/revoke-dev-certs.sh
 
       - name: Remove API key
         if: always()
