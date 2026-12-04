@@ -39,19 +39,26 @@ struct RootView: View {
             }
             #endif
         }
-        // A tab bar on iPhone, a collapsible sidebar on iPad and Mac.
+        // A tab bar on iPhone, a collapsible sidebar on iPad, tabs in the toolbar on the Mac.
+        #if os(macOS)
+        // Not the sidebar: on the Mac it keeps one navigation state for every tab and compares a
+        // stack's new path with the last tab's, so pushing a `PlayRoute` after showing the
+        // `[Technique]` stack (or Statistics' untyped one) trapped with
+        // `AnyNavigationPath.Error.comparisonTypeMismatch`: starting a game after visiting any other
+        // tab crashed. Neither matching path types nor rebuilding the tab view per tab got around it.
+        .tabViewStyle(.tabBarOnly)
+        #else
         .tabViewStyle(.sidebarAdaptable)
+        #endif
         // Leaving the board (back button or swipe) pauses and saves.
         .onChange(of: store.isPlaying) { _, playing in
             if playing {
-                // A drill or practice puzzle from a technique page starts here from another tab.
-                inPlayTab {
-                    // Playing from a lesson or an import replaces it, so leaving the board goes back
-                    // to the chapter, or Home.
-                    if case .lesson = playPath.last { playPath.removeLast() }
-                    if playPath.last == .importPuzzle { playPath.removeLast() }
-                    if playPath.last != .game { playPath.append(.game) }
-                }
+                tab = .play
+                // Playing from a lesson or an import replaces it, so leaving the board goes back
+                // to the chapter, or Home.
+                if case .lesson = playPath.last { playPath.removeLast() }
+                if playPath.last == .importPuzzle { playPath.removeLast() }
+                if playPath.last != .game { playPath.append(.game) }
             } else {
                 if playPath.last == .game { playPath.removeLast() }
                 store.leaveGame()
@@ -62,7 +69,7 @@ struct RootView: View {
             guard let activity else { return }
             GameCenter.shared.requestedActivity = nil
             switch activity {
-            case .chapter(let id): inPlayTab { playPath = [.campaign, .chapter(id)] }
+            case .chapter(let id): tab = .play; playPath = [.campaign, .chapter(id)]
             case .daily: tab = .play; Task { await store.daily() }
             }
         }
@@ -123,16 +130,6 @@ struct RootView: View {
             guard store.isPlaying else { if phase == .active { store.reloadSaved() }; return }
             if phase == .active { store.game?.resumeClock() } else { store.game?.pauseClock(); store.save() }
         }
-    }
-
-    /// Shows the Play tab, then changes its path. Switching tabs and changing the newly selected
-    /// tab's path in the same update traps on the Mac (`NavigationColumnState.boundPathChange`, in
-    /// the sidebar's detail column, which is still bound to the old tab's stack), so when the tab
-    /// changes, the path waits for the next turn of the main run loop.
-    func inPlayTab(_ change: @escaping @MainActor @Sendable () -> Void) {
-        guard tab != .play else { change(); return }
-        tab = .play
-        DispatchQueue.main.async(execute: change)
     }
 
     /// The introduction's Customize button: open Settings → Smart Grid → Smart Entry.
