@@ -28,10 +28,7 @@ enum Prefs {
     /// What Smart Entry may use to prove a digit, beyond the placed digits (Smart Entry's page).
     static var smartEntryLogic: SmartEntry.Logic {
         var logic: SmartEntry.Logic = []
-        if bool(SmartEntryLogicOption.eliminations.key, true) { logic.insert(.eliminations) }
-        if bool(SmartEntryLogicOption.pointingAndClaiming.key, true) { logic.insert(.pointingAndClaiming) }
-        if bool(SmartEntryLogicOption.nakedPairs.key, true) { logic.insert(.nakedPairs) }
-        if bool(SmartEntryLogicOption.hiddenPairs.key, true) { logic.insert(.hiddenPairs) }
+        for option in SmartEntryLogicOption.allCases where bool(option.key, option.defaultOn) { logic.insert(option.logic) }
         return logic
     }
     /// With Smart Entry, a drag or multi-selection adding a note skips the cells where the digit is
@@ -58,6 +55,8 @@ enum Prefs {
         }
         // 3 (build 10): show the revised Smart Entry introduction once more to testers who saw it.
         if version < 3 { defaults.removeObject(forKey: "smartEntryIntroSeen") }
-        defaults.set(3, forKey: "settingsVersion")
+        // 4: Smart Entry goes by the player's markings: pointing and claiming now default off.
+        if version < 4 { defaults.removeObject(forKey: SmartEntryLogicOption.pointingAndClaiming.key) }
+        defaults.set(4, forKey: "settingsVersion")
     }
 }

@@ -102,13 +102,32 @@ import SudokuCore
         #expect(game.values[Self.cell(3, 1)] == 0 && game.notes[Self.cell(3, 1)] == 0)
     }
 
-    @Test func aDigitTheBoardProvesGoesInOnTheFirstTap() {
+    /// With "Digits you haven't noted" on, Smart Entry's page lets a press enter what the board forces.
+    func allowUnnotedSingles() {
+        UserDefaults.standard.setVolatileDomain(["smartEntry": true, "autoRemoveNotes": true, "delayMistakes": false,
+                                                 "smartEntryUses.unnotedSingles": true],
+                                                forName: UserDefaults.argumentDomain)
+    }
+
+    @Test func aDigitTheBoardProvesGoesInOnTheFirstTapWhenAllowed() {
         // r5c3 is box 4's only place for a 6: every other empty cell there sees a placed 6.
+        allowUnnotedSingles()
         let c = Self.cell(5, 3)
         arm(6)
         game.tapCell(c)
         #expect(game.values[c] == 6)
         #expect(game.record.firstRun?.broken == false, "no note went in first, so the opening run goes on")
+    }
+
+    @Test func byDefaultAnUnnotedSingleTakesItsNoteFirst() {
+        // The player's markings are the guide: the first press notes the 6, the next enters it.
+        let c = Self.cell(5, 3)
+        arm(6)
+        game.tapCell(c)
+        #expect(game.values[c] == 0 && game.notes[c] == Mask.bit(6))
+        game.toggleNote(2, at: Self.cell(9, 7))   // so the next press isn't a stray taken back
+        game.tapCell(c)
+        #expect(game.values[c] == 6)
     }
 
     @Test func aKnownButUnprovenAnswerIsJustANote() {
@@ -165,10 +184,11 @@ import SudokuCore
         #expect(game.values[r1c3] == 4, "noted: the player's eliminations prove it")
     }
 
-    @Test func aPlayersHiddenSingleAndFullHouseGoInOnTheFirstTap() {
+    @Test func aPlayersHiddenSingleAndFullHouseGoInOnTheFirstTapWhenAllowed() {
         // A player's Medium game (their digits taken as givens): column 6's only place for a 7 is
         // r2c6 (r3c6 and r4c6 see the 7s at r3c8 and r4c3); with a 9 in r4c6, r3c6 is then the
         // column's last cell.
+        allowUnnotedSingles()
         let grid = Grid("072345061641800053305610074037150486004068310168403520003001648006534092409086035")!
         guard case .unique(let solution) = BruteForce.analyze(grid) else { Issue.record("not unique"); return }
         let game = Game(GeneratedPuzzle(puzzle: grid, solution: solution, rating: Rater.rate(grid, solution: solution)))
@@ -204,7 +224,7 @@ import SudokuCore
     @Test(arguments: [true, false]) func aHiddenPairProvesADigitWhenAllowed(_ pairs: Bool) {
         // A player's Hard game: box 8's 3 and 4 can only go in r9c4 and r9c5 (noted there), so
         // r8c6 is the box's only place for the 5.
-        UserDefaults.standard.setVolatileDomain(["smartEntry": true, "smartEntryUses.hiddenPairs": pairs],
+        UserDefaults.standard.setVolatileDomain(["smartEntry": true, "smartEntryUses.hiddenPairs": pairs, "smartEntryUses.unnotedSingles": true],
                                                 forName: UserDefaults.argumentDomain)
         let grid = Grid("048000000300204090002050000009000300000003010200069070500610020126890000097002001")!
         guard case .unique(let solution) = BruteForce.analyze(grid) else { Issue.record("not unique"); return }
@@ -271,8 +291,8 @@ import SudokuCore
 
     @Test func anotherDigitOnAFilledCellIsRefused() {
         let c = Self.cell(5, 3)
+        game.place(6, at: c)
         game.selected = c
-        game.tapDigit(6, small: true, kind: .auto)
         let refusals = game.refusals
         game.tapDigit(3, small: true, kind: .auto)
         #expect(game.values[c] == 6 && game.refusals == refusals + 1)

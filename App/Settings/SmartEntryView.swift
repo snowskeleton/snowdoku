@@ -19,7 +19,7 @@ struct SmartEntryView: View {
                 } header: {
                     Text("Ruling digits out")
                 } footer: {
-                    Text("What Smart Entry can use to rule digits out, besides the digits already placed.")
+                    Text("What Smart Entry can use besides the digits already placed. Patterns count only once your notes show them.")
                 }
                 .disabled(!smartEntry)
                 Section {

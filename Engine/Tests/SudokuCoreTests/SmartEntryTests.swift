@@ -63,6 +63,16 @@ import Testing
         #expect(!p.proven(9, at: 40))
     }
 
+    @Test func withoutUnnotedSinglesAPressOnlyNotesTheDigit() {
+        // The player's markings are the guide: a single they haven't noted waits for the note.
+        var p = Pos()
+        for (d, peer) in zip([1, 2, 4, 5, 6, 7, 8, 9], [36, 37, 38, 4, 13, 22, 30, 50]) { p.place(d, at: peer) }
+        let strict = SmartEntry.Logic.all.subtracting(.unnotedSingles)
+        #expect(!p.proven(3, at: 40, logic: strict))
+        p.note([40], [3])
+        #expect(p.proven(3, at: 40, logic: strict), "noted, the placed digits prove it")
+    }
+
     @Test func addingANoteBackUnrulesIt() {
         var p = Self.threeOrEight()
         p.note([40], [3, 8]); p.remove(8, at: [40])
@@ -154,30 +164,37 @@ import Testing
 
     // MARK: Pointing and claiming
 
-    @Test func pointingCountsAsTheBoard() {
-        // Box 2's 1 has to go in r2c5: r3c9's 1 clears row 3, r5c4's and r8c6's clear columns 4 and
-        // 6, and box 1's 1s, once row 2 there is full, all lie in row 1, so they point it out of
-        // r1c4-6. No notes anywhere.
+    @Test func pointingCountsOnceNoted() {
+        // Box 1's 1s can only be in row 1 (r3c9's 1 clears row 3, and row 2 there is full), so
+        // they point the 1 out of the rest of row 1, but only once the player has noted them.
         var p = Pos()
-        for (d, c) in [(1, 26), (1, 39), (1, 68)] { p.place(d, at: c) }
-        #expect(!p.proven(1, at: 13), "box 1's 1 could still be in row 2")
-        for (d, c) in [(2, 9), (3, 10), (4, 11)] { p.place(d, at: c) }
-        #expect(p.proven(1, at: 13))
-        #expect(SmartEntry.boardCandidates(p.values)[4] & Mask.bit(1) == 0, "pointed out of r1c5")
-        #expect(SmartEntry.boardCandidates(p.values, logic: [])[4] & Mask.bit(1) != 0, "without pointing r1c5 keeps its 1")
+        for (d, c) in [(1, 26), (2, 9), (3, 10), (4, 11)] { p.place(d, at: c) }
+        func r1c5HasA1(_ logic: SmartEntry.Logic = .all) -> Bool {
+            SmartEntry.boardCandidates(p.values, notes: p.notes, logic: logic)[4] & Mask.bit(1) != 0
+        }
+        #expect(SmartEntry.boardCandidates(p.values)[4] & Mask.bit(1) == 0, "on the board")
+        #expect(r1c5HasA1(), "the player hasn't noted box 1's 1s")
+        p.note([0, 1], [1])
+        #expect(r1c5HasA1(), "r1c3's 1 isn't noted")
+        p.note([2], [1])
+        #expect(!r1c5HasA1())
+        #expect(r1c5HasA1([.eliminations]), "pointing turned off")
+        p.note([19], [1])
+        #expect(r1c5HasA1(), "a 1 noted in r3c2, where the board rules it out, isn't the pattern")
     }
 
-    @Test func claimingCountsAsTheBoard() {
+    @Test func claimingCountsOnceNoted() {
         // Row 1's 1 has to be in box 1 (r1c4-9 hold 4 … 9), which claims it out of the box's rows 2
-        // and 3. With column 1 filled below the box, r1c1 is then the column's only place for a 1.
+        // and 3, once the player has noted row 1's 1s.
         var p = Pos()
         for (d, c) in zip(4...9, 3...8) { p.place(d, at: c) }
-        let candidates = SmartEntry.boardCandidates(p.values)
-        #expect([9, 10, 11, 18, 19, 20].allSatisfy { candidates[$0] & Mask.bit(1) == 0 })
+        let rest = [9, 10, 11, 18, 19, 20]
+        #expect(rest.allSatisfy { SmartEntry.boardCandidates(p.values)[$0] & Mask.bit(1) == 0 }, "on the board")
+        #expect(rest.allSatisfy { SmartEntry.boardCandidates(p.values, notes: p.notes)[$0] & Mask.bit(1) != 0 })
+        p.note([0, 1, 2], [1])
+        let candidates = SmartEntry.boardCandidates(p.values, notes: p.notes)
+        #expect(rest.allSatisfy { candidates[$0] & Mask.bit(1) == 0 })
         #expect(candidates[0] & Mask.bit(1) != 0)
-        #expect(!p.proven(1, at: 0))
-        for (d, c) in zip([2, 3, 5, 6, 7, 8], [27, 36, 45, 54, 63, 72]) { p.place(d, at: c) }
-        #expect(p.proven(1, at: 0), "column 1's other empty cells, r2c1 and r3c1, lost their 1 to claiming")
     }
 
     // MARK: Naked pairs
@@ -229,6 +246,8 @@ import Testing
         p.note([0, 1], [1]); p.note([31, 32], [2]); p.note([60, 69], [2]); p.note([61, 70], [1])
         let (r4c7, r4c8, r4c9) = (3 * 9 + 6, 3 * 9 + 7, 3 * 9 + 8)
         p.note([r4c7], [3])
+        let box3Threes = Geometry.houses[20].filter { SmartEntry.boardCandidates(p.values, logic: [])[$0] & Mask.bit(3) != 0 }
+        p.note(box3Threes, [3])   // the pointing, noted
         #expect(SmartEntry.boardCandidates(p.values)[r4c7] == Mask.bit(3), "the pair is on the board")
         #expect(!p.proven(3, at: r4c7))
         p.note([r4c8, r4c9], [5, 6])
