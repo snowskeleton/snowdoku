@@ -7,7 +7,7 @@ struct SmartEntryLogicToggle: View {
 
     init(_ option: SmartEntryLogicOption) {
         self.option = option
-        _isOn = AppStorage(wrappedValue: option.defaultOn, option.key)
+        _isOn = AppStorage(wrappedValue: true, option.key)
     }
 
     var body: some View {

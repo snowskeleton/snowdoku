@@ -9,13 +9,12 @@
 /// - **a house** of the cell: every other empty cell there has `d` crossed out.
 ///
 /// What counts as crossed out depends on whether the player noted `d` in `c`:
-/// - **Not noted**: nothing, unless the player lets Smart Entry enter singles they haven't noted
-///   (`Logic.unnotedSingles`, off by default in the app): the press only adds the note, and the
-///   next press can enter it. With it, only the board counts: the placed digits, and the moves on
-///   top of them the player lets Smart Entry use (`Logic`: pointing and claiming, naked and hidden
-///   pairs; `boardCandidates`), so a press on an un-noted cell enters a digit only for a naked or
-///   hidden single the board forces. Pointing, claiming and pairs count only once the player has
-///   noted them (see `boardCandidates`): Smart Entry never uses a pattern the player hasn't found.
+/// - **Not noted**: only the board: the placed digits, and the moves on top of them the player
+///   lets Smart Entry use (`Logic`: pointing and claiming, naked and hidden pairs;
+///   `boardCandidates`). So a press on an empty or un-noted cell enters a digit only for a naked or
+///   hidden single the board forces; for anything else it adds the note. Pointing, claiming and
+///   pairs count only once the player has noted them (see `boardCandidates`): Smart Entry never
+///   uses a pattern the player hasn't found.
 /// - **Noted**: the board, or (with `Logic.eliminations`) the player's own eliminations (`ruledOut`): the note is the
 ///   player's claim, and their removals elsewhere are the reasoning behind it. A note never
 ///   written can't have been ruled out, so notes the player hasn't got to yet prove nothing,
@@ -32,7 +31,8 @@ public enum SmartEntry {
         public init(rawValue: Int) { self.rawValue = rawValue }
         /// The notes the player took out (`ruledOut`), for a digit noted in the pressed cell.
         public static let eliminations = Logic(rawValue: 1 << 0)
-        /// Pointing and claiming (locked candidates) on the board.
+        /// Pointing and claiming (locked candidates) the player has noted: a digit noted in exactly
+        /// the cells of a box (or line) that can still hold it, all in one line (or box).
         public static let pointingAndClaiming = Logic(rawValue: 1 << 1)
         /// Naked pairs the player has noted: two cells of a house that can only hold the same two
         /// digits, by the board, and whose notes are exactly those two digits.
@@ -40,11 +40,7 @@ public enum SmartEntry {
         /// Hidden pairs the player has noted: two digits that can only go in the same two cells of
         /// a house, by the board, noted in both cells and in no other cell of the house.
         public static let hiddenPairs = Logic(rawValue: 1 << 3)
-        /// A digit not noted in the pressed cell may go in when the board alone forces it. Without
-        /// it a press on an un-noted digit only notes it: Smart Entry acts only on what the player
-        /// has marked.
-        public static let unnotedSingles = Logic(rawValue: 1 << 4)
-        public static let all: Logic = [.eliminations, .pointingAndClaiming, .nakedPairs, .hiddenPairs, .unnotedSingles]
+        public static let all: Logic = [.eliminations, .pointingAndClaiming, .nakedPairs, .hiddenPairs]
     }
 
     /// - Parameters:
@@ -56,7 +52,6 @@ public enum SmartEntry {
         let bit = Mask.bit(d)
         let board = boardCandidates(values, notes: notes, logic: logic)
         guard values[c] == 0, declined[c] & bit == 0, board[c] & bit != 0 else { return false }
-        guard notes[c] & bit != 0 || logic.contains(.unnotedSingles) else { return false }
         let noted = logic.contains(.eliminations) && notes[c] & bit != 0
         func crossedOut(_ e: Int, at x: Int) -> Bool {
             board[x] & Mask.bit(e) == 0 || (noted && ruledOut[x] & Mask.bit(e) != 0)

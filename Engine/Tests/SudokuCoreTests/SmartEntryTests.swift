@@ -63,16 +63,6 @@ import Testing
         #expect(!p.proven(9, at: 40))
     }
 
-    @Test func withoutUnnotedSinglesAPressOnlyNotesTheDigit() {
-        // The player's markings are the guide: a single they haven't noted waits for the note.
-        var p = Pos()
-        for (d, peer) in zip([1, 2, 4, 5, 6, 7, 8, 9], [36, 37, 38, 4, 13, 22, 30, 50]) { p.place(d, at: peer) }
-        let strict = SmartEntry.Logic.all.subtracting(.unnotedSingles)
-        #expect(!p.proven(3, at: 40, logic: strict))
-        p.note([40], [3])
-        #expect(p.proven(3, at: 40, logic: strict), "noted, the placed digits prove it")
-    }
-
     @Test func addingANoteBackUnrulesIt() {
         var p = Self.threeOrEight()
         p.note([40], [3, 8]); p.remove(8, at: [40])
@@ -181,6 +171,22 @@ import Testing
         #expect(r1c5HasA1([.eliminations]), "pointing turned off")
         p.note([19], [1])
         #expect(r1c5HasA1(), "a 1 noted in r3c2, where the board rules it out, isn't the pattern")
+    }
+
+    @Test func aPointingThePlayerHasntNotedDoesntCount() {
+        // A player's game: box 4's 2s can only be in r4c1 or r5c1, which points the 2 out of r2c1.
+        // That leaves r2c3 as box 1's only place for it, once the player has noted the pointing.
+        // (Column 3 has r2c3 as its only 2 anyway, so r2c3 is checked against the box alone.)
+        let g = "004005020000140000037002840009000068001008034870060002020010489000820600010000200"
+        var p = Pos()
+        for (i, ch) in g.enumerated() where ch != "0" { p.values[i] = UInt8(String(ch))! }
+        let (r2c1, r4c1, r5c1) = (9, 27, 36)
+        func r2c1HasA2() -> Bool { SmartEntry.boardCandidates(p.values, notes: p.notes)[r2c1] & Mask.bit(2) != 0 }
+        #expect(r2c1HasA2(), "the pointing isn't noted")
+        p.note([r4c1], [2])
+        #expect(r2c1HasA2(), "noted in one of its cells only")
+        p.note([r5c1], [2])
+        #expect(!r2c1HasA2())
     }
 
     @Test func claimingCountsOnceNoted() {
