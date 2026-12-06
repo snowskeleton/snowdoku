@@ -17,7 +17,7 @@ enum PadLayout: String, CaseIterable, Identifiable {
     var label: String {
         switch self {
         case .twoPads: "Two pads"
-        case .onePad: "One pad with a Notes switch"
+        case .onePad: "One pad"
         }
     }
 }

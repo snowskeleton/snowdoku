@@ -70,7 +70,7 @@ public enum HintEngine {
         let c = board.emptyCells.min { board.candidates[$0].nonzeroBitCount < board.candidates[$1].nonzeroBitCount }!
         return .step(Step(.bruteForce, placements: [Candidate(c, solution[c])], houses: Geometry.housesOfCell[c],
                           highlights: [Highlight(c, solution[c], .pattern)],
-                          explanation: "No known technique applies here. \(Geometry.cellName(c)) is \(solution[c])."), instances: 1)
+                          explanation: "No technique works here. \(Geometry.cellName(c)) is \(solution[c])."), instances: 1)
     }
 
     /// Counts the distinct instances of `step`'s technique and picks the one nearest `near`.
@@ -133,14 +133,14 @@ public struct ClashingNotes: Sendable, Equatable {
         switch level {
         case .nudge, .technique:
             return notes.count == 1
-                ? "One of your notes breaks a rule: its digit is already placed in the same row, column or box."
-                : "Some of your notes break a rule: their digit is already placed in the same row, column or box."
+                ? "One of your notes breaks a rule. Its row, column or box already has that digit."
+                : "Some of your notes break a rule. Their row, column or box already has that digit."
         case .region:
-            return "Look at \(houseName). One of its notes is a digit already placed there."
+            return "Look at \(houseName). One note there is a digit it already has."
         case .pattern:
             return "Look at the \(note.digit) noted in \(Geometry.cellName(note.cell)). \(houseName.prefix(1).uppercased() + houseName.dropFirst()) already has a \(note.digit)."
         case .answer:
-            let main = "The \(note.digit) noted in \(Geometry.cellName(note.cell)) can't go there: \(Geometry.cellName(placed)) in \(houseName) already holds a \(note.digit)."
+            let main = "The \(note.digit) noted in \(Geometry.cellName(note.cell)) can't go there. \(Geometry.cellName(placed)) is already a \(note.digit)."
             let others = notes.count - 1
             if others == 0 { return main + " Remove the note." }
             return main + " \(others == 1 ? "1 other note clashes" : "\(others) other notes clash") with a placed digit too. Remove them all."
@@ -184,11 +184,11 @@ public struct UnfinishedNotes: Sendable, Equatable {
         switch level {
         case .nudge, .technique:
             let some = cells.count == 1 ? "A cell is" : "Some cells are"
-            return "\(some) missing notes they need. Every digit that could go in a cell should be noted before you look for a technique."
+            return "\(some) missing notes they need. Note every digit that fits first."
         case .region:
             return "Look at \(Geometry.houseName(box)). A cell in it is missing a note."
         case .pattern:
-            return "Look at \(Geometry.cellName(cell)). A digit that could go there has no note."
+            return "Look at \(Geometry.cellName(cell)). A digit that fits has no note."
         case .answer:
             let byCell = Dictionary(grouping: additions, by: \.cell)
             let list = byCell.keys.sorted().map { c in
@@ -212,22 +212,22 @@ extension Step {
         switch level {
         case .nudge where instances > 1:
             return placements.isEmpty
-                ? "One \(tier)-level move eliminates candidates in \(instances) places. Can you find one?"
-                : "One \(tier)-level move places a digit in \(instances) places. Can you find one?"
+                ? "There are \(instances) \(tier) moves that remove notes. Find one."
+                : "There are \(instances) \(tier) moves that place a digit. Find one."
         case .technique where instances > 1:
-            return "Try a \(technique.name). There are \(instances) on the board. \(technique.summary)"
+            return "Try \(technique.name). There are \(instances). \(technique.summary)"
         case .nudge:
             return placements.isEmpty
-                ? "There's a candidate you can eliminate. Look for a \(tier)-level move."
-                : "There's a digit you can place. Look for a \(tier)-level move."
+                ? "You can remove a note. Look for a \(tier) move."
+                : "You can place a digit. Look for a \(tier) move."
         case .technique:
-            return "Try a \(technique.name). \(technique.summary)"
+            return "Try \(technique.name). \(technique.summary)"
         case .region:
             let hs = houses.isEmpty ? Geometry.sharedHouses(patternCells.array) : houses
             if hs.isEmpty { return "Look around \(Geometry.cellsName(patternCells.array.prefix(3)))." }
             return "Look at \(Array(Set(hs)).sorted().map(Geometry.houseName).joined(separator: ", "))." + ghostNote
         case .pattern:
-            return "Focus on these cells: \(Geometry.cellsName(patternCells.array))." + ghostNote
+            return "Look at these cells: \(Geometry.cellsName(patternCells.array))." + ghostNote
         case .answer:
             return explanation
         }
@@ -237,7 +237,7 @@ extension Step {
     var ghostNote: String {
         let n = highlights.filter { $0.role == .ghost }.count
         if n == 0 { return "" }
-        return n == 1 ? " The dashed note is a candidate that's gone from its cell but still counts."
-            : " The dashed notes are candidates that are gone from their cells but still count."
+        return n == 1 ? " The dashed note is gone from its cell but still counts."
+            : " The dashed notes are gone from their cells but still count."
     }
 }

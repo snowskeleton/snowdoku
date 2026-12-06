@@ -78,8 +78,8 @@ struct LessonView: View {
             if let drill = DrillBank.example(for: t) {
                 Text("In a real puzzle").font(.title2.bold()).padding(.top, 8)
                 Text(t.difficulty == .beginner
-                     ? "Here's one from an actual game, the way a hint shows it."
-                     : "Here's one from an actual game, step by step, the way a hint builds it up.")
+                     ? "Here it is in a real game."
+                     : "Here it is in a real game, step by step.")
                 TechniqueExample(drill: drill, levels: t.difficulty == .beginner ? [.region, .answer] : [.region, .pattern, .answer])
             }
         }

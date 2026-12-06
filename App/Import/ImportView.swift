@@ -149,19 +149,19 @@ struct ImportView: View {
         if let m = draft.message { parts.append(m) }
         let count = draft.digits.filter { $0 != 0 }.count
         switch draft.status {
-        case .empty where draft.message == nil: parts.append("Select a cell, then a digit, to enter each clue.")
+        case .empty where draft.message == nil: parts.append("Tap a cell, then a digit.")
         case .empty: break
-        case .clash(_, let text): parts.append(draft.photo == nil ? text : "\(text) Check them against the photo.")
-        case .tooFew(let n): parts.append("\(counted(n, "clue")) so far. A sudoku needs at least 17.")
+        case .clash(_, let text): parts.append(draft.photo == nil ? text : "\(text) Check the photo.")
+        case .tooFew(let n): parts.append("\(counted(n, "clue")). You need at least 17.")
         case .checking: parts.append("Checking…")
-        case .noSolution: parts.append("This grid has no solution. A digit may be misread.")
-        case .multipleSolutions: parts.append("This grid has more than one solution. A clue may be missing.")
-        case .ready: parts.append("\(count) clues and one solution. Ready to play.")
+        case .noSolution: parts.append("This has no answer. A digit may be wrong.")
+        case .multipleSolutions: parts.append("This has more than one answer. A clue may be missing.")
+        case .ready: parts.append("\(count) clues. Ready to play.")
         }
         if !draft.unsure.isEmpty { parts.append("Check the orange \(draft.unsure.count == 1 ? "cell" : "cells").") }
         if !draft.leftOut.isEmpty {
             let n = draft.leftOut.count
-            parts.append("\(n) colored \(n == 1 ? "digit looks" : "digits look") like someone's entries, so \(n == 1 ? "it was" : "they were") left out.")
+            parts.append("Left out \(n) colored \(n == 1 ? "digit" : "digits"). \(n == 1 ? "It looks" : "They look") like someone's answers.")
         }
         return parts.joined(separator: " ")
     }

@@ -31,7 +31,7 @@ struct SmartEntryIntroView: View {
         NavigationStack {
             Form {
                 Section {
-                    Text("Smart Entry automatically switches between notes and full entries based on context! No need to manually toggle between them.")
+                    Text("Just tap notes. When only one digit can fit, tapping it puts it in. No switching.")
                         .font(.body)
                 }
                 SmartEntryExamples()
@@ -63,7 +63,7 @@ struct SmartEntryIntroView: View {
                     .buttonStyle(.borderless)
                     .listRowBackground(Color.clear)
                 } footer: {
-                    Text("You can change this anytime in Settings → Entry → Smart Entry.")
+                    Text("Change it any time in Settings → Entry.")
                         .frame(maxWidth: .infinity)
                         .multilineTextAlignment(.center)
                 }

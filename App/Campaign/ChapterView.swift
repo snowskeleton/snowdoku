@@ -15,7 +15,7 @@ struct ChapterView: View {
                     Label {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Lesson").font(.headline)
-                            Text(chapter.family.count == 1 ? "How it works, with pictures" : "How each of them works, with pictures")
+                            Text("How it works")
                                 .font(.caption).foregroundStyle(.secondary)
                         }
                     } icon: {

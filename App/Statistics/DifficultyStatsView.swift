@@ -27,7 +27,7 @@ struct DifficultyStatsView: View {
             }
             Section {
                 if solves.isEmpty {
-                    Text("Times are charted for games solved from now on.")
+                    Text("Your next solves will show here.")
                         .foregroundStyle(.secondary)
                 } else {
                     SolveTimeChart(solves: Array(solves.suffix(50)))
@@ -35,7 +35,7 @@ struct DifficultyStatsView: View {
             } header: {
                 Text("Solve times")
             } footer: {
-                if !solves.isEmpty { Text("The line is the average of your last five solves.") }
+                if !solves.isEmpty { Text("The line is your average over 5 solves.") }
             }
             if !solves.isEmpty {
                 Section("Per game") {

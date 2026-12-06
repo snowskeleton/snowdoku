@@ -136,7 +136,7 @@ final class GameStore {
 
     /// Starts a specific puzzle (used by debug/test launch arguments).
     func start(puzzle: Grid) {
-        guard case .unique(let solution) = BruteForce.analyze(puzzle) else { errorMessage = "That puzzle doesn't have a unique solution."; return }
+        guard case .unique(let solution) = BruteForce.analyze(puzzle) else { errorMessage = "That puzzle has more than one answer."; return }
         start(GeneratedPuzzle(puzzle: puzzle, solution: solution, rating: Rater.rate(puzzle, solution: solution)))
     }
 
@@ -149,7 +149,7 @@ final class GameStore {
             guard case .unique(let solution) = BruteForce.analyze(puzzle) else { return nil }
             return GeneratedPuzzle(puzzle: puzzle, solution: solution, rating: Rater.rate(puzzle, solution: solution))
         }.value
-        guard let p else { errorMessage = "That puzzle doesn't have exactly one solution."; return }
+        guard let p else { errorMessage = "That puzzle needs exactly one answer."; return }
         start(p, imported: true)
     }
 
@@ -183,7 +183,7 @@ final class GameStore {
             var rng = SystemRandomNumberGenerator()
             return Generator.generate(requiring: technique, maxAttempts: 3000, using: &rng)
         }.value
-        guard let p else { errorMessage = "\(technique.name) is rare. No puzzle found this time; try again."; return }
+        guard let p else { errorMessage = "No \(technique.name) puzzle found. Try again."; return }
         start(p, practice: technique)
     }
 

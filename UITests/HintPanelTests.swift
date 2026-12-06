@@ -40,10 +40,10 @@ final class HintPanelTests: XCTestCase {
     func testHintCountsInstances() {
         let app = launch()
         app.buttons["Hint"].firstMatch.tap()
-        let nudge = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'places a digit in' AND label CONTAINS 'places. Can you find one?'")).firstMatch
+        let nudge = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'There are ' AND label CONTAINS 'moves that place a digit'")).firstMatch
         XCTAssertTrue(nudge.waitForExistence(timeout: 5), "the nudge counts where the move applies")
         app.buttons["Show more"].tap()
-        let technique = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Try a' AND label CONTAINS 'on the board'")).firstMatch
+        let technique = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Try ' AND label CONTAINS 'There are '")).firstMatch
         XCTAssertTrue(technique.waitForExistence(timeout: 5), "the technique level counts its instances")
     }
 
@@ -99,7 +99,7 @@ final class HintPanelTests: XCTestCase {
         XCTAssertEqual(cell(app, 1, 3).label, "Row 1, column 3, notes 1")
         app.buttons["Hint"].firstMatch.tap()
         XCTAssertTrue(text(app, containing: "missing notes they need").waitForExistence(timeout: 5), "the hint says notes are unfinished")
-        XCTAssertFalse(text(app, containing: "removed the real answer").exists)
+        XCTAssertFalse(text(app, containing: "you need: ").exists)
         app.buttons["Show more"].tap()
         XCTAssertTrue(text(app, containing: "Look at box 1.").waitForExistence(timeout: 5))
         app.buttons["Show more"].tap()
@@ -121,7 +121,7 @@ final class HintPanelTests: XCTestCase {
         app.buttons["Note 4"].tap()
         XCTAssertEqual(cell(app, 1, 3).label, "Row 1, column 3, notes 1")
         app.buttons["Hint"].firstMatch.tap()
-        XCTAssertTrue(text(app, containing: "removed the real answer").waitForExistence(timeout: 5))
+        XCTAssertTrue(text(app, containing: "you need: ").waitForExistence(timeout: 5))
         app.buttons["Restore notes"].tap()
         XCTAssertEqual(cell(app, 1, 3).label, "Row 1, column 3, notes 1 4")
     }

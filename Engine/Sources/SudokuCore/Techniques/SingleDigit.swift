@@ -56,7 +56,7 @@ struct TurbotFamily: Strategy {
                                          links: [ChainLink(from: [Candidate(a1, d)], to: [Candidate(a2, d)], isStrong: true),
                                                  ChainLink(from: [Candidate(a2, d)], to: [Candidate(b1, d)], isStrong: false),
                                                  ChainLink(from: [Candidate(b1, d)], to: [Candidate(b2, d)], isStrong: true)],
-                                         explanation: "\(technique.name) on \(d): \(Geometry.cellName(a1)) and \(Geometry.cellName(a2)) are the only \(d)s in \(Geometry.houseName(l1.house)); \(Geometry.cellName(b1)) and \(Geometry.cellName(b2)) are the only \(d)s in \(Geometry.houseName(l2.house)). \(Geometry.cellName(a2)) and \(Geometry.cellName(b1)) can't both be \(d), so \(Geometry.cellName(a1)) or \(Geometry.cellName(b2)) is \(d): \(describeEliminations(elims))."))
+                                         explanation: "\(technique.name) on \(d): \(Geometry.cellName(a1)) and \(Geometry.cellName(a2)) are the only \(d)s in \(Geometry.houseName(l1.house)); \(Geometry.cellName(b1)) and \(Geometry.cellName(b2)) are the only \(d)s in \(Geometry.houseName(l2.house)). \(Geometry.cellName(a2)) and \(Geometry.cellName(b1)) can't both be \(d). So \(Geometry.cellName(a1)) or \(Geometry.cellName(b2)) is: \(describeEliminations(elims))."))
                             if out.done { return }
                         }
                     }
@@ -100,7 +100,7 @@ struct EmptyRectangle: Strategy {
                                 let elims = [Candidate(target, d)]
                                 out.add(Step(technique, eliminations: elims, houses: [18 + box, l.house],
                                              highlights: inBox.map { Highlight($0, d, .pattern) } + [Highlight(x, d, .secondary), Highlight(y, d, .secondary)],
-                                             explanation: "Empty Rectangle on \(d): in \(Geometry.houseName(18 + box)) every \(d) lies in row \(r + 1) or column \(c + 1). With the strong link \(Geometry.cellName(x))–\(Geometry.cellName(y)) in \(Geometry.houseName(l.house)), \(Geometry.cellName(target)) can't be \(d) either way: \(describeEliminations(elims))."))
+                                             explanation: "Empty Rectangle on \(d): in \(Geometry.houseName(18 + box)) every \(d) is in row \(r + 1) or column \(c + 1). With the strong link \(Geometry.cellName(x))–\(Geometry.cellName(y)) in \(Geometry.houseName(l.house)), \(Geometry.cellName(target)) can't be \(d) either way: \(describeEliminations(elims))."))
                                 if out.done { return }
                             }
                         }

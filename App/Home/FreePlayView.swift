@@ -57,7 +57,7 @@ struct FreePlayLevelsView: View {
                 Button { newGame.tap(.all(tier), store: store) } label: {
                     VStack(alignment: .leading) {
                         Text("All \(tier.name)").font(.headline)
-                        Text("A puzzle from any \(tier.name) level, each equally likely").font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                        Text("Any \(tier.name) level").font(.caption).foregroundStyle(.secondary).lineLimit(2)
                     }
                 }
                 .accessibilityIdentifier("level.\(tier.name.lowercased()).all")
@@ -80,7 +80,7 @@ struct FreePlayLevelsView: View {
                     .accessibilityIdentifier("level.\(l.rawValue)")
                 }
             } footer: {
-                Text("Each level uses the techniques of every level before it.")
+                Text("Each level builds on the ones before it.")
             }
         }
         .navigationTitle(tier.name)
@@ -136,7 +136,7 @@ extension View {
             Button("Cancel", role: .cancel) {}
         } message: { l in
             if let s = store.savedGame(.random(l.tier)) {
-                Text("You have a \(s.title) game in progress (\(formatTime(s.record.elapsed))). A new game replaces it.")
+                Text("A new game replaces your \(s.title) game (\(formatTime(s.record.elapsed))).")
             }
         }
     }

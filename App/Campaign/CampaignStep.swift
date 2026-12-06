@@ -115,13 +115,13 @@ extension CampaignChapter {
 
     func subtitle(for step: CampaignStep) -> String {
         switch step {
-        case .lesson(0): "One question at a time, with a guide"
-        case .lesson: "Find it with less of the board pointed out"
-        case .spotlight: "Just the technique, nothing else"
+        case .lesson(0): "One question at a time"
+        case .lesson: "Now with less help"
+        case .spotlight: "Just this technique"
         case .context: "A real puzzle that needs it"
-        case .mixed: "Mixed with what you've learned"
+        case .mixed: "Mixed with earlier ones"
         case .drills: "Find it fast, \(CampaignProgress.drillsNeeded) times"
-        case .boss: "Beat it without hints to finish the chapter"
+        case .boss: "Win with no hints to finish"
         case .endless: "As many as you like"
         }
     }

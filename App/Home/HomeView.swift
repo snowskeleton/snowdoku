@@ -67,7 +67,7 @@ struct HomeView: View {
                     Label {
                         VStack(alignment: .leading) {
                             Text("Import a Puzzle").font(.headline)
-                            Text("From a photo, a screenshot or the clipboard").font(.subheadline).foregroundStyle(.secondary)
+                            Text("From a photo or screenshot").font(.subheadline).foregroundStyle(.secondary)
                         }
                     } icon: {
                         Image(systemName: "camera.viewfinder")
@@ -96,7 +96,7 @@ struct HomeView: View {
 
     var campaignSubtitle: String {
         let done = campaign.completedChapters
-        if done == 0 { return "Learn every technique, one chapter at a time" }
+        if done == 0 { return "Learn to solve, step by step" }
         return "\(done) of \(CampaignChapter.all.count) chapters done"
     }
 

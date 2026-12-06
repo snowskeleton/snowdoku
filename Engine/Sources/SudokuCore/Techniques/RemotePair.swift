@@ -77,9 +77,9 @@ struct RemotePair: Strategy {
             ChainLink(from: [Candidate(a, x), Candidate(a, y)], to: [Candidate(b, x), Candidate(b, y)], isStrong: false)
         }
         let a = Geometry.cellsName(net.colors[0].array), bName = Geometry.cellsName(net.colors[1].array)
-        let text = "Remote Pair on \(x)/\(y): every cell in \(a) and \(bName) holds only \(x) and \(y), and they're linked by seeing each other. "
-            + "Linked cells must hold opposite digits, so \(a) are all one digit and \(bName) all the other. "
-            + "A cell that sees one of each sees both \(x) and \(y): \(describeEliminations(elims))."
+        let text = "Remote Pair on \(x)/\(y): every cell in \(a) and \(bName) can only be \(x) or \(y), linked by seeing each other. "
+            + "Linked cells differ, so \(a) are one digit and \(bName) the other. "
+            + "A cell that sees one of each loses both: \(describeEliminations(elims))."
         return Step(technique, eliminations: elims, highlights: hl, links: links, complexity: net.all.count, explanation: text)
     }
 }

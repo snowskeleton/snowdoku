@@ -82,7 +82,7 @@ struct ForcingChain: Strategy {
             for c in 0..<81 where b.isEmpty(c) && (2...4).contains(b.candidates[c].nonzeroBitCount) {
                 let starts = Mask.digits(b.candidates[c]).map { Literal(c, $0, on: true) }
                 if let step = commonStep(starts, b, &cache, houses: Geometry.housesOfCell[c],
-                                         intro: "Try each candidate of \(Geometry.cellName(c)) (\(Mask.digits(b.candidates[c]).map(String.init).joined(separator: "/"))).") {
+                                         intro: "Try each note in \(Geometry.cellName(c)) (\(Mask.digits(b.candidates[c]).map(String.init).joined(separator: "/"))).") {
                     out.add(step)
                     if out.done { return }
                 }
@@ -117,7 +117,7 @@ struct ForcingChain: Strategy {
         } else {
             conclusion = "\(Geometry.cellName(s.cell)) must be \(s.digit)"
         }
-        let text = "\(kindName) Contradiction: assume \(s). \(shown) Then \(t.conflictText), which is impossible, so \(conclusion)."
+        let text = "\(kindName) Contradiction: assume \(s). \(shown) Then \(t.conflictText), which can't happen. So \(conclusion)."
         step = Step(technique,
                     placements: s.on ? [] : [s.candidate],
                     eliminations: s.on ? [s.candidate] : [],
@@ -163,7 +163,7 @@ struct ForcingChain: Strategy {
                     placements: target.on ? [target.candidate] : [],
                     eliminations: target.on ? [] : [target.candidate],
                     houses: houses, highlights: hl, links: links, complexity: cost,
-                    explanation: "\(name): \(intro) \(branches.joined(separator: " ")) Every option leads to \(target), so \(conclusion).")
+                    explanation: "\(name): \(intro) \(branches.joined(separator: " ")) Every choice leads to \(target), so \(conclusion).")
     }
 }
 
@@ -236,7 +236,7 @@ struct ForcingNet: Strategy {
             guard !places.isEmpty || !elims.isEmpty else { continue }
             out.add(Step(technique, placements: places, eliminations: elims, houses: Geometry.housesOfCell[c],
                          highlights: ds.map { Highlight(c, $0, .pattern) }, complexity: 1000 + ds.count,
-                         explanation: "Forcing Net: try each candidate of \(Geometry.cellName(c)) (\(ds.map(String.init).joined(separator: "/"))). \(tail), every choice leads to the same result: \(Step(technique, placements: places, eliminations: elims, explanation: "").conclusion)."))
+                         explanation: "Forcing Net: try each note in \(Geometry.cellName(c)) (\(ds.map(String.init).joined(separator: "/"))). \(tail), every choice leads to the same result: \(Step(technique, placements: places, eliminations: elims, explanation: "").conclusion)."))
             return
         }
         guard out.steps.isEmpty else { return }

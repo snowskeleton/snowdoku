@@ -16,9 +16,9 @@ struct SmartEntryView: View {
                 Section {
                     ForEach(SmartEntryLogicOption.allCases) { SmartEntryLogicToggle($0) }
                 } header: {
-                    Text("Ruling digits out")
+                    Text("What it can use")
                 } footer: {
-                    Text("What Smart Entry can use besides the digits already placed. Patterns count only once your notes show them.")
+                    Text("Besides the digits on the board.")
                 }
                 .disabled(!smartEntry)
                 SmartEntryExamples()

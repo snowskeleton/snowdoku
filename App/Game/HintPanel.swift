@@ -78,7 +78,7 @@ struct HintPanel: View {
             guard let n = game.undosToLastCorrect else { return what }
             return what + " The last board without \(cells.count == 1 ? "it" : "them") was \(counted(n, "move")) ago."
         case .missingCandidates(let cs):
-            return "Some of your notes removed the real answer: \(cs.prefix(4).map(\.description).formatted())\(cs.count > 4 ? "…" : "")."
+            return "You removed \(cs.count == 1 ? "a note" : "notes") you need: \(cs.prefix(4).map(\.description).formatted())\(cs.count > 4 ? "…" : "")."
         case .unfinishedNotes(let u):
             return u.hintText(h.level)
         case .clashingNotes(let c):

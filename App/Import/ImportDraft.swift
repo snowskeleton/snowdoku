@@ -46,15 +46,15 @@ final class ImportDraft {
         selected = nil
         set(r.digits)
         started = true
-        message = r.image == nil ? "No sudoku found in that image. Try a closer photo with the whole grid in it, or type the puzzle in."
-            : r.count == 0 ? "No digits found in that grid. Try a sharper photo, or type the puzzle in." : nil
+        message = r.image == nil ? "No sudoku found. Try a closer photo, or type it in."
+            : r.count == 0 ? "No digits found. Try a sharper photo, or type it in." : nil
     }
 
     /// Reads 81 digits from text, with 0, `.` or `_` for blanks; returns false if it isn't one.
     @discardableResult
     func read(text: String) -> Bool {
         guard let grid = Self.grid(fromText: text) else {
-            message = "That text isn't a sudoku. Paste 81 digits, with 0 or a dot for each blank."
+            message = "That isn't a sudoku. Paste 81 digits, with 0 or . for blanks."
             return false
         }
         photo = nil; unsure = []; leftOut = [:]; selected = nil; message = nil

@@ -16,13 +16,13 @@ struct EntrySettingsView: View {
 
     var padFooter: String {
         switch (smartEntry, padLayout) {
-        case (true, .onePad): "With Smart Entry, the digits sit in a 3×3 grid with Undo, Fill and Hint beside them."
-        case (true, .twoPads): "With Smart Entry, the digits sit in one row under a row of Undo, Erase, Fill and Hint."
-        case (false, .twoPads): "One pad enters digits, the other enters notes."
+        case (true, .onePad): "Digits in a 3×3 grid, with Undo, Fill and Hint beside them."
+        case (true, .twoPads): "Digits in one row, with Undo, Erase, Fill and Hint above."
+        case (false, .twoPads): "One pad for digits, one for notes."
         case (false, .onePad):
             noteNotation == .auto
-                ? "Keys beside the pad choose what it enters: digits or notes."
-                : "Keys beside the pad choose what it enters: digits, notes in the cell's 3×3 grid, or notes centered in the cell."
+                ? "A switch picks digits or notes."
+                : "A switch picks digits, notes, or centered notes."
         }
     }
 
@@ -33,7 +33,7 @@ struct EntrySettingsView: View {
                     LabeledContent("Smart Entry", value: smartEntry ? "On" : "Off")
                 }
             } footer: {
-                Text("The pad enters notes, and a digit your notes prove goes in as a digit, so you never switch modes.")
+                Text("Tap to add notes. When only one digit can fit, tapping it puts it in.")
             }
             Section {
                 Picker("Number pad", selection: $padLayout) {
@@ -51,25 +51,25 @@ struct EntrySettingsView: View {
                 Text("Notes")
             } footer: {
                 Text(noteNotation == .auto
-                     ? "Auto centers a cell's notes while it has three or fewer, and uses the 3×3 grid from four."
-                     : "Manual always uses the 3×3 grid. The one pad gets a Center key for notes centered in the cell.")
+                     ? "Up to 3 notes sit in the middle. 4 or more go in a grid."
+                     : "Notes always go in a grid. A Center key puts them in the middle.")
             }
             Section {
                 Toggle("Remove notes when placing a digit", isOn: $autoRemoveNotes)
             } footer: {
-                Text("Placing a digit clears that digit from the notes in its row, column and box.")
+                Text("Placing a digit removes it from notes in its row, column and box.")
             }
             Section {
                 Toggle("Drag to add notes", isOn: $dragNotes)
             } footer: {
-                Text("With a digit chosen, drag across cells to note it in each one. With none chosen, drag to select several cells, then tap a digit to note it in all of them.")
+                Text("Drag across cells to note a digit in all of them.")
             }
             if dragNotes {
                 Section {
                     Toggle("Skip notes that break a rule", isOn: $skipsClashes)
                         .padding(.leading)
                 } footer: {
-                    Text("Noting by drag, or in several selected cells, leaves out the cells where that digit is already placed in the row, column or box. A note you enter in one cell always goes in.")
+                    Text("A drag skips cells that already see that digit.")
                         .padding(.leading)
                 }
             }
@@ -79,12 +79,12 @@ struct EntrySettingsView: View {
             } header: {
                 Text("Typo protection")
             } footer: {
-                Text("A digit can't replace another one. Clear the cell first.")
+                Text("Clear a cell before you change its digit.")
             }
             Section {
                 Toggle("Undo on re-entry", isOn: $reenterUndoes)
             } footer: {
-                Text("Entering the digit you just placed again takes it back and brings back the notes it cleared.")
+                Text("Enter the same digit again to take it back.")
             }
 
             if showsPointerSettings {
@@ -93,7 +93,7 @@ struct EntrySettingsView: View {
                 } header: {
                     Text("Mouse and trackpad")
                 } footer: {
-                    Text("With a digit chosen on either pad, Shift-click puts it in a cell as a note.")
+                    Text("Shift-click a cell to add the chosen digit as a note.")
                 }
             }
         }

@@ -17,12 +17,12 @@ extension Technique {
             move.remove("r3c4=7")
             return [
                 .heading("A rectangle held together by links"),
-                .text("A **hidden rectangle** needs only one plain corner. The rest of the deadly pattern is built from strong links."),
-                .diagram(hr, caption: "r1c1 is plain 4 and 7. Across from it, r3c4: in its row and in its column, the 4 can only go in the rectangle's corners."),
-                .text("Suppose r3c4 were 7. Then it isn't 4, so row 3's 4 goes in r3c1 and column 4's 4 goes in r1c4. Then r1c1 can't be 4 (row 1 has one), so it's 7. That leaves the four corners as 7, 4, 4, 7: the deadly pattern."),
-                .text("A proper puzzle can't have that, so **r3c4 isn't 7**."),
-                .diagram(move, caption: "The 7 goes from the corner opposite the plain one."),
-                .tip("Find a plain two-note cell at one corner of a rectangle on two boxes. At the opposite corner, check whether one of the two digits has strong links along both its row and its column."),
+                .text("A **hidden rectangle** needs one plain corner. Strong links make the rest."),
+                .diagram(hr, caption: "r1c1 is just 4 and 7. Across from it is r3c4. In its row and column, the 4 fits only in the corners."),
+                .text("Say r3c4 were 7. Then row 3's 4 is in r3c1, and column 4's 4 is in r1c4. So r1c1 is 7. The corners are 7, 4, 4, 7: the deadly pattern."),
+                .text("That can't happen, so **r3c4 isn't 7**."),
+                .diagram(move, caption: "The 7 goes from the corner across from the plain one."),
+                .tip("Find a plain two-note corner of a rectangle in two boxes. At the opposite corner, check if one digit has strong links in its row and column."),
             ]
 
         case .avoidableRectangle:
@@ -35,11 +35,11 @@ extension Technique {
             move.remove("r3c1=7")
             return [
                 .heading("Deadly patterns you filled in"),
-                .text("Unique rectangles look at notes. An **avoidable rectangle** looks at digits you've placed yourself. Givens can't move, but your own digits are only right because the puzzle has one solution, so they can form a deadly pattern too."),
-                .diagram(ar, caption: "Black digits are givens; green ones you filled in. Three corners of a rectangle on two boxes are your 4, 7, and 4."),
-                .text("If the fourth corner, r3c1, were a 7, the four corners would be 4, 7, 7, 4, none of them given. You could swap every 4 and 7 among them and the puzzle would still work. Two solutions: impossible."),
+                .text("An **avoidable rectangle** looks at digits you placed. Givens can't move, but your digits can form a deadly pattern too."),
+                .diagram(ar, caption: "Black digits are givens. Green ones you placed. Three corners are your 4, 7 and 4."),
+                .text("If r3c1 were 7, the corners would be 4, 7, 7, 4, none given. They could swap. Two answers: can't happen."),
                 .diagram(move, caption: "So r3c1 isn't 7."),
-                .tip("Look at rectangles on two boxes where three corners are digits you placed, two the same on a diagonal. The fourth corner can't take the other digit."),
+                .tip("Find a rectangle in two boxes with three corners you placed, two the same across. The fourth can't take the other digit."),
             ]
 
         case .avoidableRectangle2:
@@ -52,11 +52,11 @@ extension Technique {
             move.remove("r3c7=9")
             return [
                 .heading("Two filled, two open"),
-                .text("Here two corners on one side of the rectangle are your own digits, 4 and 7. Across from them, the open corners each have the digit that would complete a swap, plus the same extra digit."),
+                .text("Two corners on one side are your 4 and 7. The open corners across have the digit that would allow a swap, plus the same extra."),
                 .diagram(ar, caption: "r3c1, under your 4, has 7 and 9. r3c4, under your 7, has 4 and 9."),
-                .text("If neither open corner were 9, they'd be 7 and 4, and the four cells could swap 4s and 7s: two solutions. So one of them is the 9, and any cell seeing both can't be."),
+                .text("If neither were 9, the cells could swap: two answers. So one is 9, and cells seeing both can't be."),
                 .diagram(move, caption: "The 9 goes from the rest of row 3."),
-                .tip("Check your own placed digits for rectangles on two boxes, with two matching open corners across from them that share an extra digit."),
+                .tip("Check your placed digits for rectangles in two boxes, with two open corners across that share an extra digit."),
             ]
 
         case .simpleColoring:
@@ -71,13 +71,13 @@ extension Technique {
             move.remove("r3c3=6")
             return [
                 .heading("Two colors for one digit"),
-                .text("Pick a digit and start at one of its strong links (a house where it has exactly two spots). Color one end blue and the other green. Then follow every strong link from those cells, alternating colors: the far end of a link always gets the other color."),
-                .diagram(color, caption: "Only the 6s. Row 1, column 7, and row 5 each have the 6 in just two cells. Their ends alternate blue and green."),
-                .text("Along every link, one end is the 6 and the other isn't. So in the finished puzzle, **either every blue cell is a 6 or every green cell is**."),
+                .text("Pick a digit and a strong link. Color one end blue, the other green. Follow each link from there, switching colors."),
+                .diagram(color, caption: "Only 6s. Row 1, column 7 and row 5 each have the 6 in two cells. The ends alternate blue and green."),
+                .text("Each link has one 6. So **every blue cell is 6, or every green cell is**."),
                 .heading("Trapped cells"),
-                .text("A cell outside the chain that sees a blue cell and a green cell will see a 6 either way. It can't be a 6."),
-                .diagram(move, caption: "r3c3 sees r1c2 (blue) in its box and r5c3 (green) in its column. Its 6 goes."),
-                .tip("Color a digit's strong links in two alternating colors. Then look for other cells that see one cell of each color."),
+                .text("A cell that sees blue and green sees a 6 either way. It can't be 6."),
+                .diagram(move, caption: "r3c3 sees r1c2 (blue) and r5c3 (green). Its 6 goes."),
+                .tip("Color a digit's strong links in two colors. Find cells that see both colors."),
             ]
 
         case .colorWrap:
@@ -93,12 +93,12 @@ extension Technique {
             done.links = []
             return [
                 .heading("When a color clashes"),
-                .text("Color a digit's strong links as for simple coloring. One color holds the digit everywhere, the other nowhere."),
-                .text("Now check each house. If two cells of the **same** color share a house, that color can't be the true one: it would put the digit in that house twice."),
-                .diagram(wrap, caption: "Only the 2s, colored along four strong links. Two blue cells, r1c1 and r3c2, share the top left box."),
-                .text("So blue is false everywhere, and green is true everywhere: every green cell is a 2, and every blue cell loses its 2."),
-                .diagram(done, caption: "The green cells become 2s; the blue 2s go."),
-                .tip("After coloring a digit, check every row, column, and box for two cells of the same color. That color is false."),
+                .text("Color a digit's strong links. One color has the digit everywhere, the other nowhere."),
+                .text("If two cells of the **same** color share a row, column or box, that color is wrong. It would put the digit there twice."),
+                .diagram(wrap, caption: "Only 2s. Two blue cells, r1c1 and r3c2, share a box."),
+                .text("So blue is wrong and green is right. Green cells are 2. Blue cells lose the 2."),
+                .diagram(done, caption: "Green cells become 2s. Blue 2s go."),
+                .tip("After coloring, look for two cells of one color in the same row, column or box. That color is wrong."),
             ]
 
         case .multiColoring:
@@ -115,12 +115,12 @@ extension Technique {
             move.remove("r8c8=5")
             return [
                 .heading("Two chains at once"),
-                .text("Sometimes a digit has two separate chains of strong links that never join. Color each with its own pair of colors: blue and green for one, pink and teal for the other."),
-                .diagram(multi, caption: "Row 1 links r1c1 (blue) and r1c8 (green). Column 2 links r3c2 (pink) and r8c2 (teal). Blue and pink share the top left box."),
-                .text("Blue and pink can't both be the 5, since they see each other. So at least one of them is false, which makes its partner true: **green or teal holds the 5**."),
-                .diagram(move, caption: "r8c8 sees green r1c8 up column 8 and teal r8c2 along row 8, so it loses the 5."),
-                .text("There's a second use: if one color sees both colors of the other chain, it can't be true, because one of those two colors always is."),
-                .tip("When one digit has two separate colored chains, look for cells of the two chains that see each other. Their partner colors can't both be false."),
+                .text("A digit can have two chains that never join. Give each its own colors: blue and green, pink and teal."),
+                .diagram(multi, caption: "Row 1 links r1c1 (blue) and r1c8 (green). Column 2 links r3c2 (pink) and r8c2 (teal). Blue and pink share a box."),
+                .text("Blue and pink can't both be 5. So one is wrong, and its partner is right: **green or teal has the 5**."),
+                .diagram(move, caption: "r8c8 sees green r1c8 and teal r8c2. It loses the 5."),
+                .text("Also: if one color sees both colors of the other chain, it's wrong."),
+                .tip("With two colored chains on one digit, find cells from each that see each other. Their partner colors can't both be wrong."),
             ]
 
         case .xChain:
@@ -134,12 +134,12 @@ extension Technique {
             move.remove("r1c5=8 r3c3=8")
             return [
                 .heading("A longer turbot fish"),
-                .text("An **X-Chain** is a chain on one digit that alternates strong links (one of the two must be it) and weak links (they can't both be it), starting and ending with a strong link. A turbot fish is the shortest one."),
-                .diagram(chain, caption: "Only the 8s. Columns 2, 8, and 4 are strong links, joined by rows 6 and 9."),
-                .text("Walk it from one end. If r1c2 isn't 8, r6c2 is, so r6c8 isn't, so r9c8 is, so r9c4 isn't, so r3c4 is. **One of the two ends is always an 8.**"),
-                .diagram(move, caption: "Cells seeing both ends, r1c2 and r3c4, lose the 8: r1c5 and r3c3."),
-                .text("Chains can be as long as you like, as long as they alternate and start and end strong. Long ones are hard to see, so build them a link at a time."),
-                .tip("For one digit, start at a strong link and hop: strong, weak, strong, weak, strong. At each strong end, check the cells that see both ends."),
+                .text("An **X-Chain** is a chain on one digit: strong, weak, strong and so on. It starts and ends strong. A turbot fish is the shortest one."),
+                .diagram(chain, caption: "Only 8s. Columns 2, 8 and 4 are strong links, joined by rows 6 and 9."),
+                .text("If r1c2 isn't 8, r6c2 is. Then r6c8 isn't, r9c8 is, r9c4 isn't, r3c4 is. **One end is always 8.**"),
+                .diagram(move, caption: "r1c5 and r3c3 see both ends. They lose the 8."),
+                .text("Chains can be any length. Build them one link at a time."),
+                .tip("For one digit, hop strong, weak, strong. At each strong end, check cells that see both ends."),
             ]
 
         case .xyChain:
@@ -152,13 +152,13 @@ extension Technique {
             move.remove("r1c8=1 r6c1=1")
             return [
                 .heading("A chain of two-note cells"),
-                .text("An **XY-Chain** runs through cells with two notes each, every cell seeing the next and sharing a digit with it. It starts and ends with the same digit."),
-                .diagram(chain, caption: "r1c1 (1, 5) to r1c5 (5, 7) to r6c5 (7, 3) to r6c8 (3, 1). It starts and ends with a 1."),
-                .text("If r1c1 isn't 1, it's 5. Then r1c5 isn't 5, so it's 7. Then r6c5 isn't 7, so it's 3. Then r6c8 isn't 3, so it's 1. **One of the two ends is a 1.**"),
-                .text("Inside a two-note cell, the link is strong: if it isn't one digit, it's the other. Between cells, the link is weak. That's why the chain alternates."),
-                .diagram(move, caption: "r1c8 and r6c1 each see both ends, so they lose the 1."),
-                .text("An XY-Wing is the shortest XY-Chain: three cells."),
-                .tip("Start at a two-note cell and hop to cells that see it and share one digit, always leaving by the digit you didn't arrive on. When you get back to your starting digit, check cells that see both ends."),
+                .text("An **XY-Chain** runs through two-note cells. Each sees the next and shares a digit with it. It starts and ends on the same digit."),
+                .diagram(chain, caption: "r1c1 (1, 5), r1c5 (5, 7), r6c5 (7, 3), r6c8 (3, 1). It starts and ends with 1."),
+                .text("If r1c1 isn't 1, it's 5. Then r1c5 is 7, r6c5 is 3, r6c8 is 1. **One end is 1.**"),
+                .text("In a two-note cell, if it isn't one digit, it's the other. That's the strong link."),
+                .diagram(move, caption: "r1c8 and r6c1 see both ends. They lose the 1."),
+                .text("An XY-Wing is the shortest XY-Chain."),
+                .tip("Start at a two-note cell. Hop to a cell it sees through a shared digit, leaving by the other digit. Back on your start digit, check cells that see both ends."),
             ]
 
         case .wxyzWing:
@@ -170,12 +170,12 @@ extension Technique {
             move.remove("r1c3=4")
             return [
                 .heading("Four cells, four digits"),
-                .text("A **WXYZ-Wing** is four cells with four digits between them. One digit, here 4, is the one that matters. Each of the other three digits only appears in cells that see each other."),
-                .diagram(wing, caption: "The four cells use 1, 2, 3, and 4. The 1s (r1c1, r1c2) see each other, so do the 2s (r3c2, r1c2), and so do the 3s (r1c2, r1c8)."),
-                .text("Suppose none of the cells with a 4 were the 4. Then the four cells would have to be filled with just 1, 2, and 3. But each of those digits can only be used once among them, because its cells all see each other. Three digits can't fill four cells, so **one of the yellow 4s is the 4**."),
-                .diagram(move, caption: "r1c3 sees all three 4s (two in its box, one in its row), so it can't be 4."),
-                .text("By eye this is hard to spot. Look for a small cluster of cells around one box that use four digits between them."),
-                .tip("Find four cells, mostly in one box, with four digits between them. Check that every digit but one has all its cells seeing each other. Clear that last digit from cells seeing all its copies."),
+                .text("A **WXYZ-Wing** is four cells with four digits. One digit, here 4, matters. Each other digit's cells all see each other."),
+                .diagram(wing, caption: "The cells use 1, 2, 3 and 4. The 1s see each other. So do the 2s, and so do the 3s."),
+                .text("If no 4 were the 4, the cells would need just 1, 2 and 3, each used once. Three digits can't fill four cells. So **one of the yellow 4s is the 4**."),
+                .diagram(move, caption: "r1c3 sees all three 4s, so it can't be 4."),
+                .text("Hard to see. Look for a cluster near one box using four digits."),
+                .tip("Find four cells, mostly in one box, with four digits. All but one digit must have cells that see each other. Clear that one from cells seeing all its copies."),
             ]
 
         case .finnedSwordfish:
@@ -189,11 +189,11 @@ extension Technique {
             move.remove("r9c8=9")
             return [
                 .heading("A finned fish, bigger"),
-                .text("Any fish can have a fin. A **finned swordfish** is a swordfish with one or two extra notes, all in one box beside a corner of the pattern."),
-                .diagram(fish, caption: "Rows 1, 5, and 8 would make a swordfish on columns 2, 5, and 8, except for the fin r8c9 (purple)."),
-                .text("Same reasoning as a finned X-Wing. If the fin isn't the 9, the swordfish works and clears columns 2, 5, and 8. If the fin is the 9, its box is cleared. Only cells in a fish column **and** in the fin's box are safe to clear."),
-                .diagram(move, caption: "r9c8 is in column 8 and in the fin's box: its 9 goes. r3c8 and r6c2 keep theirs."),
-                .tip("Look for an almost-swordfish where the stray notes sit in one box next to a corner. Only cells in that box can lose the digit."),
+                .text("Any fish can have a fin. A **finned swordfish** has extra notes in one box by a corner."),
+                .diagram(fish, caption: "Rows 1, 5 and 8 would be a swordfish on columns 2, 5 and 8, but for the fin r8c9 (purple)."),
+                .text("Same as a finned X-Wing. Clear only cells in a fish column **and** the fin's box."),
+                .diagram(move, caption: "r9c8 is in column 8 and the fin's box. Its 9 goes. r3c8 and r6c2 keep theirs."),
+                .tip("Find an almost swordfish with extra notes in one box by a corner. Only that box can lose the digit."),
             ]
 
         case .sashimiSwordfish:
@@ -207,9 +207,9 @@ extension Technique {
             move.remove("r9c8=9")
             return [
                 .heading("A corner missing"),
-                .text("A **sashimi swordfish** is a finned swordfish with one corner empty: the fins in that corner's box take its place."),
-                .diagram(fish, caption: "Row 8 has its 9 in column 2 and in two fin cells, but not in r8c8."),
-                .text("If neither fin is the 9, row 8's 9 is in column 2 and the swordfish holds. If a fin is the 9, the bottom right box has its 9. Either way r9c8 can't be 9."),
+                .text("A **sashimi swordfish** is a finned swordfish with a corner missing. The fins take its place."),
+                .diagram(fish, caption: "Row 8 has its 9 in column 2 and two fin cells, not in r8c8."),
+                .text("If no fin is 9, the swordfish holds. If a fin is 9, the bottom right box has its 9. Either way r9c8 can't be 9."),
                 .diagram(move, caption: "The 9 goes from r9c8."),
             ]
 
@@ -224,9 +224,9 @@ extension Technique {
             move.remove("r8c9=8")
             return [
                 .heading("Four rows and a fin"),
-                .text("A **finned jellyfish** is a jellyfish with a fin. The rule doesn't change: only cells in a fish column and in the fin's box can be cleared."),
-                .diagram(fish, caption: "Rows 1, 3, 6, and 9 keep their 8s in columns 1, 4, 6, and 9, plus the fin r9c8."),
-                .diagram(move, caption: "r8c9 is in column 9 and in the fin's box. r2c9 and r5c1 keep their 8s."),
+                .text("A **finned jellyfish** is a jellyfish with a fin. Clear only cells in a fish column and the fin's box."),
+                .diagram(fish, caption: "Rows 1, 3, 6 and 9 keep their 8s in columns 1, 4, 6 and 9, plus the fin r9c8."),
+                .diagram(move, caption: "r8c9 is in column 9 and the fin's box. r2c9 and r5c1 keep their 8s."),
             ]
 
         case .sashimiJellyfish:
@@ -240,7 +240,7 @@ extension Technique {
             move.remove("r8c9=8")
             return [
                 .heading("Four rows, a corner missing"),
-                .text("And a **sashimi jellyfish** is a finned jellyfish with an empty corner, r9c9 here, covered by fins in its box."),
+                .text("A **sashimi jellyfish** has a missing corner, here r9c9, covered by fins in its box."),
                 .diagram(move, caption: "Fins r9c7 and r9c8 stand in for r9c9. r8c9 loses its 8."),
             ]
 
@@ -254,13 +254,13 @@ extension Technique {
             move.remove("r1c8=2 r8c6=5 r5c8=9 r7c1=1")
             return [
                 .heading("A chain that closes"),
-                .text("Sometimes a chain comes back to where it started, with the strong and weak links still alternating all the way round. That's a **nice loop**."),
-                .diagram(loop, caption: "Four two-note cells in a loop: r1c1 (1, 2), r1c6 (2, 5), r5c6 (5, 9), r5c1 (9, 1). Strong links inside each cell, weak links between them."),
-                .text("Because the loop closes cleanly, you can start anywhere and go either way, and it always works. That makes every weak link in it behave like a strong one: of the two notes it joins, **exactly one** is true."),
-                .text("Take the weak link between r1c1 and r1c6 on the 2. One of them is the 2. So no other cell of row 1 can be."),
-                .diagram(move, caption: "Each weak link clears its house: the 2 from row 1, the 5 from column 6, the 9 from row 5, the 1 from column 1."),
-                .text("The loop doesn't have to use two-note cells. Any alternating chain that closes back on itself works the same way."),
-                .tip("While following a chain, notice when it comes back to its start with the links still alternating. Then every weak link in it clears its house."),
+                .text("When a chain comes back to its start, still alternating strong and weak, it's a **nice loop**."),
+                .diagram(loop, caption: "Four two-note cells in a loop: r1c1 (1, 2), r1c6 (2, 5), r5c6 (5, 9), r5c1 (9, 1)."),
+                .text("Since the loop closes, each weak link acts strong: **exactly one** of its two notes is right."),
+                .text("Take the 2 between r1c1 and r1c6. One of them is 2. So the rest of row 1 can't be."),
+                .diagram(move, caption: "Each weak link clears its line: 2 from row 1, 5 from column 6, 9 from row 5, 1 from column 1."),
+                .text("Any chain that loops back this way works, not just two-note cells."),
+                .tip("When a chain loops back still alternating, each weak link clears its row, column or box."),
             ]
 
         default:

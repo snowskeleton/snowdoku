@@ -10,7 +10,7 @@ enum MistakeMode: String, CaseIterable, Identifiable {
         switch self {
         case .off: "Off"
         case .conflicts: "Rule conflicts"
-        case .solution: "Check against solution"
+        case .solution: "Wrong digits"
         }
     }
 }

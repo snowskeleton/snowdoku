@@ -204,22 +204,22 @@ struct ChainStrategy: Strategy {
             links.append(ChainLink(from: last.cells.map { Candidate($0, last.digit) }, to: first.cells.map { Candidate($0, first.digit) }, isStrong: false))
             text += " - (\(first.digit))\(Geometry.cellsName(first.cells))"
             return Step(technique, eliminations: elims, highlights: hl, links: links, complexity: path.count + 1,
-                        explanation: "Continuous Nice Loop: \(text). The loop closes on itself, so every weak link in it behaves like a strong one (exactly one end is true): \(describeEliminations(elims)).")
+                        explanation: "Continuous Nice Loop: \(text). The loop closes, so each weak link acts as a strong one: \(describeEliminations(elims)).")
         }
         let what = places.isEmpty ? describeEliminations(elims) : "place " + places.map(\.description).joined(separator: ", ")
         if mode == .discontinuous {
             let first = g.nodes[path[0] >> 1], last = g.nodes[path[path.count - 1] >> 1]
             let cell = Geometry.cellName(first.cells.first!)
             let why = first.digit == last.digit
-                ? "If \(cell) isn't \(first.digit), the chain comes back and makes it \(first.digit) anyway, so it must be \(first.digit)"
-                : "The chain starts and ends in \(cell): if it isn't \(first.digit), it must be \(last.digit). Either way it's one of those two"
+                ? "If \(cell) isn't \(first.digit), the chain makes it \(first.digit) anyway. So it is"
+                : "The chain starts and ends in \(cell). If it isn't \(first.digit), it's \(last.digit)"
             return Step(technique, placements: places, eliminations: elims, highlights: hl, links: links,
                         complexity: path.count,
                         explanation: "Discontinuous Nice Loop: \(text). \(why): \(what).")
         }
         return Step(technique, placements: places, eliminations: elims, highlights: hl, links: links,
                     complexity: path.count,
-                    explanation: "\(technique.name): \(text). If the first candidate is false, the chain forces the last one true, so one of the two ends is true: \(what).")
+                    explanation: "\(technique.name): \(text). If the first note is wrong, the last one is right. So one end is right: \(what).")
     }
 }
 

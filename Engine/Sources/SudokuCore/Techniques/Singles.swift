@@ -8,7 +8,7 @@ struct FullHouse: Strategy {
             let d = Mask.first(b.candidates[empty])
             out.add(Step(technique, placements: [Candidate(empty, d)], houses: [h],
                          highlights: Geometry.houses[h].map { Highlight($0, 0, .secondary) },
-                         explanation: "\(Geometry.cellName(empty)) is the last empty cell in \(Geometry.houseName(h)), so it must be \(d)."))
+                         explanation: "\(Geometry.cellName(empty)) is the last gap in \(Geometry.houseName(h)). It's \(d)."))
             if out.done { return }
         }
     }
@@ -27,7 +27,7 @@ struct HiddenSingle: Strategy {
                 // If it's also a naked single in a "full house" sense we still report the hidden single.
                 out.add(Step(technique, placements: [Candidate(c, d)], houses: [h],
                              highlights: [Highlight(c, d, .pattern)],
-                             explanation: "In \(Geometry.houseName(h)), \(d) can only go in \(Geometry.cellName(c))."))
+                             explanation: "In \(Geometry.houseName(h)), \(d) fits only in \(Geometry.cellName(c))."))
                 if out.done { return }
             }
         }
@@ -41,7 +41,7 @@ struct NakedSingle: Strategy {
             let d = Mask.first(b.candidates[c])
             out.add(Step(technique, placements: [Candidate(c, d)], houses: Geometry.housesOfCell[c],
                          highlights: [Highlight(c, d, .pattern)],
-                         explanation: "\(Geometry.cellName(c)) has only one candidate left: \(d)."))
+                         explanation: "\(Geometry.cellName(c)) can only be \(d)."))
             if out.done { return }
         }
     }

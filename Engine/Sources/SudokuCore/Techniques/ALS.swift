@@ -90,7 +90,7 @@ struct ALSXZ: Strategy {
                     }
                     guard !elims.isEmpty else { continue }
                     out.add(Step(technique, eliminations: elims, houses: [A.house, B.house], highlights: alsHighlights([A, B], b),
-                                 explanation: "ALS-XZ: \(A.name) and \(B.name) are almost locked sets sharing the restricted common \(x) (it can be in only one of them). So one of them becomes locked, and any common digit must appear in the cells it touches: \(describeEliminations(elims))."))
+                                 explanation: "ALS-XZ: \(A.name) and \(B.name) are almost locked sets. \(x) can be in only one of them, so the other is locked. A digit they share must go in one of them: \(describeEliminations(elims))."))
                     if out.done { return }
                 }
             }
@@ -117,7 +117,7 @@ extension ALSXZ {
         let list = elims.sorted { ($0.cell, $0.digit) < ($1.cell, $1.digit) }
         let xs = Mask.digits(rcc).map(String.init).joined(separator: " and ")
         out.add(Step(technique, eliminations: list, houses: [A.house, B.house], highlights: alsHighlights([A, B], b),
-                     explanation: "Doubly linked ALS-XZ: \(A.name) and \(B.name) are almost locked sets sharing two restricted commons, \(xs) (each can be in only one of them). Neither set can lose both, or it would have too few digits for its cells, so each keeps one of them and every other digit it holds: both become locked sets. \(xs) must go in their cells, and each set's other digits stay inside it: \(describeEliminations(list))."))
+                     explanation: "Doubly linked ALS-XZ: \(A.name) and \(B.name) are almost locked sets that share \(xs), each of which can be in only one of them. So both sets are locked, and their digits stay inside them: \(describeEliminations(list))."))
     }
 }
 
@@ -148,7 +148,7 @@ struct ALSXYWing: Strategy {
                             }
                             guard !elims.isEmpty else { continue }
                             out.add(Step(technique, eliminations: elims, houses: [A.house, B.house, C.house], highlights: alsHighlights([C, A, B], b),
-                                         explanation: "ALS-XY-Wing: pivot ALS \(C.name) links to \(A.name) via \(x) and to \(B.name) via \(y). Either way, one of the wings becomes locked: \(describeEliminations(elims))."))
+                                         explanation: "ALS-XY-Wing: pivot ALS \(C.name) links to \(A.name) via \(x) and to \(B.name) via \(y). Either way, one wing is locked: \(describeEliminations(elims))."))
                             if out.done { return }
                         }
                     }
@@ -183,7 +183,7 @@ struct DeathBlossom: Strategy {
                         guard !elims.isEmpty else { continue }
                         let ps = choice.map { sets[$0] }
                         out.add(Step(technique, eliminations: elims, highlights: [Highlight(stem, 0, .pattern)] + alsHighlights(ps, b),
-                                     explanation: "Death Blossom: stem \(Geometry.cellName(stem)) has candidates \(sd.map(String.init).joined(separator: "/")). Each choice locks one petal (\(ps.map(\.name).joined(separator: "; "))), and every petal then holds \(z): \(describeEliminations(elims))."))
+                                     explanation: "Death Blossom: stem \(Geometry.cellName(stem)) has candidates \(sd.map(String.init).joined(separator: "/")). Each one locks a set (\(ps.map(\.name).joined(separator: "; "))), and each set then has \(z): \(describeEliminations(elims))."))
                         if out.done { return false }
                     }
                     return true
@@ -329,7 +329,7 @@ struct ALSChain: Strategy {
             var text = A.name
             for (i, x) in links.enumerated() { text += " -\(x)- " + chain[i + 1].name }
             return Step(technique, eliminations: elims, highlights: alsHighlights(chain, b), complexity: chain.count,
-                        explanation: "ALS Chain: \(text). If the first set doesn't hold the common digit, each set in turn becomes locked along the chain, so the last one does: \(describeEliminations(elims)).")
+                        explanation: "ALS Chain: \(text). If the first set lacks the shared digit, each set locks in turn, so the last one has it: \(describeEliminations(elims)).")
         }
 
         starts: for s in 0..<count where !ends[s].isEmpty {
@@ -468,7 +468,7 @@ struct SueDeCoq: Strategy {
                                         let extra = shared == 0 ? "" : " (\(Mask.digits(shared).map(String.init).joined(separator: ", ")) can be in both parts, once in each)"
                                         out.add(Step(technique, eliminations: elims, houses: [line, 18 + box],
                                                      highlights: C.map { Highlight($0, 0, .pattern) } + L.map { Highlight($0, 0, .colorA) } + B.map { Highlight($0, 0, .colorB) },
-                                                     explanation: "Sue de Coq: the intersection cells \(Geometry.cellsName(C)) with \(Geometry.cellsName(L)) in \(Geometry.houseName(line)) and \(Geometry.cellsName(B)) in \(Geometry.houseName(18 + box)) have just enough digits to fill their cells\(extra), so each digit is locked into the line or the box: \(describeEliminations(elims))."))
+                                                     explanation: "Sue de Coq: the intersection cells \(Geometry.cellsName(C)) with \(Geometry.cellsName(L)) in \(Geometry.houseName(line)) and \(Geometry.cellsName(B)) in \(Geometry.houseName(18 + box)) have just enough digits for their cells\(extra), so each digit stays in the line or the box: \(describeEliminations(elims))."))
                                         return !out.done
                                     }
                                     if out.done { return false }

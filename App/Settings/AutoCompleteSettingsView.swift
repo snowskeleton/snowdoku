@@ -13,7 +13,7 @@ struct AutoCompleteSettingsView: View {
                     Stepper("When \(autoCompleteThreshold) or fewer cells remain", value: $autoCompleteThreshold, in: 5...40, step: 5)
                 }
             } footer: {
-                Text("Shows a Finish button when only singles are left and nothing is wrong. Not offered on Beginner puzzles.")
+                Text("Shows a Finish button near the end, when the rest is easy. Not on Beginner.")
             }
         }
         .formStyle(.grouped)

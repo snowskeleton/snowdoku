@@ -23,7 +23,7 @@ final class CampaignSolveTests: XCTestCase {
         app.buttons["Hint"].tap()
         solveLastCell(app)
         XCTAssertTrue(app.buttons["Try another"].exists)
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'without hints'")).firstMatch.exists)
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'with no hints'")).firstMatch.exists)
         app.buttons["Back"].tap()
         XCTAssertTrue(continueSubtitle(app).contains("Pointing · Spotlight 1"), continueSubtitle(app))
     }

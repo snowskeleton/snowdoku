@@ -50,7 +50,7 @@ struct StatsView: View {
                 } header: {
                     Text("Hardest technique needed")
                 } footer: {
-                    Text("The toughest step in each puzzle you've solved.")
+                    Text("The hardest step in each puzzle you solved.")
                 }
             }
             TechniqueSkillSections(skills: stats.skills)
@@ -60,7 +60,7 @@ struct StatsView: View {
                 ContentUnavailableView(
                     "No games yet",
                     systemImage: "chart.bar",
-                    description: Text("Your solve counts, streaks, and best times will show up here.")
+                    description: Text("Solve a puzzle to see your stats.")
                 )
             }
         }

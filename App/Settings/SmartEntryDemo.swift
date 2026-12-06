@@ -50,7 +50,7 @@ struct SmartEntryDemo {
             armed: 4, selected: nil,
             taps: taps.map { Tap(time: $0.0, cell: $0.1, digit: 4, onKey: false) },
             loop: 7.6,
-            accessibilityLabel: "With the 4 chosen on the notes pad, a finger taps the 4 out of three cells in the row. It then taps the last 4 left, and it goes in as a digit.")
+            accessibilityLabel: "A finger taps the 4 out of three cells in the row, then taps the last 4. It goes in.")
     }()
 
     /// Tap the other notes out of a cell, then its last note, and that note goes in.
@@ -62,7 +62,7 @@ struct SmartEntryDemo {
             armed: nil, selected: 4,
             taps: taps.map { Tap(time: $0.0, cell: 4, digit: $0.1, onKey: true) },
             loop: 6.8,
-            accessibilityLabel: "A cell with the notes 2, 5, and 8 is selected. A finger taps 2 and 8 on the notes pad, removing them, then taps 5, the last note left, and it goes in as a digit.")
+            accessibilityLabel: "A cell has notes 2, 5 and 8. A finger taps 2 and 8 away, then taps 5. It goes in.")
     }()
 
     /// The 8 is chosen, and the second cell could be 3 or 8: a tap would only take the note out.
@@ -73,7 +73,7 @@ struct SmartEntryDemo {
         armed: 8, selected: nil,
         taps: [Tap(time: 1.4, cell: 1, digit: 8, onKey: false, hold: true)],
         loop: 5.2,
-        accessibilityLabel: "With the 8 chosen on the notes pad, a finger touches a cell with the notes 3 and 8 and holds it there. A ring fills around the finger, and the 8 goes in as a digit.")
+        accessibilityLabel: "A finger holds a cell with notes 3 and 8. The 8 goes in.")
 
     /// Where a tap lands, in cells.
     func point(_ tap: Tap) -> CGPoint {

@@ -25,7 +25,7 @@ struct TechniqueSkillSections: View {
             } header: {
                 Text("Worth practicing")
             } footer: {
-                Text("Techniques you've recently needed a hint for or made a mistake on. Each page has a drill.")
+                Text("Ones you needed help with lately. Each has a drill.")
             }
         }
         if !strong.isEmpty {
@@ -37,7 +37,7 @@ struct TechniqueSkillSections: View {
             Section {
                 NavigationLink("All techniques") { TechniqueSkillsView(skills: skills) }
             } footer: {
-                Text("Every digit you place counts toward the hardest technique it needed. The percentage is the share of your last \(TechniqueSkill.recentLimit) moves made with no hint and no mistake.")
+                Text("The percent is how many of your last \(TechniqueSkill.recentLimit) uses had no hint and no mistake.")
             }
         }
     }

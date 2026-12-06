@@ -73,8 +73,8 @@ func missingNote(_ b: Board, _ rect: [Int], _ u: Int, _ v: Int) -> String {
     guard !gone.isEmpty else { return "" }
     let parts = gone.map { "\(Geometry.cellName($0.cell)) has lost its \($0.digit)" }
     let list = parts.count < 3 ? parts.joined(separator: " and ") : parts.dropLast().joined(separator: ", ") + ", and " + parts.last!
-    let it = gone.count == 1 ? "it was removed by an earlier step, not ruled out by a given" : "they were removed by earlier steps, not ruled out by givens"
-    return " The rectangle still counts although \(list): \(it), so if all four corners ended up \(u) and \(v), swapping \(u) and \(v) would still give a second solution."
+    let it = gone.count == 1 ? "an earlier step took it, not a given" : "earlier steps took them, not givens"
+    return " The rectangle still counts: \(list), but \(it). Swapping \(u) and \(v) would still give two answers."
 }
 
 struct UniqueRectangle: Strategy {
@@ -104,7 +104,7 @@ struct UniqueRectangle: Strategy {
                         guard !elims.isEmpty else { continue }
                         let corners = missing ? "the other three corners of \(name) hold nothing but \(u) and \(v)" : "three corners of \(name) hold only \(u) and \(v)"
                         out.add(Step(technique, eliminations: elims, highlights: hl,
-                                     explanation: "\(title): \(corners). If \(Geometry.cellName(r)) were also \(u) or \(v), the puzzle would have two solutions, so \(describeEliminations(elims)).\(note)"))
+                                     explanation: "\(title): \(corners). If \(Geometry.cellName(r)) were \(u) or \(v) too, the puzzle would have two answers. So \(describeEliminations(elims)).\(note)"))
                     case 2, 3, 4:
                         guard roof.count == 2, floor.count == 2 else { continue }
                         let shared = Geometry.sharedHouses(roof)
@@ -116,7 +116,7 @@ struct UniqueRectangle: Strategy {
                             let elims = b.filter(Geometry.commonPeers(CellSet(roof)), x).map { Candidate($0, x) }
                             guard !elims.isEmpty else { continue }
                             out.add(Step(technique, eliminations: elims, houses: shared, highlights: hl + roof.map { Highlight($0, x, .secondary) },
-                                         explanation: "\(title): in \(name), the roof cells \(Geometry.cellsName(roof)) both have the extra candidate \(x). To avoid two solutions one of them must be \(x): \(describeEliminations(elims)).\(note)"))
+                                         explanation: "\(title): in \(name), \(Geometry.cellsName(roof)) both have an extra \(x). One of them must be \(x), or there'd be two answers: \(describeEliminations(elims)).\(note)"))
                         } else if type == 4 {
                             for h in shared {
                                 for (lock, kill) in [(u, v), (v, u)] {
@@ -124,7 +124,7 @@ struct UniqueRectangle: Strategy {
                                     let elims = roof.filter { b.has($0, kill) }.map { Candidate($0, kill) }
                                     guard !elims.isEmpty else { continue }
                                     out.add(Step(technique, eliminations: elims, houses: [h], highlights: hl,
-                                                 explanation: "\(title): in \(name), \(lock) must be in one of the roof cells \(Geometry.cellsName(roof)) (it has nowhere else in \(Geometry.houseName(h))). The other roof cell then can't be \(kill) without a deadly pattern: \(describeEliminations(elims)).\(note)"))
+                                                 explanation: "\(title): in \(name), \(lock) must be in one of the roof cells \(Geometry.cellsName(roof)) (it has nowhere else in \(Geometry.houseName(h))). So neither can be \(kill), or there'd be two answers: \(describeEliminations(elims)).\(note)"))
                                     if out.done { return }
                                 }
                             }
@@ -177,7 +177,7 @@ struct UniqueRectangle: Strategy {
                         let elims = b.filter(Geometry.commonPeers(CellSet(roof)), x).map { Candidate($0, x) }
                         guard !elims.isEmpty else { continue }
                         out.add(Step(technique, eliminations: elims, highlights: hl + roof.map { Highlight($0, x, .secondary) },
-                                     explanation: "\(title): in \(name), the corners \(Geometry.cellsName(roof)) all carry the extra candidate \(x). One of them must be \(x) to avoid two solutions: \(describeEliminations(elims)).\(note)"))
+                                     explanation: "\(title): in \(name), \(Geometry.cellsName(roof)) all have an extra \(x). One of them must be \(x), or there'd be two answers: \(describeEliminations(elims)).\(note)"))
                     case 6:
                         guard roof.count == 2, floor.count == 2, Geometry.sharedHouses(floor).isEmpty else { continue }
                         let rows = Array(Set(rect.map { Geometry.rowOf[$0] })), cols = Array(Set(rect.map { 9 + Geometry.colOf[$0] }))
@@ -188,7 +188,7 @@ struct UniqueRectangle: Strategy {
                             let elims = roof.filter { b.has($0, x) }.map { Candidate($0, x) }
                             guard !elims.isEmpty else { continue }
                             out.add(Step(technique, eliminations: elims, houses: inRows ? rows : cols, highlights: hl,
-                                         explanation: "\(title): in \(name), \(x) forms an X-Wing on the rectangle, so it sits on one diagonal. On the diagonal \(Geometry.cellsName(roof)) the other two corners would both be \(other), a deadly pattern: \(describeEliminations(elims)).\(note)"))
+                                         explanation: "\(title): in \(name), \(x) forms an X-Wing on the rectangle, so it sits on one diagonal. On \(Geometry.cellsName(roof)) the other corners would both be \(other), giving two answers: \(describeEliminations(elims)).\(note)"))
                             if out.done { return }
                         }
                     default: break
@@ -218,7 +218,7 @@ struct HiddenRectangle: Strategy {
                             let note = missing ? missingNote(b, rect, p, q) : ""
                             out.add(Step(technique, eliminations: elims, houses: [rowD, colD],
                                          highlights: rectangleHighlights(b, rect, p, q),
-                                         explanation: "\(title): \(Geometry.cellName(a)) is {\(p)\(q)} and \(u) is confined to the rectangle in both row \(rowD + 1) and column \(colD - 8). If \(Geometry.cellName(d)) were \(v), the rectangle would be a deadly pattern: \(describeEliminations(elims)).\(note)"))
+                                         explanation: "\(title): \(Geometry.cellName(a)) is {\(p)\(q)} and \(u) is confined to the rectangle in both row \(rowD + 1) and column \(colD - 8). If \(Geometry.cellName(d)) were \(v), there'd be two answers: \(describeEliminations(elims)).\(note)"))
                             if out.done { return }
                         }
                     }
@@ -257,7 +257,7 @@ struct BUGPlusOne: Strategy {
             if Geometry.housesOfCell[tri].contains(where: { b.positionMask(d, $0).nonzeroBitCount == 3 }) {
                 out.add(Step(technique, placements: [Candidate(tri, d)], houses: Geometry.housesOfCell[tri],
                              highlights: [Highlight(tri, d, .pattern)],
-                             explanation: "BUG+1: every empty cell except \(Geometry.cellName(tri)) has exactly two candidates. Without \(d) there, the puzzle would have two solutions, so \(Geometry.cellName(tri)) is \(d)."))
+                             explanation: "BUG+1: every empty cell except \(Geometry.cellName(tri)) has two notes. Without \(d) there, the puzzle would have two answers, so \(Geometry.cellName(tri)) is \(d)."))
                 return
             }
         }
@@ -285,7 +285,7 @@ struct AvoidableRectangle: Strategy {
                         let elims = [Candidate(e, a)]
                         out.add(Step(technique, eliminations: elims,
                                      highlights: rect.filter { $0 != e }.map { Highlight($0, 0, .pattern) },
-                                     explanation: "Avoidable Rectangle: \(Geometry.cellsName(rect.filter { $0 != e })) were solved (not given) as \(a)/\(x). If \(Geometry.cellName(e)) were \(a), swapping \(a) and \(x) in all four cells would give a second solution: \(describeEliminations(elims))."))
+                                     explanation: "Avoidable Rectangle: \(Geometry.cellsName(rect.filter { $0 != e })) were solved (not given) as \(a)/\(x). If \(Geometry.cellName(e)) were \(a), swapping \(a) and \(x) would give two answers: \(describeEliminations(elims))."))
                         if out.done { return }
                     }
                 }
@@ -326,7 +326,7 @@ struct AvoidableRectangle2: Strategy {
                                          highlights: [Highlight(s1, 0, .pattern), Highlight(s2, 0, .pattern),
                                                       Highlight(o1, bb, .pattern), Highlight(o2, a, .pattern),
                                                       Highlight(o1, x, .fin), Highlight(o2, x, .fin)],
-                                         explanation: "Avoidable Rectangle Type 2: \(Geometry.cellName(s1)) and \(Geometry.cellName(s2)) were solved (not given) as \(a) and \(bb). If \(Geometry.cellName(o1)) were \(bb) and \(Geometry.cellName(o2)) were \(a), swapping \(a) and \(bb) in all four cells would give a second solution. So one of them is \(x): \(describeEliminations(elims))."))
+                                         explanation: "Avoidable Rectangle Type 2: \(Geometry.cellName(s1)) and \(Geometry.cellName(s2)) were solved (not given) as \(a) and \(bb). If \(Geometry.cellName(o1)) were \(bb) and \(Geometry.cellName(o2)) were \(a), swapping \(a) and \(bb) would give two answers. So one of them is \(x): \(describeEliminations(elims))."))
                             if out.done { return }
                         }
                     }

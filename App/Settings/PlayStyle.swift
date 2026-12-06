@@ -22,11 +22,11 @@ enum PlayStyle: String, CaseIterable, Identifiable {
     var summary: String {
         switch self {
         case .pencilAndPaper:
-            "No help from the board: no highlighting, no mistakes shown, and notes stay until you take them out."
+            "No help. Just you and the grid."
         case .classic:
-            "Highlighting, rule conflicts in red, and notes cleared when you place a digit. The pad switches between digits and notes."
+            "Highlights, mistakes in red, and notes that clear when you place a digit."
         case .smart:
-            "Everything in Classic, plus Smart Entry: stay in notes, and a digit your notes prove goes in as a digit."
+            "Classic, plus Smart Entry: tap notes, and the last one left goes in."
         }
     }
 

@@ -15,7 +15,7 @@ struct PlayStylePicker: View {
                 if current == nil { Text("Custom").tag(PlayStyle?.none) }
             }
         } footer: {
-            Text(current?.summary ?? "Your own mix. Pick a style to start over from it.")
+            Text(current?.summary ?? "Your own mix.")
         }
         .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification).receive(on: RunLoop.main)) { _ in
             current = PlayStyle.current()

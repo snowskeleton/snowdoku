@@ -4,7 +4,7 @@ import SwiftUI
 /// a cell, tap and hold) and how to take a digit back.
 /// Shared by the settings page and the first-launch introduction.
 struct SmartEntryExamples: View {
-    static let summary = "The number pad enters notes. When you've ruled out everything else, tapping the digit that's left puts it in."
+    static let summary = "The pad adds notes. When only one digit is left, tap it to put it in."
 
     var body: some View {
         Section {
@@ -13,7 +13,7 @@ struct SmartEntryExamples: View {
         } header: {
             Text("The last one in a row, column, or box")
         } footer: {
-            Text("Clear a digit's notes from a row, column, or box until one is left. Tapping that last one enters it.")
+            Text("When a digit has one spot left, tap it there to put it in.")
         }
         Section {
             SmartEntryDemoView(demo: .cell)
@@ -21,18 +21,18 @@ struct SmartEntryExamples: View {
         } header: {
             Text("The last one in a cell")
         } footer: {
-            Text("Remove a cell's notes until one is left. Tapping that last one enters it.")
+            Text("When a cell has one note left, tap it to put it in.")
         }
         Section {
             SmartEntryDemoView(demo: .hold)
                 .padding(.vertical, 8)
         } header: {
-            Text("Want to enter a digit that doesn't fit these rules?")
+            Text("Want a digit in anyway?")
         } footer: {
-            Text("Tap and hold. With a digit chosen, hold the cell; with a cell selected, hold the digit. It goes in as a digit, even when Smart Entry can't prove it.")
+            Text("Tap and hold. Hold the cell, or hold the digit.")
         }
         Section {
-            Text("Tap the same digit on it again, and the digit and its note come out. To put it back, note it there again, then tap it.")
+            Text("Tap the same digit again to take it out.")
                 .font(.callout)
         } header: {
             Text("Changed your mind?")

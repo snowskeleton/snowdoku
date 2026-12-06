@@ -18,7 +18,7 @@ struct XYWing: Strategy {
                     guard !elims.isEmpty else { continue }
                     out.add(Step(technique, eliminations: elims, houses: [],
                                  highlights: [Highlight(p, 0, .pattern), Highlight(a, zd, .secondary), Highlight(c, zd, .secondary)],
-                                 explanation: "XY-Wing: pivot \(Geometry.cellName(p)) {\(Mask.digits(pm).map(String.init).joined())} sees \(Geometry.cellName(a)) {\(Mask.digits(am).map(String.init).joined())} and \(Geometry.cellName(c)) {\(Mask.digits(cm).map(String.init).joined())}. Whatever the pivot is, one wing becomes \(zd): \(describeEliminations(elims))."))
+                                 explanation: "XY-Wing: pivot \(Geometry.cellName(p)) {\(Mask.digits(pm).map(String.init).joined())} sees \(Geometry.cellName(a)) {\(Mask.digits(am).map(String.init).joined())} and \(Geometry.cellName(c)) {\(Mask.digits(cm).map(String.init).joined())}. Whatever the pivot is, one wing is \(zd): \(describeEliminations(elims))."))
                     if out.done { return }
                 }
             }
@@ -108,7 +108,7 @@ struct WXYZWing: Strategy {
                 guard !elims.isEmpty else { return true }
                 out.add(Step(technique, eliminations: elims,
                              highlights: cells.map { Highlight($0, 0, .pattern) } + zc.map { Highlight($0, z, .secondary) },
-                             explanation: "WXYZ-Wing: \(Geometry.cellsName(cells)) hold exactly four digits and only \(z) can repeat among them, so one of them must be \(z): \(describeEliminations(elims))."))
+                             explanation: "WXYZ-Wing: \(Geometry.cellsName(cells)) hold just four digits, and only \(z) can repeat. One of them is \(z): \(describeEliminations(elims))."))
                 return !out.done
             }
             if out.done { return }

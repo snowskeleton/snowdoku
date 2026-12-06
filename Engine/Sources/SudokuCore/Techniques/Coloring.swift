@@ -44,7 +44,7 @@ struct SimpleColoring: Strategy {
                     if cl.colors[k].contains(where: { seesAny($0, cl.colors[k]) }) {
                         let elims = cl.colors[k].map { Candidate($0, d) }
                         out.add(Step(technique, eliminations: elims, highlights: hl,
-                                     explanation: "Simple Coloring Wrap on \(d): two cells of the same color see each other, so that whole color is false: \(describeEliminations(elims))."))
+                                     explanation: "Simple Coloring Wrap on \(d): two cells of one color see each other, so that color is wrong: \(describeEliminations(elims))."))
                         if out.done { return }
                     }
                 }
@@ -54,7 +54,7 @@ struct SimpleColoring: Strategy {
                 let elims = targets.filter { seesAny($0, cl.colors[0]) && seesAny($0, cl.colors[1]) }.map { Candidate($0, d) }
                 if !elims.isEmpty {
                     out.add(Step(technique, eliminations: elims, highlights: hl,
-                                 explanation: "Simple Coloring Trap on \(d): following the strong links, one color must be true. Cells that see both colors can't be \(d): \(describeEliminations(elims))."))
+                                 explanation: "Simple Coloring Trap on \(d): one color must be right. Cells that see both lose \(d): \(describeEliminations(elims))."))
                     if out.done { return }
                 }
             }
@@ -79,7 +79,7 @@ struct MultiColoring: Strategy {
                             // Stronger form: one cell must see both; weaker (color-level) is also valid since one B color is true.
                             let elims = A.colors[ai].map { Candidate($0, d) }
                             out.add(Step(technique, eliminations: elims, highlights: hl,
-                                         explanation: "Multi-Coloring on \(d): one color of the first cluster sees both colors of the second cluster, so it can't be true: \(describeEliminations(elims))."))
+                                         explanation: "Multi-Coloring on \(d): one color of the first chain sees both colors of the second, so it's wrong: \(describeEliminations(elims))."))
                             if out.done { return }
                         }
                         for bj in 0..<2 where A.colors[ai].contains(where: { seesAny($0, B.colors[bj]) }) {
@@ -89,7 +89,7 @@ struct MultiColoring: Strategy {
                             let elims = targets.filter { seesAny($0, x) && seesAny($0, y) }.map { Candidate($0, d) }
                             guard !elims.isEmpty else { continue }
                             out.add(Step(technique, eliminations: elims, highlights: hl,
-                                         explanation: "Multi-Coloring on \(d): two clusters touch, so at least one of their opposite colors is true. Cells seeing both of those colors can't be \(d): \(describeEliminations(elims))."))
+                                         explanation: "Multi-Coloring on \(d): two chains touch, so one of their other colors is right. Cells that see both lose \(d): \(describeEliminations(elims))."))
                             if out.done { return }
                         }
                     }

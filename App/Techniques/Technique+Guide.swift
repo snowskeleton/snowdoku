@@ -9,364 +9,352 @@ extension Technique {
         // MARK: Singles
         case .fullHouse:
             [
-                "Every row, column, and box holds each digit exactly once. When a house has eight digits filled in, the last empty cell must take the one digit that's missing.",
-                "**How to spot it:** look for a row, column, or box with a single gap. Count which digit from 1 to 9 isn't there yet.",
+                "Each row, column and box has 1 to 9 once. If one has a single gap, the gap gets the missing digit.",
+                "**How to spot it:** find a row, column or box with one gap. Count 1 to 9 to see what's missing.",
             ]
         case .hiddenSingleBox:
             [
-                "Pick a digit and a box that doesn't have it yet. Every copy of that digit already on the board rules out its whole row and column. If those lines cover every empty cell in the box except one, the digit has to go there, even if the cell could hold other digits too.",
-                "It's called **hidden** because the cell itself may look wide open. What's special is that it's the only home for that digit in the box.",
-                "**How to spot it:** take one digit at a time and sweep across the boxes, crossing out the rows and columns where it already appears. Digits that are already placed many times are the quickest wins.",
+                "Pick a digit and a box without it. Each copy of the digit blocks its row and column. If only one cell is left in the box, the digit goes there.",
+                "It's **hidden** because the cell may still look open. It's the box that has one spot for the digit.",
+                "**How to spot it:** take one digit at a time. Cross off what its copies block in each box. Start with digits you see a lot.",
             ]
         case .hiddenSingleLine:
             [
-                "The same idea as a hidden single in a box, applied to a row or column: a digit that the row needs can only go in one of its cells, because every other empty cell already sees that digit in its column or box.",
-                "Lines are harder to scan than boxes because the cells that rule each other out are spread across three boxes.",
-                "**How to spot it:** choose a row or column that's nearly full, list the digits it's missing, and for each one check which empty cells it can still reach.",
+                "Same idea in a row or column. The digit fits in only one cell, because the other gaps see it in their column or box.",
+                "Lines are harder, because the blockers are spread across three boxes.",
+                "**How to spot it:** pick a nearly full row or column. For each missing digit, check which gaps it fits.",
             ]
         case .nakedSingle:
             [
-                "Look at one cell instead of one digit. Its row, column, and box together already contain eight different digits, so only one digit is left that the cell can hold.",
-                "With notes filled in, a naked single is a cell with a single note. Without notes, you find one by counting the distinct digits a cell can see.",
-                "**How to spot it:** cells at the crossing of a crowded row, a crowded column, and a crowded box are the best candidates.",
+                "Look at one cell. Its row, column and box already have 8 different digits. Only one is left.",
+                "With notes, it's a cell with one note.",
+                "**How to spot it:** try cells where a busy row, column and box meet.",
             ]
 
         // MARK: Intersections
         case .pointing:
             [
-                "Inside a box, suppose every cell where a digit can still go lies on the same row (or column). The box needs that digit somewhere, so it will end up on that line, inside this box.",
-                "That means the rest of the line, outside the box, can't have the digit: the line's copy is already accounted for. Remove it from those cells.",
-                "**How to spot it:** in a box, look for a digit whose notes sit in two or three cells that line up. Then follow that line out of the box.",
+                "In a box, a digit's notes all sit in one row or column. The box's copy will be in that line.",
+                "So the rest of the line can't have it. Remove it there.",
+                "**How to spot it:** in a box, find a digit whose notes line up. Follow that line out of the box.",
             ]
         case .claiming:
             [
-                "The mirror image of pointing. Suppose that in a row (or column), every cell where a digit can still go lies inside a single box. The line needs that digit, so it'll be placed in that box, on this line.",
-                "The box then already has its copy of the digit, so the digit can be removed from the box's other cells, the ones off the line.",
-                "**How to spot it:** for a row or column, check whether a digit's notes are all bunched into one of its three box segments.",
+                "The mirror of pointing. In a row or column, a digit's notes all sit in one box. The line's copy will be in that box.",
+                "So the rest of the box can't have it.",
+                "**How to spot it:** in a row or column, see if a digit's notes all sit in one box.",
             ]
 
         // MARK: Subsets
         case .lockedPair:
             [
-                "Two cells that share a box *and* a row or column, and both hold exactly the same two candidates, say 3 and 7. One is 3 and the other 7, so both digits are used up in the box and in the line.",
-                "Remove 3 and 7 from every other cell of the box and of the line. It's a naked pair that pays twice, and the easiest pair to see, because the two cells sit side by side.",
-                "**How to spot it:** look inside each box for two neighboring two-note cells with matching notes in the same row or column.",
+                "Two cells that share a box *and* a line, with the same two notes, say 3 and 7. Those digits are taken in both.",
+                "Remove 3 and 7 from the rest of the box and the line.",
+                "**How to spot it:** in each box, look for two cells in a line with the same two notes.",
             ]
         case .lockedTriple:
             [
-                "Three cells in one box/line segment (the three cells where a box meets a row or column) whose notes, together, are only three digits.",
-                "Those three digits fill those three cells, so they leave the rest of the box and the rest of the line.",
-                "**How to spot it:** look for a box segment with all three cells open and only three different digits among their notes.",
+                "Three cells where a box meets a line, using only three digits between them.",
+                "Those digits leave the rest of the box and the line.",
+                "**How to spot it:** find three empty cells in a line inside a box, with only three digits.",
             ]
         case .nakedPair:
             [
-                "Two cells in the same house that both have exactly the same two candidates, say 3 and 7. One of them will be 3 and the other 7; we just don't know which yet.",
-                "Either way, 3 and 7 are used up in that house, so remove them from every other cell of the house. If the two cells share a box *and* a line, you can clear both houses.",
-                "**How to spot it:** look for matching two-note cells in the same row, column, or box.",
+                "Two cells in a row, column or box with the same two notes, say 3 and 7. One is 3, one is 7.",
+                "No other cell there can be 3 or 7.",
+                "**How to spot it:** look for two cells with the same two notes and nothing else.",
             ]
         case .hiddenPair:
             [
-                "Two digits that, within a house, can each go only into the same two cells. Those two cells must hold those two digits, so any other candidates in them can be removed.",
-                "It's the hidden counterpart of a naked pair. The two cells often have several notes each, which is what hides the pair.",
-                "**How to spot it:** in a house, count where each missing digit can go. Two digits that both have exactly the same two spots form the pair.",
+                "Two digits that fit only in the same two cells. Those cells must be those two digits.",
+                "Their other notes can go.",
+                "**How to spot it:** for each missing digit, count where it fits. Two digits with the same two cells are a pair.",
             ]
         case .nakedTriple:
             [
-                "Three cells in a house whose candidates, taken together, are just three digits. Not every cell needs all three: {1,2}, {2,3} and {1,3} is a naked triple too.",
-                "Three cells with only three digits between them must use all three, so those digits can be removed from the rest of the house.",
-                "**How to spot it:** look for cells with two or three notes drawn from the same small set of digits.",
+                "Three cells whose notes together are just three digits. A cell doesn't need all three.",
+                "Those digits leave the rest of the row, column or box.",
+                "**How to spot it:** find three cells with two or three notes, all from the same three digits.",
             ]
         case .hiddenTriple:
             [
-                "Three digits that, within a house, are confined to the same three cells (each digit appears in two or three of them). Those cells must hold those digits, so every other candidate in them can go.",
-                "**How to spot it:** in a house, list where each missing digit can go. If three digits only ever appear in the same three cells, you have it.",
+                "Three digits that fit only in the same three cells. Those cells' other notes go.",
+                "**How to spot it:** list where each missing digit fits. Three digits sharing three cells are a triple.",
             ]
         case .nakedQuad:
             [
-                "Four cells in a house whose candidates together are only four digits. They'll take those four digits between them, so remove the four from the other cells of the house.",
-                "Quads are rare and easy to miss, because the cells usually have a mix of two-, three-, and four-note cells. When a house has eight empty cells, a naked quad and a hidden quad come as a pair: spot whichever is smaller.",
+                "Four cells whose notes together are just four digits. Those digits leave the rest.",
+                "**How to spot it:** in a row with many gaps, look for four cells using four digits. The other cells may be easier to see.",
             ]
         case .hiddenQuad:
             [
-                "Four digits confined to the same four cells of a house. Those cells must hold those four digits, so their other candidates can be removed.",
-                "When a house has many empty cells and one group of digits keeps to the same corner of it, check for a hidden quad. It's often easier to find the matching naked subset in the remaining cells.",
+                "Four digits that fit only in the same four cells. Those cells' other notes go.",
+                "**How to spot it:** the rest of the row is often a naked group. Look for whichever is smaller.",
             ]
 
         // MARK: Fish
         case .xWing:
             [
-                "Pick a digit. Suppose that in two different rows it can go in only two cells each, and those cells are in the same two columns. The four cells form a rectangle.",
-                "In the first row the digit goes in one column or the other; the second row must then use the other column. Either way, the digit occupies both columns within those two rows.",
-                "So the digit can be removed from every other cell of those two columns. The same works with columns and rows swapped.",
-                "**How to spot it:** for one digit, find rows where it has exactly two spots, and look for two such rows whose spots line up.",
+                "Two rows where a digit has just two spots, in the same two columns. The four cells form a rectangle.",
+                "Each row puts its digit in one of the columns, one per column. So the rest of both columns can't have it.",
+                "It works with rows and columns swapped too.",
+                "**How to spot it:** pick a digit, find rows with two spots, and see if two of them line up.",
             ]
         case .swordfish:
             [
-                "An X-Wing grown to three lines. For one digit, three rows each have its candidates in only two or three cells, and all of them fall within the same three columns.",
-                "The three rows need three copies of the digit, and they can only put them in those three columns, one per column. That uses up the digit in those columns, so remove it from the columns' other cells.",
-                "**How to spot it:** filter the board to one digit and look for three rows whose candidates span just three columns. A row doesn't have to touch all three.",
+                "An X-Wing with three rows and three columns. The rows' spots for a digit all fit in three columns.",
+                "The rows fill those columns with the digit, so it leaves the rest of them. A row doesn't need all three columns.",
+                "**How to spot it:** find three rows whose spots fit in three columns. Then try columns.",
             ]
         case .jellyfish:
             [
-                "The four-line version of an X-Wing and Swordfish. For one digit, four rows keep their candidates inside the same four columns, so those four columns are filled with the digit by these rows, and its other candidates in those columns can go.",
-                "Jellyfish are rare; a smaller fish or a chain usually shows up first.",
+                "An X-Wing with four rows and four columns. The digit leaves the rest of those columns.",
+                "Jellyfish are rare. A smaller fish or a chain usually comes first.",
             ]
         case .finnedXWing, .finnedSwordfish, .finnedJellyfish:
             [
-                "A fish that's almost there: the pattern would be a perfect \(fishName) except for one or two extra candidates, the **fin**, all in one box.",
-                "Either the fin is true or it isn't. If it isn't, the fish is perfect and makes its usual eliminations. If it is, the fin's cell holds the digit. So a cell is safe to clear only if both cases rule it out: it must be one of the fish's eliminations *and* see the fin, which in practice means it's in the fin's box.",
-                "**How to spot it:** look for an almost-\(fishName) for one digit where the stray candidates sit in one box next to a corner of the pattern.",
+                "Almost a \(fishName), but with an extra note or two, the **fin**, in one box.",
+                "If the fin is wrong, the fish works. If the fin is right, its box is covered. Clear only cells that both rule out: in a fish line *and* the fin's box.",
+                "**How to spot it:** find an almost \(fishName) with extra notes in one box, by a corner.",
             ]
         case .sashimiXWing, .sashimiSwordfish, .sashimiJellyfish:
             [
-                "A finned \(fishName) where one corner of the pattern is missing entirely. The fin in that corner's box stands in for it.",
-                "The logic is the same as for a finned fish: either the fin is false and the (degenerate) \(fishName) holds, or the fin is true. Only cells that are eliminated by the fish *and* see every fin cell can be cleared.",
-                "**How to spot it:** a line with the digit in just one cell of the pattern, plus one or two cells in the same box but in a different line.",
+                "A finned \(fishName) with a corner missing. The fin in that box stands in for it.",
+                "Same idea as a finned fish: clear only cells the \(fishName) clears *and* that see every fin.",
+                "**How to spot it:** a line with the digit in one corner, plus a cell or two in the missing corner's box.",
             ]
 
         // MARK: Single-digit patterns
         case .skyscraper:
             [
-                "A **strong link** on a digit is a house where it has exactly two spots: one of them must be it. A skyscraper uses two such links on the same digit in two parallel lines, say two columns, whose bottom ends share a row.",
-                "The shared row can hold the digit only once, so at most one of the two bottom ends is true. That means at least one of the two top ends is.",
-                "Any cell that sees both top ends would clash with whichever one is true, so the digit can be removed from it.",
-                "**How to spot it:** for one digit, find two columns (or rows) with exactly two candidates each, aligned at one end and offset at the other.",
+                "Two strong links on one digit, in two columns (or rows). One end of each shares a row.",
+                "Only one of those ends can be the digit, so one of the other ends is. A cell that sees both other ends loses it.",
+                "**How to spot it:** find two columns with two spots each, one end lined up.",
             ]
         case .twoStringKite:
             [
-                "Two strong links on one digit, one in a row and one in a column, with one end of each in the same box. The two ends inside the box can't both be true, so at least one of the two far ends is.",
-                "A cell that sees both far ends (usually the cell at the crossing of the row of one and the column of the other) can't hold the digit.",
-                "**How to spot it:** for one digit, pick a box where it has a few candidates and look for a row and a column leaving that box that each have exactly two spots.",
+                "A strong link in a row and one in a column, on one digit. One end of each shares a box.",
+                "Those two ends can't both be it, so one of the far ends is. The cell that sees both far ends loses it.",
+                "**How to spot it:** find a row and a column with two spots each, meeting in a box.",
             ]
         case .turbotFish:
             [
-                "The general shape behind skyscrapers and kites: a strong link, then a weak link (two cells that see each other), then another strong link, all on one digit.",
-                "Walk along it: if the first end is false, the second cell is true, so the third is false, so the fourth is true. Either the first end or the last end holds the digit, so cells seeing both ends lose it.",
-                "Most turbot fish are skyscrapers or kites and get those names; the rest join strong links through a box in other ways.",
+                "Strong link, weak link, strong link, all on one digit. One of the two outer ends is the digit.",
+                "Cells that see both outer ends lose it. Skyscrapers and kites are kinds of turbot fish.",
+                "**How to spot it:** find two strong links whose ends see each other.",
             ]
         case .emptyRectangle:
             [
-                "Look at one digit inside a box. If its candidates there all lie on one row and one column of the box (a plus or an L shape, with the other corner cells empty), then the box's copy is on that row or that column.",
-                "Combine it with a strong link outside: a line where the digit has exactly two spots, one of which lines up with the box's row or column. Following the link shows a cell outside the box that would leave the box with nowhere to put the digit, so the digit is removed from that cell.",
-                "**How to spot it:** find a box where one digit forms a cross, then look for a two-candidate line that points into it.",
+                "In a box, a digit's notes all sit on one row and one column. The box's copy is on one of them.",
+                "Add a strong link outside the box that lines up with one arm. The cell where the other arm meets the link's far end loses the digit.",
+                "**How to spot it:** find a box where a digit makes a cross or an L.",
             ]
 
         // MARK: Wings
         case .xyWing:
             [
-                "Three cells with two candidates each. The **pivot** has XY. One **pincer** that sees the pivot has XZ; another pincer that sees it has YZ.",
-                "If the pivot is X, the XZ pincer must be Z. If the pivot is Y, the YZ pincer must be Z. Either way one of the pincers is Z.",
-                "So any cell that sees both pincers can't be Z.",
-                "**How to spot it:** find a two-note cell, then look among the cells it sees for two others that each share one of its digits and have the same third digit.",
+                "Three two-note cells. The pivot has XY. It sees XZ and YZ.",
+                "Whatever the pivot is, one of the other two is Z. Cells that see both lose Z.",
+                "**How to spot it:** find a two-note cell. Look for two cells it sees that share one digit each with it and the same other digit.",
             ]
         case .xyzWing:
             [
-                "Like an XY-Wing, but the pivot holds all three digits, XYZ, with pincers XZ and YZ.",
-                "Now there's a third case: the pivot itself could be Z. Whatever happens, one of the three cells is Z, so only cells that see all three of them, the pivot and both pincers, can lose Z. These are usually in the pivot's box.",
+                "An XY-Wing whose pivot also has Z.",
+                "One of the three cells is Z, so a cell must see all three to lose it. Those cells are in the pivot's box.",
             ]
         case .wWing:
             [
-                "Two cells, not seeing each other, that both have exactly the same two candidates, say X and Y. Somewhere else, a strong link on X connects a cell seeing the first to a cell seeing the second.",
-                "One end of that link is X. Whichever end it is, the bivalue cell it sees can't be X, so that cell is Y. So at least one of the two bivalue cells is Y, and any cell seeing both can't be Y.",
-                "**How to spot it:** find a matching pair of two-note cells that don't share a house, then look for a two-spot line or box on one of their digits between them.",
+                "Two far apart cells with the same two notes, say X and Y.",
+                "A strong link on X has one end seeing each cell. So they can't both be X, and one is Y. Cells that see both lose Y.",
+                "**How to spot it:** find matching two-note cells, then a strong link between them.",
             ]
         case .wxyzWing:
             [
-                "An XY-Wing stretched over four cells and four digits. Among the cells, every digit except one (Z) only appears in cells that all see each other, so those digits can't clash.",
-                "That makes the four cells hold four different digits, and the only way to fit them is for one of the cells with Z to be Z. Cells that see every Z in the pattern can't be Z.",
-                "It's hard to spot by eye; look for a cluster of cells around one box with four digits between them.",
+                "Four cells with four digits. Every digit but one has cells that all see each other.",
+                "Three digits can't fill four cells, so one of the cells has the last digit. Cells that see all its copies lose it.",
             ]
 
         // MARK: Uniqueness
         case .uniqueRectangle1:
             [
-                "Uniqueness techniques assume the puzzle has exactly one solution, which every proper puzzle does.",
-                "Picture four cells on two rows, two columns, and exactly two boxes, all with candidates {X, Y}. Whatever solution you found, swapping X and Y in those four cells would give a second one. That **deadly pattern** can't happen in a puzzle with one solution.",
-                "So when three corners are just {X, Y} and the fourth has extra candidates, the fourth corner must be one of its extras. Remove X and Y from it.",
-                "**How to spot it:** look for three matching two-note cells at three corners of a rectangle spanning two boxes.",
+                "A real puzzle has one answer. Four cells at the corners of a rectangle, in two boxes, can't all be the same two digits, or they could swap. That's the **deadly pattern**.",
+                "If three corners have just the same two notes, the fourth can't be either one.",
+                "**How to spot it:** find three corners with the same pair, in two boxes.",
             ]
         case .uniqueRectangle2:
             [
-                "A unique rectangle where two corners are plain {X, Y} and the other two, the **roof**, are {X, Y, Z} with the same single extra digit Z.",
-                "If neither roof cell were Z, the deadly pattern would appear. So one of the roof cells is Z, and any cell that sees both roof cells can't be Z.",
+                "Two corners are plain. The other two, side by side, add the same extra digit.",
+                "One of them must be the extra digit. Cells that see both lose it.",
             ]
         case .uniqueRectangle3:
             [
-                "A unique rectangle whose two roof cells have extra candidates. To avoid the deadly pattern, at least one roof cell must take one of its extras.",
-                "So the roof's extra digits act together like a single cell. Combine that virtual cell with other cells in a shared house to form a naked subset, and the subset's digits can be removed from the rest of the house.",
-                "This works even when both roof cells have the same single extra digit Z: one of them is Z, so the virtual cell is just {Z}, and it pairs with a {Z, W} cell like any other naked pair.",
+                "The two corners with extras, the **roof**, have different extras. One of them must take an extra.",
+                "So the roof acts like one cell with those extras. It can form a naked pair or group with other cells.",
             ]
         case .uniqueRectangle4:
             [
-                "A unique rectangle whose two roof cells have extra candidates. Suppose one rectangle digit, X, can only go in the two roof cells within a house they share.",
-                "Then one of the roof cells is X. If the other were Y, the deadly pattern would form, so neither roof cell can be Y. Remove Y from both.",
+                "One rectangle digit fits only in the two roof cells in their row, column or box.",
+                "One of them is that digit. So neither can be the other rectangle digit.",
             ]
         case .uniqueRectangle5:
             [
-                "A unique rectangle where two or three corners carry the same single extra digit Z, and the rest are plain {X, Y}.",
-                "One of the corners with Z must be Z, or the deadly pattern forms. Any cell that sees every one of them can't be Z.",
+                "Like type 2, but the extras are on opposite corners, or on three corners.",
+                "One of them is the extra digit. Cells that see all of them lose it.",
             ]
         case .uniqueRectangle6:
             [
-                "A unique rectangle with two plain {X, Y} corners diagonally opposite, and the digit X limited to the rectangle's corners in both of its rows (an X-Wing on the rectangle).",
-                "X must then sit on one diagonal or the other. If it sat on the two cells with extra candidates, the plain corners would both be Y and the deadly pattern would form. So X goes on the plain diagonal, and X can be removed from the other two corners.",
+                "Plain corners are opposite, and one digit fits only in the corners of both rows.",
+                "That digit goes on one diagonal. The other diagonal would make the deadly pattern, so it goes on the plain one.",
             ]
         case .hiddenRectangle:
             [
-                "A deadly-pattern argument that leans on strong links instead of bare cells. One corner of the rectangle is plain {X, Y}, and the corner opposite it has a strong link on X along both of its lines (X can only go in the rectangle's cells there).",
-                "If that opposite corner held Y, those strong links would force X into both of its neighbors and Y into the rest, building the deadly pattern. So the opposite corner can't be Y.",
+                "A rectangle with one plain corner, held together by strong links.",
+                "At the opposite corner, one digit has strong links in its row and column. Then that corner can't be the other digit.",
             ]
         case .uniqueRectangleMissing:
             [
-                "The unique rectangles so far all need every corner to still show both digits. But the deadly pattern is about the **final grid**, not your notes: if the four corners ended up holding only X and Y, swapping X and Y would give a second solution, whatever notes you crossed out along the way.",
-                "So a rectangle still counts when a corner has **lost** X or Y to an earlier step. The one thing that must not have happened is a **given** ruling the digit out of that corner (a given X in its row, column, or box): then the swap could never have worked in the first place.",
-                "Every rectangle type works this way. A Type 1 with a missing candidate: three corners are {X, Y}, the fourth is {X, Z} because its Y was removed earlier. It still can't be X, so it's Z.",
-                "**How to spot it:** it's hard, because the missing digit isn't on the board any more. Look for three or more corners of a rectangle on two boxes that share a pair, then check whether the odd corner's missing digit was crossed out by a step rather than blocked by a given.",
+                "A rectangle still counts when a corner lost a digit to an earlier move. The swap would still work.",
+                "It doesn't count if a given blocks that digit.",
             ]
         case .avoidableRectangle:
             [
-                "A deadly pattern made of cells you solved, not givens. If three corners of a rectangle on two boxes are solved as X, Y, X (none of them given), the fourth corner can't be Y.",
-                "If it were, the four solved cells could swap X and Y without breaking any given, so the puzzle would have two solutions.",
+                "Same idea as a unique rectangle, but with digits you placed. Your digits could swap; givens can't.",
+                "If three corners are your digits, the fourth can't make the pattern.",
             ]
         case .avoidableRectangle2:
             [
-                "Another deadly pattern made of cells you solved. Two corners on one side of a rectangle (two boxes) are solved as X and Y, not given. Across from them, the open corners hold {Y, Z} and {X, Z}: the digit that would complete the swap, plus the same extra digit Z.",
-                "If neither open corner were Z, they'd be Y and X, and the four cells could swap X and Y: two solutions. So one of them is Z, and any cell seeing both of them can't be Z.",
-                "**How to spot it:** look at cells you've filled in yourself, with two matching two-note cells across the rectangle from them.",
+                "Two corners are your digits. The open corners across have the swap digit plus the same extra.",
+                "One of them must be the extra. Cells that see both lose it.",
             ]
         case .bugPlusOne:
             [
-                "BUG stands for Bivalue Universal Grave. If every unsolved cell had exactly two candidates, and every digit appeared exactly twice in each house, the remaining cells could be completed in two ways: a puzzle with one solution can't reach that state.",
-                "So when every unsolved cell is bivalue except one cell with three candidates, that cell is what keeps the grave away. Its odd digit, the one that appears three times in its houses, must be its value.",
-                "**How to spot it:** late in a hard puzzle, when nearly every cell shows two notes and one shows three.",
+                "If every cell had two notes, each note showing twice per row, column and box, the puzzle would have two answers.",
+                "So when every cell has two notes but one has three, that cell takes the digit that shows up three times in its row.",
+                "**How to spot it:** late in a hard puzzle, almost every cell has two notes.",
             ]
 
         // MARK: Coloring
         case .simpleColoring:
             [
-                "Pick a digit and follow its strong links (houses where it has exactly two spots). Give the cells alternating colors: if one cell is blue, the other end of its link is green, and so on through the chain.",
-                "In the solution, either every blue cell holds the digit or every green cell does. So any uncolored cell that sees both a blue and a green cell is **trapped**: it can't hold the digit.",
-                "**How to spot it:** after coloring, look for cells outside the chain that see one cell of each color.",
+                "Color a digit's strong links blue and green, switching at each link. One color is right everywhere.",
+                "A cell that sees both colors can't have the digit.",
+                "**How to spot it:** follow strong links on one digit and color as you go.",
             ]
         case .colorWrap:
             [
-                "Color a digit's strong links in two alternating colors, as for a color trap. One of the two colors holds the digit everywhere.",
-                "If two cells of the *same* color see each other, that color can't be the true one: it would put the digit twice in one house. The chain **wraps** onto itself, so the whole color is false and every cell of the other color holds the digit.",
-                "**How to spot it:** after coloring, check each house for two cells of the same color.",
+                "Color a digit's strong links. If two cells of one color share a row, column or box, that color is wrong.",
+                "Every cell of the other color gets the digit.",
             ]
         case .multiColoring:
             [
-                "Color two separate chains of strong links on the same digit, each with its own pair of colors (say blue/green and orange/purple).",
-                "If a blue cell sees an orange cell, they can't both be true, so either green or purple holds the digit. Cells that see both a green and a purple cell lose it. And if one color sees both colors of the other chain, that color is false.",
+                "A digit can have two separate colored chains.",
+                "If a color of one sees a color of the other, they can't both be right. So one of their partners is right. Cells that see both partners lose the digit.",
             ]
 
         // MARK: Chains
         case .remotePair:
             [
-                "Look for cells that all have the same two candidates, X and Y, linked by seeing each other. Two linked cells must hold opposite values, so the whole network splits into two colors: one color is all X and the other all Y. It can branch; it doesn't have to be a single line.",
-                "A cell that sees one cell of each color sees both an X and a Y, so it can hold neither. Color the whole network before you look: every cell that sees both colors loses both digits.",
+                "A chain of cells with the same two notes, each seeing the next. Color them in turn.",
+                "Each color is one digit. A cell that sees both colors loses both digits.",
             ]
         case .xChain:
             [
-                "A longer turbot fish: a chain on one digit that alternates **strong links** (a house where the digit has exactly two spots, so one of them is true) and **weak links** (two cells that see each other, so at most one is true), starting and ending with strong links.",
-                "Walking the chain shows that if the first end is false, the last end is true. So one of the two ends holds the digit, and any cell seeing both ends can't.",
+                "A chain on one digit: strong, weak, strong and so on, starting and ending strong.",
+                "One end is the digit. Cells that see both ends lose it.",
             ]
         case .xyChain:
             [
-                "A chain through two-note cells, each seeing the next, where neighbors share a digit. It starts and ends with the same digit Z.",
-                "If the first cell isn't Z, it's its other digit, which forces the next cell to its other digit, and so on, until the last cell is Z. So one end is Z, and any cell seeing both ends can't be Z. An XY-Wing is the shortest XY-Chain.",
+                "A chain of two-note cells, each seeing the next and sharing a digit. It starts and ends on the same digit.",
+                "One end is that digit. Cells that see both ends lose it.",
             ]
         case .niceLoop:
             [
-                "An alternating chain that closes back on its starting point with the alternation intact. Then the chain must work in both directions, so every weak link in the loop is actually strong: of the two candidates it joins, exactly one is true.",
-                "That gives eliminations along every weak link: other candidates in the same cell (for a link inside a cell), or other cells of the house that see both ends (for a link along a house).",
+                "A chain that loops back to its start, still alternating.",
+                "Each weak link acts strong: one of its notes is right. So the rest of its row, column or box loses that digit.",
             ]
         case .discontinuousNiceLoop:
             [
-                "An alternating chain that starts and ends in the same cell, but where the loop doesn't close cleanly: the two links touching that cell don't alternate.",
-                "If both end links are strong on the same digit, assuming the cell isn't that digit brings you back to it being that digit, so it must be. If the ends are two different digits of the cell, one of them must be true, and the cell's other candidates go.",
-                "**How to spot it:** while following a chain, notice when it comes back to a cell you've already used.",
+                "A loop that comes back to the same cell, but the pattern breaks there.",
+                "Two strong links on one digit put it in. Two weak links take it out. A strong and a weak on different digits tell you the cell is one of them.",
             ]
         case .aic:
             [
-                "Alternating Inference Chains generalize X- and XY-Chains: links can be on one digit between cells, or between two digits in one cell. They still alternate strong (at least one is true) and weak (at most one is true).",
-                "Starting and ending with strong links means one of the two end candidates is true. If both ends are the same digit, cells seeing both lose it. If they're different digits that see each other, each removes the other from the opposite end. (When both ends land in the same cell, it's called a Discontinuous Nice Loop.)",
+                "A chain that mixes links on one digit with links inside a cell.",
+                "It starts and ends strong. One end is right, so cells that see both ends lose the digit.",
             ]
         case .groupedAIC:
             [
-                "An AIC where some nodes are groups: two or three cells of a box that lie on one line and share a digit. A group counts as true if the digit is in any of its cells.",
-                "Groups let the chain use pointing-style links, which reach places single-cell chains can't.",
+                "A chain where a link can be a group: two or three cells in a line inside a box.",
+                "Groups let the chain reach further.",
             ]
 
         // MARK: Exotic fish
         case .frankenFish:
             [
-                "A fish whose base or cover lines include boxes. For one digit, the base houses (where every candidate must be covered) and cover houses (where the eliminations happen) mix rows or columns with boxes.",
-                "The logic is the same as an X-Wing: the base houses need as many copies of the digit as there are houses, and they can only place them within the cover houses, filling them up.",
+                "A fish where some rows or columns are boxes instead.",
+                "Same idea as an X-Wing: the base needs the digit, and can only put it in the cover, filling it up.",
             ]
         case .mutantFish:
             [
-                "The most general fish: base and cover sets mix rows, columns, and boxes in any combination. Every base candidate lies in some cover house, and there are as many cover houses as base houses, so the cover houses' other candidates can go.",
+                "The most general fish: rows, columns and boxes mixed freely. Each base note is in a cover, with as many covers as bases. The cover's other notes go.",
             ]
         case .krakenFish:
             [
-                "A finned fish whose fins aren't in one box. For each fin, follow a chain from \"this fin is true\" and show it also eliminates the target.",
-                "Either no fin is true and the plain fish eliminates the target, or some fin is true and its chain does. Both ways, the target goes.",
+                "A finned fish whose fins aren't in one box. For each fin, follow a chain from \"this fin is right\" and show it removes the target too.",
+                "No fin right: the fish removes it. A fin right: its chain does. Either way it goes.",
             ]
 
         // MARK: Almost locked sets
         case .sueDeCoq:
             [
-                "Take two or three cells where a box and a line cross. Together they hold some digits; split those digits between a set in the rest of the line and a set in the rest of the box.",
-                "When the counts line up, the intersection, the line cells, and the box cells form two locked sets. The line set's digits can be removed from the rest of the line, and the box set's from the rest of the box.",
+                "Two or three cells where a box meets a line. Their digits split between a cell in the line and a cell in the box.",
+                "Then the line's digits leave the rest of the line, and the box's digits leave the rest of the box.",
             ]
         case .alsXZ:
             [
-                "An **almost locked set** (ALS) is N cells in one house holding N+1 digits: remove any one digit and the rest are locked.",
-                "Two ALSs share a **restricted common** digit X when every X in one sees every X in the other, so only one of them can hold X. Then one of the sets is locked without X. If both sets also hold a digit Z, one of them must place a Z, so cells seeing every Z in both sets can't be Z.",
+                "An **almost locked set** (ALS) is N cells with N+1 digits. Remove one digit and the rest lock.",
+                "Two sets share a digit X whose copies all see each other, so only one has X. The other locks. If both have Z, one of them has a Z. Cells that see every Z in both lose it.",
             ]
         case .alsXYWing:
             [
-                "An XY-Wing made of almost locked sets. A pivot ALS shares restricted commons X with one wing ALS and Y with another; both wings contain Z.",
-                "Like a regular XY-Wing, at least one wing ends up holding Z, so cells seeing every Z in both wings lose it.",
+                "An XY-Wing made of almost locked sets. A pivot links to two wings, both with Z.",
+                "One wing ends up with Z. Cells that see every Z in both lose it.",
             ]
         case .alsChain:
             [
-                "A chain of almost locked sets, each joined to the next by a restricted common digit. The chain carries the logic from one end to the other.",
-                "If the two end sets share a digit Z (not used as a link at the ends), one of them holds Z, so cells seeing all those Zs can't.",
+                "A chain of almost locked sets, each linked to the next.",
+                "If the end sets share Z, one of them has it. Cells that see all those Zs lose it.",
             ]
         case .deathBlossom:
             [
-                "A **stem** cell with several candidates, and one almost locked set (a **petal**) for each of them. Each petal contains that candidate where it sees the stem, plus a common digit Z.",
-                "Whatever the stem turns out to be, the matching petal loses that digit and locks, placing a Z. So cells seeing every Z in every petal can't be Z.",
+                "A **stem** cell, with a set (**petal**) for each of its notes. Each petal has a digit Z.",
+                "Whatever the stem is, one petal locks and has Z. Cells that see every Z lose it.",
             ]
 
         // MARK: Forcing
         case .cellForcingChain:
             [
-                "Pick a cell and try each of its candidates in turn, following the forced consequences with chains. Each link is a simple one: a true candidate rules out its peers, and a false one forces the other end of a strong link (the other note in a two-note cell, or the other spot in a house with two spots).",
-                "If every candidate leads to the same result (the same digit placed somewhere, or the same candidate removed), that result is true no matter what the cell is. The hint shows the chain from each candidate.",
+                "Try each note in a cell and follow what it forces.",
+                "If every choice leads to the same result, it's true. The hint shows the chain for each.",
             ]
         case .unitForcingChain:
             [
-                "Like a cell forcing chain, but starting from a house: try each cell where a digit can go in that house. The digit has to be in one of them.",
-                "If every option leads to the same conclusion, the conclusion holds.",
+                "Try each spot for a digit in a row, column or box. One of them is right.",
+                "If every spot leads to the same result, it's true.",
             ]
         case .forcingContradiction:
             [
-                "Assume a candidate is true and follow the forced consequences along simple chains. If they lead to an impossibility, such as one cell forced to be both 4 and not 4, a cell with no candidates left, or a digit with nowhere to go in a house, the assumption was wrong. Remove the candidate.",
-                "It works the other way too: if assuming a candidate is *false* leads to a contradiction, it must be true.",
-                "This is reasoning by contradiction. It's a step up from guessing because you follow the logic to the end before deciding.",
+                "Assume a note is right and follow it. If something breaks (a cell with no notes, a digit with nowhere to go), the note is wrong.",
+                "It works the other way too: if a note being wrong breaks something, it's right.",
             ]
         case .forcingNet:
             [
-                "A forcing chain that's allowed to branch: some of its steps need several earlier conclusions at once, like a cell whose last candidate is left only after three different chains removed the others. The hint lists the cells each branch fills in, in order.",
-                "When even that isn't enough, the net may also use simple techniques (locked candidates, naked pairs) along the way.",
-                "It's the last logical resort before trial and error, and almost every puzzle that resists everything else gives way to it.",
+                "A forcing chain that branches. Some steps need several branches at once. The hint lists the cells each branch fills.",
+                "It may use simple moves along the way. It's the last step before guessing.",
             ]
 
         case .bruteForce:
-            ["No technique the engine knows applies, so a cell is revealed from the solution."]
+            ["No technique works here, so a cell is shown from the answer."]
         }
     }
 

@@ -28,25 +28,25 @@ extension Technique {
             colMove.arrow("r7c8", "r2c8")
             return [
                 .heading("Writing notes"),
-                .text("Singles only get you so far. In harder puzzles you'll reach a point where no cell is forced and no digit has just one spot. From here on, you'll need **notes**: small digits in each empty cell listing everything it could still be."),
-                .text("A cell's notes are the digits that aren't in its row, its column, or its box yet. You can write them yourself or tap **Fill** to fill them all in. Each time you place a digit, it rules that digit out of the notes in its row, column, and box."),
-                .diagram(intro, caption: "Notes in the top left box. Each empty cell lists the digits its row, column, and box don't have yet."),
-                .text("Most of the moves from now on don't place a digit. They **remove notes**. Each one you remove brings a cell closer to having just one note left, and that's a naked single."),
-                .text("From here on, the pictures number the rows and columns so the text can name a cell: **r2c5** means row 2, column 5, the same way hints name cells. To keep things clear, the pictures only show the notes that matter."),
+                .text("Harder puzzles get stuck: no cell or spot has just one choice. Now you need **notes**, small digits that show what a cell could be."),
+                .text("A cell's notes are the digits its row, column and box don't have yet. Write them, or tap **Fill**. Placing a digit removes it from notes around it."),
+                .diagram(intro, caption: "Each cell lists the digits its row, column and box don't have."),
+                .text("Most moves from here **remove notes**. When a cell is down to one note, that's a naked single."),
+                .text("The pictures number rows and columns. **r2c5** means row 2, column 5. They show only the notes that matter."),
 
                 .heading("Where a box keeps its digit"),
-                .text("Look at one digit inside one box. Sometimes all of its notes in that box sit in a single row."),
-                .diagram(row, caption: "Only the 5s are shown. In the yellow box, the 5 can only go in row 2."),
-                .text("The box needs a 5 somewhere, and wherever it goes, it'll be in row 2. That 5 is row 2's 5 as well, and a row only gets one. So none of the other cells in row 2, outside the box, can be a 5."),
-                .diagram(rowMove, caption: "The box points along row 2 and removes the 5s from r2c5 and r2c8."),
-                .diagram(rowMove.applied(), caption: "Two notes gone, and the other 5s on the board aren't affected."),
-                .text("This is called **pointing**: the box's notes point along a line and clear it."),
+                .text("Pick a digit in a box. Sometimes all its notes there sit in one row."),
+                .diagram(row, caption: "Only 5s are shown. In the yellow box, the 5 must be in row 2."),
+                .text("Wherever the box's 5 goes, it's in row 2. A row gets one 5. So the rest of row 2 can't be 5."),
+                .diagram(rowMove, caption: "Remove the 5s from r2c5 and r2c8."),
+                .diagram(rowMove.applied(), caption: "Two notes gone. Other 5s stay."),
+                .text("This is **pointing**: the box points along the row and clears it."),
 
                 .heading("Columns too"),
-                .text("It works the same when the notes line up in a column."),
-                .diagram(col, caption: "In the bottom right box, the 8 can only go in column 8."),
-                .diagram(colMove, caption: "So the 8s in column 8 above the box can go."),
-                .tip("In a box, look for a digit whose notes sit in two or three cells of the same row or column. Then follow that line out of the box and remove the digit from it."),
+                .text("Same thing in a column."),
+                .diagram(col, caption: "In the bottom right box, the 8 must be in column 8."),
+                .diagram(colMove, caption: "So the 8s above it in column 8 go."),
+                .tip("In a box, find a digit whose notes sit in one row or column. Remove it from the rest of that line."),
             ]
 
         case .claiming:
@@ -67,20 +67,20 @@ extension Technique {
             colMove.remove("r2c4=3 r1c5=3")
             return [
                 .heading("The other way round"),
-                .text("Pointing starts from a box and looks out along a line. **Claiming** starts from a line and looks into a box."),
-                .text("Take a row and one digit it still needs. If every note for that digit in the row falls inside a single box, the row's copy will be in that box."),
-                .diagram(row, caption: "Only the 7s are shown. Row 4 can only put its 7 in r4c1 or r4c3, both in the left box."),
-                .text("Wherever the row's 7 goes, it's also the box's 7, and the box only gets one. So the box's other cells, the ones off row 4 (blue), can't be 7. The row claims the digit for its part of the box."),
-                .diagram(rowMove, caption: "The 7s in the rest of the box go."),
-                .diagram(rowMove.applied(), caption: "The box's 7 is now limited to row 4, the same as the row's."),
+                .text("Pointing goes from a box out to a line. **Claiming** goes from a line into a box."),
+                .text("Pick a row and a digit. If all its notes in the row sit in one box, the row's copy is in that box."),
+                .diagram(row, caption: "Only 7s are shown. Row 4's 7 must be in r4c1 or r4c3, both in the left box."),
+                .text("That 7 is also the box's 7. So the rest of the box, off row 4 (blue), can't be 7."),
+                .diagram(rowMove, caption: "The other 7s in the box go."),
+                .diagram(rowMove.applied(), caption: "Now the box's 7 must be in row 4 too."),
 
                 .heading("With a column"),
-                .diagram(col, caption: "Column 6 can only put its 3 in r1c6 or r3c6, inside the top middle box."),
-                .diagram(colMove, caption: "So the box's other 3s, off column 6, go."),
+                .diagram(col, caption: "Column 6's 3 must be in r1c6 or r3c6, in the top middle box."),
+                .diagram(colMove, caption: "So the box's other 3s go."),
 
                 .heading("Pointing or claiming?"),
-                .text("Both come from the same fact: a digit's notes sit only where a box and a line cross. If it's the box that has nowhere else, it's pointing, and you clear the line. If it's the line that has nowhere else, it's claiming, and you clear the box. You don't need to remember which is which, only to check both."),
-                .tip("For each row and column, check whether a digit's notes are all bunched into one of its three boxes. If they are, remove that digit from the rest of the box."),
+                .text("Both work where a box and a line cross. If the box has nowhere else, clear the line. If the line has nowhere else, clear the box. Just check both."),
+                .tip("In each row and column, see if a digit's notes all sit in one box. If so, clear it from the rest of that box."),
             ]
 
         case .nakedPair:
@@ -99,18 +99,18 @@ extension Technique {
             boxMove.remove("r4c5=1 r5c4=9 r5c6=1")
             return [
                 .heading("Two cells, two digits"),
-                .text("Find two cells in the same house that have exactly the same two notes, and no others. Say both have just 3 and 7."),
-                .diagram(row, caption: "Row 3. The yellow notes: r3c2 and r3c6 can each only be 3 or 7."),
-                .text("One of the two cells will be 3 and the other 7. You don't know which way round yet, but it doesn't matter: either way, both of the row's 3 and 7 are used up by those two cells. No other cell in the row can have them."),
-                .diagram(rowMove, caption: "Remove 3 and 7 from every other cell in the row."),
-                .diagram(rowMove.applied(), caption: "r3c8 is left with only one note, 2, so it's a naked single."),
-                .text("That's a **naked pair**: naked because the two digits are right there in the notes, with nothing else to hide them."),
+                .text("Find two cells in a row, column or box with the same two notes and nothing else. Say 3 and 7."),
+                .diagram(row, caption: "Row 3: r3c2 and r3c6 can only be 3 or 7."),
+                .text("One is 3 and one is 7. You don't know which, but the row's 3 and 7 are both taken. No other cell in the row can have them."),
+                .diagram(rowMove, caption: "Remove 3 and 7 from the rest of the row."),
+                .diagram(rowMove.applied(), caption: "r3c8 has one note left, 2. That's a naked single."),
+                .text("That's a **naked pair**. The two digits are right there in the notes."),
 
                 .heading("In a box"),
-                .text("Any house works. Here two cells of a box have just 1 and 9."),
-                .diagram(box, caption: "The middle box: r4c4 and r6c6 are both 1 or 9."),
-                .diagram(boxMove, caption: "So 1 and 9 go from the box's other cells."),
-                .tip("Look for two cells in the same row, column, or box with the same two notes, and nothing else. Clear those two digits from the rest of the house."),
+                .text("It works in a box too. Two cells here have just 1 and 9."),
+                .diagram(box, caption: "r4c4 and r6c6 are both 1 or 9."),
+                .diagram(boxMove, caption: "So 1 and 9 go from the rest of the box."),
+                .tip("Find two cells in a row, column or box with the same two notes. Clear those digits from the rest."),
             ]
 
         case .lockedPair:
@@ -123,12 +123,12 @@ extension Technique {
             lockedMove.remove("r1c5=26 r1c8=6 r2c3=26 r3c2=6")
             return [
                 .heading("A pair that pays twice"),
-                .text("When the two cells of a naked pair sit in the same box **and** the same row or column, the pair is locked into both houses at once. Clear the two digits from the rest of the box and from the rest of the line."),
-                .diagram(locked, caption: "r1c1 and r1c2 both have just 2 and 6. They share row 1 (yellow) and the top left box (blue)."),
-                .diagram(lockedMove, caption: "Every other 2 and 6 in the row and in the box goes."),
-                .diagram(lockedMove.applied(), caption: "Four cells left with a single note each."),
-                .text("Locked pairs are the easiest pairs to spot, because the two cells sit side by side, often right next to each other."),
-                .tip("Inside each box, look for two cells in the same row or column with matching two-note pairs."),
+                .text("If a naked pair shares a box **and** a row or column, clear the two digits from both."),
+                .diagram(locked, caption: "r1c1 and r1c2 are both 2 or 6. They share row 1 (yellow) and the box (blue)."),
+                .diagram(lockedMove, caption: "Every other 2 and 6 in the row and box goes."),
+                .diagram(lockedMove.applied(), caption: "Four cells are left with one note each."),
+                .text("These are easy to spot. The two cells are often side by side."),
+                .tip("In each box, look for two cells in one row or column with the same two notes."),
             ]
 
         case .hiddenPair:
@@ -140,16 +140,16 @@ extension Technique {
             move.remove("r7c4=129 r7c7=14")
             return [
                 .heading("Hidden among other notes"),
-                .text("A naked pair is easy to see because the two cells hold only the two digits. A **hidden pair** is the same thing in disguise: two digits that can only go in the same two cells of a house, even though those cells have other notes too."),
-                .diagram(row, caption: "Row 7 is missing 1, 2, 4, 5, 8, and 9. Where can the 5 go? And the 8?"),
-                .text("Count where each digit can go. The 5 has only two spots, r7c4 and r7c7. So does the 8, in the very same two cells. The row needs both digits, and they have only those two cells to share, so those cells must be 5 and 8."),
-                .text("That leaves no room for anything else in them. Their other notes can go."),
-                .diagram(move, caption: "r7c4 and r7c7 lose every note except 5 and 8."),
-                .diagram(move.applied(), caption: "Now the pair is naked: two cells with just 5 and 8."),
+                .text("A **hidden pair** is two digits that fit only in the same two cells. The cells may have other notes too."),
+                .diagram(row, caption: "Row 7 needs 1, 2, 4, 5, 8 and 9. Where can the 5 go? The 8?"),
+                .text("The 5 fits only in r7c4 and r7c7. So does the 8. So those two cells are 5 and 8."),
+                .text("Their other notes can go."),
+                .diagram(move, caption: "r7c4 and r7c7 keep only 5 and 8."),
+                .diagram(move.applied(), caption: "Now it's a naked pair."),
 
                 .heading("Naked and hidden go together"),
-                .text("In a house with several empty cells, a hidden pair and a naked group always come together. Here, once 5 and 8 own their two cells, the other four empty cells hold the other four digits. Sometimes the naked group is easier to see, sometimes the hidden pair. Look for whichever is smaller."),
-                .tip("In a house, go through the missing digits and count the cells each one can use. Two digits with exactly the same two cells are a hidden pair."),
+                .text("A hidden pair always comes with a naked group. Once 5 and 8 own their cells, the other four cells hold the other four digits. Look for whichever is smaller."),
+                .tip("For each missing digit, count the cells it fits. Two digits with the same two cells are a hidden pair."),
             ]
 
         case .nakedTriple:
@@ -161,12 +161,12 @@ extension Technique {
             move.remove("r5c3=12 r5c6=6 r5c7=2")
             return [
                 .heading("Three cells, three digits"),
-                .text("A naked pair is two cells with two digits between them. Add one more cell and one more digit and you have a **naked triple**: three cells in a house whose notes, all together, are just three digits."),
-                .diagram(row, caption: "Row 5. The yellow notes: r5c1 has 1 and 2, r5c4 has 2 and 6, r5c9 has 1 and 6."),
-                .text("Not every cell needs all three digits. Here no cell has more than two, but between them the three cells only use 1, 2, and 6. Three cells, three digits: they'll take all three, one each."),
-                .diagram(move, caption: "So 1, 2, and 6 go from the rest of the row."),
-                .diagram(move.applied(), caption: "The other three cells now share 5, 7, and 8."),
-                .tip("Look for three cells in a house with two or three notes each, all drawn from the same three digits."),
+                .text("A **naked triple** is three cells whose notes, all together, are just three digits."),
+                .diagram(row, caption: "Row 5: r5c1 has 1 and 2, r5c4 has 2 and 6, r5c9 has 1 and 6."),
+                .text("A cell doesn't need all three. Together these three cells use only 1, 2 and 6, so they take all three."),
+                .diagram(move, caption: "So 1, 2 and 6 go from the rest of the row."),
+                .diagram(move.applied(), caption: "The other three cells now share 5, 7 and 8."),
+                .tip("Find three cells with notes from the same three digits."),
             ]
 
         case .hiddenTriple:
@@ -178,12 +178,12 @@ extension Technique {
             move.remove("r1c2=56 r1c5=68 r1c8=5")
             return [
                 .heading("Three digits, three cells"),
-                .text("A **hidden triple** is a hidden pair with one more digit: three digits that, in a house, can only go in the same three cells."),
-                .diagram(row, caption: "Row 1. The 3 can go in r1c2 or r1c8, the 4 in r1c2 or r1c5, the 9 in r1c5 or r1c8."),
-                .text("None of the three digits can go anywhere else in the row, and they only have three cells between them. So those three cells hold 3, 4, and 9, and their other notes can go."),
-                .diagram(move, caption: "The three cells keep only 3, 4, and 9."),
-                .diagram(move.applied(), caption: "And the other three cells are a naked triple: 5, 6, and 8."),
-                .tip("In a house, list where each missing digit can go. If three digits only ever show up in the same three cells, you've found it."),
+                .text("A **hidden triple** is three digits that fit only in the same three cells."),
+                .diagram(row, caption: "Row 1: the 3 fits r1c2 or r1c8, the 4 fits r1c2 or r1c5, the 9 fits r1c5 or r1c8."),
+                .text("These three digits fit only in three cells. So those cells are 3, 4 and 9, and their other notes go."),
+                .diagram(move, caption: "The three cells keep only 3, 4 and 9."),
+                .diagram(move.applied(), caption: "The other three cells are a naked triple: 5, 6 and 8."),
+                .tip("For each missing digit, list where it fits. Three digits that share the same three cells are a hidden triple."),
             ]
 
         case .lockedTriple:
@@ -196,10 +196,10 @@ extension Technique {
             move.remove("r1c6=2 r1c8=5 r2c2=2 r3c3=8")
             return [
                 .heading("A full segment"),
-                .text("Where a box meets a row, three cells line up. When all three are empty and their notes use only three digits, those three digits are locked into both the box and the row. It's the triple version of a locked pair."),
-                .diagram(locked, caption: "r1c1, r1c2, and r1c3 only use 2, 5, and 8."),
-                .diagram(move, caption: "Remove 2, 5, and 8 from the rest of row 1 and the rest of the box."),
-                .tip("Look for a box segment with all three cells open and only three different digits among their notes."),
+                .text("Where a box meets a row, three cells line up. If all three are empty and use just three digits, those digits leave the rest of the box and the row."),
+                .diagram(locked, caption: "r1c1, r1c2 and r1c3 use only 2, 5 and 8."),
+                .diagram(move, caption: "Remove 2, 5 and 8 from the rest of row 1 and the box."),
+                .tip("Find three empty cells in a line inside a box, with only three digits between them."),
             ]
 
         default:

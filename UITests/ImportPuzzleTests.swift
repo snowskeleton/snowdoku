@@ -90,11 +90,11 @@ final class ImportPuzzleTests: XCTestCase {
     func testTypingAPuzzleIn() {
         let app = openImport()
         app.buttons["import.type"].tap()
-        waitForStatus(app, "Select a cell")
+        waitForStatus(app, "Tap a cell")
         // The first cell starts selected.
         app.buttons["import.digit.5"].tap()
         XCTAssertEqual(importCell(app, 1, 1).label, "Row 1, column 1, 5")
-        waitForStatus(app, "1 clue so far")
+        waitForStatus(app, "1 clue. You need")
         XCTAssertFalse(app.buttons["import.play"].isEnabled)
     }
 

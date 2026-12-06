@@ -11,17 +11,17 @@ struct HighlightingSettingsView: View {
             Section {
                 Toggle("Row, column, and box", isOn: $highlightPeers)
             } footer: {
-                Text("Tints the selected cell's row, column and box.")
+                Text("Shades the row, column and box of the cell you pick.")
             }
             Section {
                 Toggle("Matching digits", isOn: $highlightSame)
             } footer: {
-                Text("Tints every cell holding the selected cell's digit, or the digit chosen on the pad.")
+                Text("Shades every cell with the same digit.")
             }
             Section {
                 Toggle("Notes with that digit", isOn: $highlightNotes)
             } footer: {
-                Text("Tints the cells with that digit among their notes, and draws the note bold.")
+                Text("Shades cells that have the digit in their notes.")
             }
         }
         .formStyle(.grouped)

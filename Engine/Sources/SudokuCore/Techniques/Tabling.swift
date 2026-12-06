@@ -90,7 +90,7 @@ struct ImplicationTable {
             let left = cellLeft[c]
             if left == 0 {
                 fail(Mask.digits(b.candidates[c]).map { Literal(c, $0, on: false) },
-                     "every candidate of \(Geometry.cellName(c)) would be ruled out")
+                     "\(Geometry.cellName(c)) would have no notes left")
                 break
             }
             if left.nonzeroBitCount == 1 && (net || b.candidates[c].nonzeroBitCount == 2) {

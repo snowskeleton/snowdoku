@@ -26,19 +26,19 @@ public enum TechniqueCategory: Int, CaseIterable, Codable, Sendable {
     /// One sentence on what the family has in common.
     public var summary: String {
         switch self {
-        case .singles: "Placing a digit because a cell or a house leaves it only one option."
-        case .intersections: "Where a box crosses a row or column, a digit locked into the overlap clears the rest of one house."
-        case .subsets: "N cells in a house that share N digits between them, so those digits go nowhere else."
-        case .basicFish: "One digit confined to the same columns across several rows, or the reverse."
-        case .finnedFish: "Fish that are almost perfect, with a few extra candidates in one box."
-        case .complexFish: "Fish whose houses mix rows, columns, and boxes."
-        case .singleDigitPatterns: "Short chains of strong links on a single digit."
-        case .uniqueness: "Deductions that rely on the puzzle having exactly one solution."
-        case .wings: "A few bivalue or near-bivalue cells that force one digit into one of their wings."
-        case .coloring: "Following a digit's strong links and splitting its candidates into two colors."
-        case .chains: "Alternating strong and weak links across cells and digits."
-        case .almostLockedSets: "Groups of N cells with N+1 digits, linked so that one of them has to lock."
-        case .lastResort: "Trying a candidate and following every consequence."
+        case .singles: "A cell or spot with only one choice left."
+        case .intersections: "Where a box meets a row or column, a digit stuck in the overlap clears the rest."
+        case .subsets: "Some cells that share just as many digits. Those digits can't go elsewhere."
+        case .basicFish: "One digit in the same columns across several rows, or the other way round."
+        case .finnedFish: "Fish with a few extra notes in one box."
+        case .complexFish: "Fish that mix rows, columns and boxes."
+        case .singleDigitPatterns: "Short chains of strong links on one digit."
+        case .uniqueness: "Moves that work because the puzzle has one answer."
+        case .wings: "A few cells with two or three notes that force a digit into one end."
+        case .coloring: "Color a digit's strong links in two colors."
+        case .chains: "Strong and weak links across cells and digits."
+        case .almostLockedSets: "Groups of cells with one digit too many, linked so one must lock."
+        case .lastResort: "Try a note and follow where it leads."
         }
     }
 }

@@ -13,7 +13,7 @@ struct ImportSourcesView: View {
                     .font(.system(size: 56))
                     .foregroundStyle(.tint)
                     .accessibilityHidden(true)
-                Text("Snowdoku finds the grid in a photo or a screenshot and reads the clues. You can fix anything it misreads before you play.")
+                Text("Snowdoku reads the puzzle from a photo or screenshot. You can fix mistakes before you play.")
                     .multilineTextAlignment(.center)
                     .foregroundStyle(.secondary)
                 if let m = draft.message {
@@ -38,7 +38,7 @@ struct ImportSourcesView: View {
                 }
                 .frame(maxWidth: 320)
                 #if os(macOS)
-                Text("Or drop an image here, or paste one with Command-V.")
+                Text("Or drop or paste an image here.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                 #endif

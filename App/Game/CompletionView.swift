@@ -53,7 +53,7 @@ struct CompletionView: View {
 
     var campaignNote: String? {
         guard let c = game.campaign, let ch = chapter else { return nil }
-        if needsRetry { return "Solve one without hints to move on. The next try is a different puzzle." }
+        if needsRetry { return "Solve one with no hints to move on." }
         let next = finishedChapter && ch.index + 1 < CampaignChapter.all.count ? CampaignChapter.all[ch.index + 1] : nil
         return Self.usedNote(c.focus.count == 1 ? c.focus.first!.name : ch.title, uses: game.focusUses, opens: next?.title)
     }

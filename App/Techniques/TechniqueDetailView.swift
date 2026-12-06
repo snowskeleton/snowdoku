@@ -14,7 +14,7 @@ struct TechniqueDetailView: View {
                 LabeledContent("Difficulty", value: technique.difficulty.name)
                 LabeledContent("Category", value: technique.category.name)
                 if technique.assumesUniqueness {
-                    Text("Relies on the puzzle having exactly one solution.").font(.footnote).foregroundStyle(.secondary)
+                    Text("Only works when the puzzle has one answer.").font(.footnote).foregroundStyle(.secondary)
                 }
             }
             if let chapter = CampaignChapter.teaching(technique) {
@@ -25,7 +25,7 @@ struct TechniqueDetailView: View {
                         Label("Learn it step by step", systemImage: "book")
                     }
                 } footer: {
-                    Text("The campaign lesson explains \(technique.name) from the start, with pictures.")
+                    Text("A lesson with pictures.")
                 }
             } else {
                 Section("How it works") {
@@ -53,7 +53,7 @@ struct TechniqueDetailView: View {
         } header: {
             Text("Practice")
         } footer: {
-            Text("A drill drops you into the middle of a puzzle where the very next move is \(technique.name). A full puzzle uses it somewhere along the way; ask for hints at the technique level to find it.")
+            Text("A drill starts you right where the next move is \(technique.name). A full puzzle needs it somewhere.")
         }
     }
 

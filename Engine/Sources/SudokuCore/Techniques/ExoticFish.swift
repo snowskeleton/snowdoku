@@ -183,7 +183,7 @@ struct KrakenFish: Strategy {
                             out.add(Step(technique, eliminations: elims,
                                          highlights: pattern.map { Highlight($0, d, finSet.contains($0) ? .fin : .pattern) },
                                          complexity: size + fins.count,
-                                         explanation: "Kraken Fish on \(d): without the fins \(Geometry.cellsName(fins)) this is a fish on \(rowsBase ? "columns" : "rows") \(Mask.indices(cover).map { String($0 + 1) }.joined(separator: ",")). Either the fish holds, or one fin is true, and following each fin also removes the target: \(describeEliminations(elims))."))
+                                         explanation: "Kraken Fish on \(d): without the fins \(Geometry.cellsName(fins)) this is a fish on \(rowsBase ? "columns" : "rows") \(Mask.indices(cover).map { String($0 + 1) }.joined(separator: ",")). Either the fish holds or a fin is true, and each fin also removes the target: \(describeEliminations(elims))."))
                             return !out.done
                         }
                         return !out.done

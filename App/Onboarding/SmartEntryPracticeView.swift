@@ -5,9 +5,9 @@ import SwiftUI
 struct SmartEntryPracticeView: View {
     /// `hold`: the try is done only by tapping and holding.
     static let tries: [(demo: SmartEntryDemo, prompt: String, hold: Bool)] = [
-        (.house, "The 4 is chosen on the notes pad. Tap the 4s out of the row until one is left, then tap that last one.", false),
-        (.cell, "The middle cell is selected. Tap 2 and 8 on the notes pad to remove them, then tap 5.", false),
-        (.hold, "The 8 is chosen. The second cell could be 3 or 8, so a tap only changes its note. Tap and hold it to enter the 8 anyway.", true),
+        (.house, "Tap the 4s out of the row. Then tap the last one.", false),
+        (.cell, "Tap 2 and 8 to remove them. Then tap 5.", false),
+        (.hold, "The second cell could be 3 or 8. Tap and hold it to put in the 8.", true),
     ]
 
     @State private var step = 0
