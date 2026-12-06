@@ -3,17 +3,21 @@ import Testing
 import SudokuCore
 @testable import Snowdoku
 
-/// "Show mistakes one move later" holds a wrong digit that breaks no rule until the next move,
-/// which it stops. Only Check against solution ever tells the player about such a digit, so the
-/// delay applies there alone; with Rule conflicts it must never stop a move or mark the digit.
+/// "Show mistakes one move later" holds a digit the chosen mistake mode would mark until the
+/// next move, which it stops: a wrong digit with Check against solution, one that repeats in a
+/// row, column or box with Rule conflicts. Only Off turns it off.
 @MainActor @Suite(.serialized) struct DelayedMistakesGameTests {
     static let puzzle = SmartEntryGameTests.puzzle
     static func cell(_ r: Int, _ c: Int) -> Int { (r - 1) * 9 + c - 1 }
 
-    func makeGame(mode: MistakeMode, delay: Bool = true) -> Game {
+    func set(mode: MistakeMode, delay: Bool = true) {
         UserDefaults.standard.setVolatileDomain(["smartEntry": false, "smartEntrySkipsClashes": false, "autoRemoveNotes": true,
                                                  "delayMistakes": delay, "mistakeMode": mode.rawValue, "noteNotation": "auto"],
                                                 forName: UserDefaults.argumentDomain)
+    }
+
+    func makeGame(mode: MistakeMode, delay: Bool = true) -> Game {
+        set(mode: mode, delay: delay)
         let grid = Grid(Self.puzzle)!
         guard case .unique(let solution) = BruteForce.analyze(grid) else { fatalError("not unique") }
         return Game(GeneratedPuzzle(puzzle: grid, solution: solution, rating: Rater.rate(grid, solution: solution)))
@@ -40,28 +44,77 @@ import SudokuCore
         #expect(game.mistakes == 1)
     }
 
-    @Test func withRuleConflictsAWrongDigitIsNeverHeld() {
+    /// A digit already placed among `c`'s peers: wrong, and a rule conflict.
+    func clashingDigit(_ c: Int, in game: Game) -> Int {
+        Int(game.values[Geometry.peers[c].first { game.values[$0] != 0 }!])
+    }
+
+    @Test func withSolutionAClashingDigitIsHeldToo() {
+        let game = makeGame(mode: .solution)
+        let a = Self.cell(1, 3)
+        game.place(clashingDigit(a, in: game), at: a)
+        #expect(game.isUnrevealed(a) && game.mistakes == 0)
+        #expect(game.shownConflicts.isEmpty, "neither it nor the digit it repeats is marked yet")
+        let b = elsewhere(a, in: game)
+        game.place(game.solution[b], at: b)
+        #expect(game.values[b] == 0 && game.mistakes == 1)
+        #expect(game.shownConflicts.contains(a))
+    }
+
+    @Test func withRuleConflictsAClashingDigitIsHeldUntilTheNextMove() {
+        let game = makeGame(mode: .conflicts)
+        let a = Self.cell(1, 3)
+        game.place(clashingDigit(a, in: game), at: a)
+        #expect(game.isUnrevealed(a) && game.mistakes == 0)
+        #expect(game.shownConflicts.isEmpty)
+        #expect(BoardContext(game: game, mistakeMode: .conflicts, highlightSame: true, highlightPeers: true).conflicts.isEmpty)
+        let b = elsewhere(a, in: game)
+        game.place(game.solution[b], at: b)
+        #expect(game.values[b] == 0, "the move is stopped")
+        #expect(game.mistakes == 1)
+        #expect(BoardContext(game: game, mistakeMode: .conflicts, highlightSame: true, highlightPeers: true).conflicts.contains(a))
+        game.place(game.solution[b], at: b)
+        #expect(game.values[b] == UInt8(game.solution[b]), "the move after goes ahead")
+    }
+
+    @Test func fixingAHeldClashFirstNeverCountsIt() {
+        let game = makeGame(mode: .conflicts)
+        let a = Self.cell(1, 3)
+        game.place(clashingDigit(a, in: game), at: a)
+        game.selected = a
+        game.erase()
+        game.place(game.solution[a], at: a)
+        #expect(game.values[a] == UInt8(game.solution[a]) && game.mistakes == 0)
+    }
+
+    /// With Rule conflicts a wrong digit that breaks no rule isn't marked, so nothing holds it.
+    @Test func withRuleConflictsAWrongDigitThatBreaksNoRuleIsntHeld() {
         let game = makeGame(mode: .conflicts)
         let a = Self.cell(1, 3)
         game.place(wrongDigit(a, in: game), at: a)
-        #expect(!game.isUnrevealed(a))
+        #expect(!game.isUnrevealed(a) && game.mistakes == 1)
         let b = elsewhere(a, in: game)
         game.place(game.solution[b], at: b)
         #expect(game.values[b] == UInt8(game.solution[b]), "the next move goes ahead")
-        let ctx = BoardContext(game: game, mistakeMode: .conflicts, highlightSame: true, highlightPeers: true)
-        #expect(!ctx.conflicts.contains(a), "nothing marks a wrong digit that breaks no rule")
     }
 
-    /// A digit held under Check against solution, then the player switches to Rule conflicts:
-    /// the next move still goes ahead.
-    @Test func switchingToRuleConflictsLetsAHeldDigitGo() {
-        let game = makeGame(mode: .solution)
+    @Test func withMistakesOffNothingIsHeld() {
+        let game = makeGame(mode: .off)
         let a = Self.cell(1, 3)
-        game.place(wrongDigit(a, in: game), at: a)
+        game.place(clashingDigit(a, in: game), at: a)
+        #expect(!game.isUnrevealed(a) && game.mistakes == 1)
+        let b = elsewhere(a, in: game)
+        game.place(game.solution[b], at: b)
+        #expect(game.values[b] == UInt8(game.solution[b]))
+    }
+
+    /// A digit held, then mistakes are turned off: the next move still goes ahead.
+    @Test func turningMistakesOffLetsAHeldDigitGo() {
+        let game = makeGame(mode: .conflicts)
+        let a = Self.cell(1, 3)
+        game.place(clashingDigit(a, in: game), at: a)
         #expect(game.isUnrevealed(a))
-        UserDefaults.standard.setVolatileDomain(["smartEntry": false, "smartEntrySkipsClashes": false, "autoRemoveNotes": true,
-                                                 "delayMistakes": true, "mistakeMode": "conflicts", "noteNotation": "auto"],
-                                                forName: UserDefaults.argumentDomain)
+        set(mode: .off)
         let b = elsewhere(a, in: game)
         game.place(game.solution[b], at: b)
         #expect(game.values[b] == UInt8(game.solution[b]))

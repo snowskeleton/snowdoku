@@ -123,11 +123,12 @@ final class Game {
     private(set) var attempts = 0
     /// Bumped each time typo protection refuses a move (for the haptic).
     private(set) var refusals = 0
-    /// A wrong digit the player hasn't been told about (`Prefs.delayMistakes`): it broke no rule
-    /// when placed, so it isn't shown or counted until the player's next move, which it stops.
-    /// Changing that cell first (a correction) lets it go uncounted.
+    /// A digit the chosen mistake mode would mark (`Prefs.delayMistakes`): a wrong digit with Check
+    /// against solution, one that repeats in a row, column or box with Rule conflicts. It isn't
+    /// shown or counted until the player's next move, which it stops. Changing that cell first
+    /// (a correction) lets it go uncounted.
     private(set) var unrevealed: Candidate?
-    /// The wrong digit a move was stopped for. Drawn red (with Check against solution) while it stays.
+    /// The digit a move was stopped for.
     private(set) var revealed: Candidate?
 
     private var accumulated: Double
@@ -284,7 +285,18 @@ final class Game {
     func isUnrevealed(_ c: Int) -> Bool { unrevealed.map { $0.cell == c && values[c] == UInt8($0.digit) } ?? false }
 
     /// Cells whose value repeats in one of their houses.
-    var conflicts: Set<Int> {
+    var conflicts: Set<Int> { Self.conflicts(in: values) }
+
+    /// The conflicts the player is shown: none for a digit still `unrevealed`, neither it nor the
+    /// cells it repeats with, until the next move.
+    var shownConflicts: Set<Int> {
+        guard let u = unrevealed, values[u.cell] == UInt8(u.digit) else { return conflicts }
+        var v = values
+        v[u.cell] = 0
+        return Self.conflicts(in: v)
+    }
+
+    static func conflicts(in values: [UInt8]) -> Set<Int> {
         var out = Set<Int>()
         for h in Geometry.houses {
             var seen: [Int: Int] = [:]
@@ -375,23 +387,15 @@ final class Game {
         checkComplete()
     }
 
-    /// The player put digit `p` on the board: count it if it's wrong (or hold it, `unrevealed`),
-    /// and check the opening run and the digit.
+    /// The player put digit `p` on the board: count it if it's wrong, or hold it (`unrevealed`)
+    /// when the mistake mode would mark it, and check the opening run and the digit.
     private func placed(_ p: Candidate) {
         let c = p.cell, d = p.digit
         if revealed?.cell == c { revealed = nil }
-        if d != solution[c] {
-            // A slip that breaks no rule waits for the player's next move (`unrevealed`).
-            if delaysMistakes && unrevealed == nil && !conflicts.contains(c) {
-                unrevealed = p
-            } else {
-                countMistake(p)
-            }
-        }
-        // A later digit that clashes with the unrevealed one makes it plain: count it now.
-        if let u = unrevealed, u.cell != c, conflicts.contains(u.cell) {
-            unrevealed = nil
-            countMistake(u)
+        if delaysMistakes && unrevealed == nil && wouldMark(c) {
+            unrevealed = p
+        } else if d != solution[c] {
+            countMistake(p)
         }
         trackFirstRun(d, at: c)
         flashIfCompleted(d)
@@ -578,24 +582,33 @@ final class Game {
 
     // MARK: Typo protection and delayed mistakes
 
-    /// Mistakes wait a move only when checking against the solution: the only mode that tells the
-    /// player about a wrong digit that breaks no rule. Rule conflicts never mention one, so holding
-    /// it and stopping the next move would give away what that mode keeps quiet. Never in a
-    /// spotlight question either, which bounces wrong digits itself.
-    private var delaysMistakes: Bool { Prefs.delayMistakes && Prefs.mistakeMode == .solution && !spotlightActive }
+    /// Mistakes wait a move whenever the player is told about them, whichever way (`wouldMark`),
+    /// and never in a spotlight question, which bounces wrong digits itself.
+    private var delaysMistakes: Bool { Prefs.delayMistakes && Prefs.mistakeMode != .off && !spotlightActive }
 
-    /// Called before every move. With a wrong digit still unrevealed, the move doesn't happen:
-    /// the digit is counted and shown instead, and the player sees it before going on. A move
-    /// that changes that cell (`touching`) is a correction, and goes ahead with nothing counted.
+    /// Whether the chosen mistake mode marks the digit in `c`: a wrong one when checking against
+    /// the solution, one that repeats in its row, column or box with Rule conflicts.
+    private func wouldMark(_ c: Int) -> Bool {
+        switch Prefs.mistakeMode {
+        case .solution: isWrong(c)
+        case .conflicts: conflicts.contains(c)
+        case .off: false
+        }
+    }
+
+    /// Called before every move. With a digit still unrevealed, the move doesn't happen: the digit
+    /// is shown instead (and counted if it's wrong), and the player sees it before going on. A
+    /// move that changes that cell (`touching`) is a correction, and goes ahead with nothing counted.
     private func mayMove(touching cells: [Int] = []) -> Bool {
         guard let u = unrevealed else { return true }
         unrevealed = nil
         guard values[u.cell] == UInt8(u.digit), !cells.contains(u.cell) else { return true }
-        // Held under a setting since changed (mode or delay): count it as an undelayed slip would
-        // have been, without stopping the move or marking it.
-        guard delaysMistakes else { countMistake(u); return true }
+        let wrong = u.digit != solution[u.cell]
+        // Held under a setting since turned off: count it as an undelayed slip would have been,
+        // without stopping the move.
+        guard delaysMistakes else { if wrong { countMistake(u) }; return true }
         revealed = u
-        countMistake(u)
+        if wrong { countMistake(u) }
         return false
     }
 

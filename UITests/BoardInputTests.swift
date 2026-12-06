@@ -40,6 +40,10 @@ final class BoardInputTests: XCTestCase {
     }
 
     func testDigitFirstEntry() {
+        // Mark mistakes as they go in (TypoProtectionTests covers holding them a move).
+        app.terminate()
+        app.launchArguments += ["-delayMistakes", "NO"]
+        app.launch()
         XCTAssertTrue(cell(1, 3).waitForExistence(timeout: 10))
         bigDigit(4).tap()
         XCTAssertTrue(bigDigit(4).isSelected, "digit should be armed")
