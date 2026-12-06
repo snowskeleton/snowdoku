@@ -4,7 +4,7 @@ import SudokuCore
 /// What a finished game (or found drill) tells us about how hard its techniques are, queued in
 /// `ReportQueue` for a future server that grades difficulty from everyone's solves. Anonymous:
 /// nothing identifies the player or the install. The server weighs a solve by the player's skill
-/// (`playerRating`), worked out on the device.
+/// (`solverLevel`), worked out on the device.
 struct SolveReport: Codable, Identifiable, Equatable {
     enum Kind: String, Codable { case random, daily, practice, drill }
 
@@ -30,20 +30,21 @@ struct SolveReport: Codable, Identifiable, Equatable {
     var mistakes: Int
     var hintsUsed: Int
     var moves: [TechniqueMove]
-    /// The player's skill, an Elo number (`PlayerRating.value`), from before this game counted.
-    var playerRating: Int
+    /// The player's level (`SolverLevel.level`) from before this game counted; nil until they have
+    /// enough clean solves.
+    var solverLevel: Level?
 }
 
 extension SolveReport {
     @MainActor
-    init(_ g: Game, moves: [TechniqueMove], playerRating: Int) {
+    init(_ g: Game, moves: [TechniqueMove], solverLevel: Level?) {
         let kind: Kind = g.drill != nil ? .drill : g.dailyKey != nil ? .daily : g.practice != nil ? .practice : .random
         self.init(id: g.id,
                   appVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?",
                   platform: Self.platform, day: DailySchedule.key(), kind: kind, puzzle: g.puzzle.string,
                   start: g.drill?.values.string, difficulty: g.difficulty, hardest: g.hardest,
                   drillTechnique: g.drill?.technique, seconds: g.elapsed(), mistakes: g.mistakes,
-                  hintsUsed: g.hintsUsed, moves: moves, playerRating: playerRating)
+                  hintsUsed: g.hintsUsed, moves: moves, solverLevel: solverLevel)
     }
 
     private static var platform: String {

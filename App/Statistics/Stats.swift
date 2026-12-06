@@ -19,8 +19,8 @@ struct Stats: Codable, Equatable {
     /// Digits whose every missing copy the player placed first in a puzzle they then solved without
     /// hints (Game Center's hidden "first" achievements).
     var digitsFirst: Set<Int> = []
-    /// The player's skill, from their Free Play, daily, practice and imported solves (`PlayerRating`).
-    var rating = PlayerRating.start
+    /// The player's skill, from their Free Play, daily, practice and imported solves (`SolverLevel`).
+    var solverLevel = SolverLevel()
 
     init() {}
 
@@ -38,6 +38,6 @@ struct Stats: Codable, Equatable {
         skills = (try? c.decodeIfPresent([Technique: TechniqueSkill].self, forKey: .skills)) ?? [:]
         drilled = (try? c.decodeIfPresent(Set<Technique>.self, forKey: .drilled)) ?? []
         digitsFirst = (try? c.decodeIfPresent(Set<Int>.self, forKey: .digitsFirst)) ?? []
-        rating = (try? c.decodeIfPresent(PlayerRating.self, forKey: .rating)) ?? .start
+        solverLevel = (try? c.decodeIfPresent(SolverLevel.self, forKey: .solverLevel)) ?? SolverLevel()
     }
 }
