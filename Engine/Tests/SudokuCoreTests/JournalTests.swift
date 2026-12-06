@@ -304,7 +304,7 @@ import Testing
         #expect(run(.setNote(digit: 5, cells: [Self.cell(3, 1), Self.cell(3, 4)], adding: true, kind: .grid)) == .nothing)
     }
 
-    @Test mutating func clashingNotesGoInWithTheOptionOrSmartEntryOff() {
+    @Test mutating func clashingNotesGoInWithTheOptionOff() {
         settings.skipClashingNotes = false
         run(.setNote(digit: 5, cells: Self.clashing5s, adding: true, kind: .grid))
         #expect(Self.clashing5s.allSatisfy { j.notes[$0] == Mask.bit(5) })
@@ -312,9 +312,8 @@ import Testing
         j.undo(at: t)
         settings.skipClashingNotes = true; settings.smartEntry = false
         run(.setNote(digit: 5, cells: Self.clashing5s, adding: true, kind: .grid))
-        #expect(Self.clashing5s.allSatisfy { j.notes[$0] == Mask.bit(5) }, "only with Smart Entry")
+        #expect(Self.clashing5s.map { j.notes[$0] } == [0, 0, Mask.bit(5)], "Smart Entry off still skips")
         // Removing never skips.
-        settings.smartEntry = true
         run(.setNote(digit: 5, cells: Self.clashing5s, adding: false, kind: .grid))
         #expect(Self.clashing5s.allSatisfy { j.notes[$0] == 0 })
     }

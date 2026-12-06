@@ -15,8 +15,7 @@ public enum BoardRules {
         public var smartEntry: Bool
         /// What Smart Entry may use to prove a digit, beyond the placed digits.
         public var smartLogic: SmartEntry.Logic
-        /// With Smart Entry on, a note added across several cells at once (a drag, a multi-selection)
-        /// skips the cells where a placed peer already holds the digit (`skipsNote`).
+        /// A note added across several cells at once (a drag, a multi-selection) skips the cells where a placed peer already holds the digit (`skipsNote`).
         public var skipClashingNotes: Bool
 
         public init(autoRemoveNotes: Bool = true, protectValues: Bool = true, reenterUndoes: Bool = true, smartEntry: Bool = true,
@@ -158,10 +157,10 @@ public enum BoardRules {
     }
 
     /// Whether a note `d` added to `c` by a drag or a multi-selection edit (`Command.setNote`) skips
-    /// the cell: with Smart Entry and `skipClashingNotes` on, when a placed peer already holds `d`.
+    /// the cell: with `skipClashingNotes` on, when a placed peer already holds `d`.
     /// Single-cell presses (`toggleNote`) never skip.
     public static func skipsNote(_ d: Int, at c: Int, in j: Journal, settings: Settings) -> Bool {
-        settings.smartEntry && settings.skipClashingNotes && candidates(at: c, j.values) & Mask.bit(d) == 0
+        settings.skipClashingNotes && candidates(at: c, j.values) & Mask.bit(d) == 0
     }
 }
 

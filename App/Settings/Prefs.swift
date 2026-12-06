@@ -13,8 +13,6 @@ enum Prefs {
     static var autoCompleteThreshold: Int { UserDefaults.standard.object(forKey: "autoCompleteThreshold") as? Int ?? 15 }
     /// Shift-click on a cell enters the armed digit as a note, even when the big digit is armed.
     static var shiftClickNotes: Bool { bool("shiftClickNotes", true) }
-    /// Right-click on a cell removes the armed digit's note.
-    static var rightClickRemovesNote: Bool { bool("rightClickRemovesNote", true) }
     /// The note kind for the notes pad, Shift and Fill.
     static var noteNotation: NoteNotation { NoteNotation(rawValue: UserDefaults.standard.string(forKey: "noteNotation") ?? "") ?? .standard }
     /// A value can't be typed over another value; the player clears the cell first.
@@ -34,8 +32,9 @@ enum Prefs {
         if bool(SmartEntryLogicOption.hiddenPairs.key, true) { logic.insert(.hiddenPairs) }
         return logic
     }
-    /// With Smart Entry, a drag or multi-selection adding a note skips the cells where the digit is
-    /// already placed among their peers (`BoardRules.Settings.skipClashingNotes`).
+    /// A drag or multi-selection adding a note skips the cells where the digit is already placed
+    /// among their peers (`BoardRules.Settings.skipClashingNotes`). The key predates its leaving
+    /// Smart Entry's page.
     static var smartEntrySkipsClashes: Bool { bool("smartEntrySkipsClashes", true) }
     /// Notes whose digit is already placed in their row, column or box are drawn red (Mistakes).
     static var showNoteMistakes: Bool { bool("showNoteMistakes", true) }
@@ -58,6 +57,19 @@ enum Prefs {
         }
         // 3 (build 10): show the revised Smart Entry introduction once more to testers who saw it.
         if version < 3 { defaults.removeObject(forKey: "smartEntryIntroSeen") }
-        defaults.set(3, forKey: "settingsVersion")
+        // 4: Settings regrouped. Notes highlighting got its own toggle, which "Highlight matching
+        // digits" used to cover; skipping clashing notes stopped needing Smart Entry, so a player
+        // without it keeps notes going in everywhere; right-click no longer removes notes.
+        if version < 4 {
+            if defaults.object(forKey: "highlightSame") != nil, !defaults.bool(forKey: "highlightSame") {
+                defaults.set(false, forKey: "highlightNotes")
+            }
+            if defaults.object(forKey: "smartEntry") != nil, !defaults.bool(forKey: "smartEntry"),
+               defaults.object(forKey: "smartEntrySkipsClashes") == nil {
+                defaults.set(false, forKey: "smartEntrySkipsClashes")
+            }
+            defaults.removeObject(forKey: "rightClickRemovesNote")
+        }
+        defaults.set(4, forKey: "settingsVersion")
     }
 }

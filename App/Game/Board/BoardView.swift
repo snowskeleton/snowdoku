@@ -6,9 +6,9 @@ struct BoardView: View {
     @AppStorage("mistakeMode") private var mistakeMode: MistakeMode = .conflicts
     @AppStorage("showNoteMistakes") private var showNoteMistakes = true
     @AppStorage("highlightSame") private var highlightSame = true
+    @AppStorage("highlightNotes") private var highlightNotes = true
     @AppStorage("highlightPeers") private var highlightPeers = true
     @AppStorage("shiftClickNotes") private var shiftClickNotes = true
-    @AppStorage("rightClickRemovesNote") private var rightClickRemovesNote = true
     @AppStorage("padLayout") private var padLayout: PadLayout = .standard
     /// The last point of the drag in progress, so a fast drag still reaches every cell it crosses.
     @State private var dragLast: CGPoint?
@@ -18,7 +18,8 @@ struct BoardView: View {
     #endif
 
     var body: some View {
-        let ctx = BoardContext(game: game, mistakeMode: mistakeMode, showNoteMistakes: showNoteMistakes, highlightSame: highlightSame, highlightPeers: highlightPeers)
+        let ctx = BoardContext(game: game, mistakeMode: mistakeMode, showNoteMistakes: showNoteMistakes, highlightSame: highlightSame,
+                               highlightNotes: highlightNotes, highlightPeers: highlightPeers)
         GeometryReader { geo in
             let side = min(geo.size.width, geo.size.height)
             let cell = side / 9
@@ -56,9 +57,6 @@ struct BoardView: View {
             #endif
             // Dragging enters the armed digit as a note in every cell it crosses, or with none armed selects them.
             .boardDrag { drag($0, cell: cell) }
-            .modifier(RightClick { p in
-                if rightClickRemovesNote { game.removeArmedNote(at: cellIndex(at: p, cell: cell)) }
-            })
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .aspectRatio(1, contentMode: .fit)

@@ -254,26 +254,4 @@ final class SmartEntryTests: XCTestCase {
         cell(3, 1).tap()
         XCTAssertEqual(label(3, 1), "Row 3, column 1, notes 1 2")
     }
-
-    // MARK: Settings
-
-    func testTheSettingLivesOnTheSmartGridPage() {
-        app = XCUIApplication.forTesting()
-        app.launchEnvironment["SNOWDOKU_CLASSIC_PADS"] = nil   // the real defaults
-        app.launch()
-        XCTAssertTrue(app.tab("Settings").waitForExistence(timeout: 10))
-        app.tab("Settings").tap()
-        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.switches["Smart Entry"].exists)
-        XCTAssertFalse(app.switches["Don't type over digits"].exists, "typo protection moved")
-        app.scroll(to: app.buttons["Smart Grid"]).tap()
-        XCTAssertTrue(app.navigationBars["Smart Grid"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["Note style"].exists || app.staticTexts["Note style"].exists)
-        XCTAssertTrue(app.switches["Don't type over digits"].exists)
-        XCTAssertTrue(app.switches["Remove notes when placing a digit"].exists)
-        XCTAssertTrue(app.scroll(to: app.switches["Offer to finish obvious endgames"]).exists)
-        app.scroll(to: app.buttons["Smart Entry, On"]).tap()
-        XCTAssertTrue(app.navigationBars["Smart Entry"].waitForExistence(timeout: 5))
-        XCTAssertEqual(app.switches["Smart Entry"].value as? String, "1", "on by default")
-    }
 }

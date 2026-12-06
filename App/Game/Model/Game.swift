@@ -514,8 +514,8 @@ final class Game {
 
     /// Adding a note also sets how the cell draws its notes. `confirms`: with Smart Entry, a press
     /// on a digit the board and the player's eliminations prove enters it instead, and one on
-    /// that digit in its own cell takes it back out (`BoardRules`); right-click, which only ever
-    /// removes, passes false.
+    /// that digit in its own cell takes it back out (`BoardRules`). Old move logs' right-clicks,
+    /// which only ever removed, pass false.
     func toggleNote(_ d: Int, at c: Int, kind: NoteKind = .grid, confirms: Bool = true) {
         let t = trace("toggleNote", ["digit": d, "cell": c, "kind": kind.rawValue, "confirms": confirms]); defer { t.end() }
         let declines = confirms && usesSmartPad && values[c] == UInt8(d) && !isGiven(c)
@@ -544,13 +544,6 @@ final class Game {
         holdDigit(d, at: c)
         if values[c] != 0 { selected = nil }
         return true
-    }
-
-    /// Right-click: remove the armed digit's note from a cell (never adds one).
-    func removeArmedNote(at c: Int) {
-        let t = trace("removeArmedNote", ["cell": c]); defer { t.end() }
-        guard !autoCompleting, let a = armed, notes[c] & Mask.bit(a.digit) != 0 else { return }
-        toggleNote(a.digit, at: c, confirms: false)
     }
 
     func erase() {

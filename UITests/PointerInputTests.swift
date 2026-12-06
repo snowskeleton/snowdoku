@@ -1,6 +1,6 @@
 import XCTest
 
-/// iPad pointer shortcuts with a digit armed: Shift-click enters it as a note, right-click removes that note.
+/// iPad pointer shortcut with a digit armed: Shift-click enters it as a note.
 final class PointerInputTests: XCTestCase {
     var app: XCUIApplication!
 
@@ -49,29 +49,8 @@ final class PointerInputTests: XCTestCase {
         XCTAssertEqual(cell(1, 3).label, "Row 1, column 3, centered notes 4")
     }
 
-    func testRightClickRemovesOnlyTheArmedNote() {
-        launch()
-        app.buttons["Note 4"].tap()
-        cell(1, 3).click()
-        app.buttons["Note 6"].tap()
-        cell(1, 3).click()
-        XCTAssertEqual(cell(1, 3).label, "Row 1, column 3, notes 4 6")
-        cell(1, 3).rightClick()
-        XCTAssertEqual(cell(1, 3).label, "Row 1, column 3, notes 4")
-        cell(1, 3).rightClick()
-        XCTAssertEqual(cell(1, 3).label, "Row 1, column 3, notes 4", "right-click never adds a note")
-        // Works with the big digit armed too.
-        bigDigit(4).tap()
-        cell(1, 3).rightClick()
-        XCTAssertEqual(cell(1, 3).label, "Row 1, column 3, empty")
-    }
-
-    func testBothCanBeTurnedOff() {
-        launch(["-shiftClickNotes", "NO", "-rightClickRemovesNote", "NO"])
-        app.buttons["Note 4"].tap()
-        cell(1, 3).click()
-        cell(1, 3).rightClick()
-        XCTAssertEqual(cell(1, 3).label, "Row 1, column 3, notes 4", "right-click does nothing when off")
+    func testShiftClickCanBeTurnedOff() {
+        launch(["-shiftClickNotes", "NO"])
         bigDigit(4).tap()
         shiftClick(cell(1, 3))
         XCTAssertEqual(cell(1, 3).label, "Row 1, column 3, 4", "Shift-click is a plain click when off")

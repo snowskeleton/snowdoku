@@ -1,15 +1,21 @@
 import SwiftUI
 
 /// The pages inside Settings, so other screens can open one (the Smart Entry introduction's
-/// Customize button opens Smart Grid → Smart Entry).
+/// Customize button opens Entry → Smart Entry).
 enum SettingsRoute: Hashable {
-    case smartGrid
+    case entry
     case smartEntry
+    case highlighting
+    case mistakes
+    case autoComplete
 
     @ViewBuilder var destination: some View {
         switch self {
-        case .smartGrid: SmartGridView()
+        case .entry: EntrySettingsView()
         case .smartEntry: SmartEntryView()
+        case .highlighting: HighlightingSettingsView()
+        case .mistakes: MistakesSettingsView()
+        case .autoComplete: AutoCompleteSettingsView()
         }
     }
 }

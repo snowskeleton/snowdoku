@@ -1,6 +1,6 @@
 import XCTest
 
-/// Settings → Note style. Auto centers a cell's notes while it has three or fewer and uses the grid
+/// Settings → Entry → Note style. Auto centers a cell's notes while it has three or fewer and uses the grid
 /// from four; it covers the notes pad and Fill. Manual (the default) always uses the grid.
 final class NoteNotationTests: XCTestCase {
     var app: XCUIApplication!

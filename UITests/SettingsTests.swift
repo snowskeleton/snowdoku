@@ -1,0 +1,68 @@
+import XCTest
+
+/// Settings: the Play style preset on the main page, and a page per category.
+final class SettingsTests: XCTestCase {
+    var app: XCUIApplication!
+
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+        app = XCUIApplication.forTesting()
+        app.launchEnvironment["SNOWDOKU_CLASSIC_PADS"] = nil   // the real defaults
+        app.launch()
+        XCTAssertTrue(app.tab("Settings").waitForExistence(timeout: 10))
+        app.tab("Settings").tap()
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+    }
+
+    func open(_ page: String) {
+        app.scroll(to: app.buttons[page]).tap()
+        XCTAssertTrue(app.navigationBars[page].waitForExistence(timeout: 5))
+    }
+
+    func back() {
+        app.navigationBars.buttons["BackButton"].tap()
+    }
+
+    func testEachCategoryHasItsPage() {
+        XCTAssertFalse(app.switches["Don't type over digits"].exists, "nothing but the preset and timer on the main page")
+        open("Entry")
+        XCTAssertTrue(app.buttons["Smart Entry, On"].exists, "on by default")
+        XCTAssertTrue(app.buttons["Note style"].exists || app.staticTexts["Note style"].exists)
+        XCTAssertTrue(app.switches["Remove notes when placing a digit"].exists)
+        XCTAssertTrue(app.scroll(to: app.switches["Don't type over digits"]).exists)
+        back()
+        open("Highlighting")
+        XCTAssertTrue(app.switches["Notes with that digit"].exists)
+        back()
+        open("Mistakes")
+        XCTAssertTrue(app.switches["Show mistakes one move later"].exists)
+        back()
+        open("Auto-complete")
+        XCTAssertTrue(app.switches["Offer to finish obvious endgames"].exists)
+    }
+
+    func testAPresetSetsTheTogglesAndAChangeMakesItCustom() {
+        XCTAssertTrue(app.buttons["Play style, Smart"].exists || app.buttons["Play style"].exists)
+        pick("Classic")
+        open("Entry")
+        XCTAssertTrue(app.buttons["Smart Entry, Off"].exists, "Classic turns Smart Entry off")
+        back()
+        open("Highlighting")
+        app.switches["Notes with that digit"].switches.firstMatch.tap()
+        back()
+        XCTAssertTrue(app.staticTexts["Custom"].waitForExistence(timeout: 5) || app.buttons["Play style, Custom"].exists)
+        pick("Smart")
+        open("Entry")
+        XCTAssertTrue(app.buttons["Smart Entry, On"].exists)
+        back()
+        open("Highlighting")
+        XCTAssertEqual(app.switches["Notes with that digit"].value as? String, "1", "Smart puts it back")
+    }
+
+    /// Chooses a play style from the menu picker.
+    func pick(_ style: String) {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Play style'")).firstMatch.tap()
+        XCTAssertTrue(app.buttons[style].waitForExistence(timeout: 5))
+        app.buttons[style].tap()
+    }
+}

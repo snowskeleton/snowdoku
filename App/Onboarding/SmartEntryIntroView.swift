@@ -63,7 +63,7 @@ struct SmartEntryIntroView: View {
                     .buttonStyle(.borderless)
                     .listRowBackground(Color.clear)
                 } footer: {
-                    Text("You can change this anytime in Settings → Smart Grid → Smart Entry.")
+                    Text("You can change this anytime in Settings → Entry → Smart Entry.")
                         .frame(maxWidth: .infinity)
                         .multilineTextAlignment(.center)
                 }

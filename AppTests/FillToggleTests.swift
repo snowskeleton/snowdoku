@@ -11,7 +11,7 @@ import SudokuCore
     let game: Game
 
     init() {
-        UserDefaults.standard.setVolatileDomain(["smartEntry": false, "autoRemoveNotes": true, "delayMistakes": false],
+        UserDefaults.standard.setVolatileDomain(["smartEntry": false, "smartEntrySkipsClashes": false, "autoRemoveNotes": true, "delayMistakes": false],
                                                 forName: UserDefaults.argumentDomain)
         let grid = Grid(Self.puzzle)!
         guard case .unique(let solution) = BruteForce.analyze(grid) else { fatalError("not unique") }

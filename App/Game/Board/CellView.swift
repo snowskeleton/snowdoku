@@ -66,9 +66,9 @@ struct CellView: View {
         if ctx.clash == cell { return .red.opacity(t.hint) }
         if ctx.isSelected(cell) && !ctx.hintOnBoard { return .accentColor.opacity(t.selected) }
         if ctx.conflicts.contains(cell) { return .red.opacity(t.conflict) }
-        if ctx.highlightSame && ctx.highlightDigit != 0 {
-            if v == ctx.highlightDigit { return .accentColor.opacity(t.sameDigit) }
-            if v == 0 && game.notes[cell] & Mask.bit(ctx.highlightDigit) != 0 { return .accentColor.opacity(t.noteDigit) }
+        if ctx.highlightDigit != 0 {
+            if ctx.highlightSame && v == ctx.highlightDigit { return .accentColor.opacity(t.sameDigit) }
+            if ctx.highlightNotes && v == 0 && game.notes[cell] & Mask.bit(ctx.highlightDigit) != 0 { return .accentColor.opacity(t.noteDigit) }
         }
         if ctx.hintHouses.contains(cell) { return .yellow.opacity(t.hintHouse) }
         if ctx.clashHouse.contains(cell) { return .red.opacity(t.conflict) }

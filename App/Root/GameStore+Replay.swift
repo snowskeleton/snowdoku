@@ -100,7 +100,8 @@ extension GameStore {
         case "place": g.place(digit, at: cell)
         case "holdDigit": g.holdDigit(digit, at: cell)
         case "holdKey": g.holdKey(digit)
-        case "removeArmedNote": g.removeArmedNote(at: cell)
+        case "removeArmedNote":   // the right-click setting, since removed: take out the armed digit's note
+            if let a = g.armed, g.notes[cell] & Mask.bit(a.digit) != 0 { g.toggleNote(a.digit, at: cell, confirms: false) }
         case "beginStroke": g.beginStroke(at: cell, onePad: flag("onePad"))
         case "extendStroke": g.extendStroke(to: cell)
         case "endStroke": g.endStroke()

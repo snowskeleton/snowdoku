@@ -1,6 +1,6 @@
 import XCTest
 
-/// Typo protection (Settings → Typo protection): a digit can't be typed over another, a wrong
+/// Typo protection (Settings → Entry → Typo protection): a digit can't be typed over another, a wrong
 /// digit that breaks no rule waits for the next move before it's marked, and entering the digit
 /// just placed again undoes it, notes and all. Each can be switched off.
 final class TypoProtectionTests: XCTestCase {

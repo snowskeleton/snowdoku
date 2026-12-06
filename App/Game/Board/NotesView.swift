@@ -83,7 +83,7 @@ struct NotesView: View {
 
     func noteWeight(_ d: Int, _ roles: [Int: Highlight.Role]) -> Font.Weight {
         if isGhost(d) { return .regular }
-        return (roles[d] != nil || (ctx.highlightSame && d == ctx.highlightDigit)) ? .heavy : .regular
+        return (roles[d] != nil || (ctx.highlightNotes && d == ctx.highlightDigit)) ? .heavy : .regular
     }
 
     func noteColor(_ d: Int, _ roles: [Int: Highlight.Role], _ cand: Candidate) -> Color {
@@ -91,7 +91,7 @@ struct NotesView: View {
         if ctx.hintMissing.contains(cand) { return .green }
         if isGhost(d) { return .secondary.opacity(0.55) }
         if roles[d] != nil { return .primary }
-        if ctx.highlightSame && d == ctx.highlightDigit { return .accentColor }
+        if ctx.highlightNotes && d == ctx.highlightDigit { return .accentColor }
         return .secondary
     }
 

@@ -14,7 +14,10 @@ struct BoardContext {
     /// peers (`BoardRules.clashingNotes`). All zero when notes' mistakes aren't shown.
     var clashingNotes: [DigitMask]
     var mistakeMode: MistakeMode
+    /// Tint the cells holding `highlightDigit`.
     var highlightSame: Bool
+    /// Tint the empty cells with `highlightDigit` among their notes, and draw that note bold.
+    var highlightNotes: Bool
     var highlightPeers: Bool
     // Hint overlay
     var hintHouses: CellSet = CellSet()
@@ -39,7 +42,7 @@ struct BoardContext {
     func isSelected(_ c: Int) -> Bool { multiSelection.isEmpty ? selected == c : multiSelection.contains(c) }
 
     @MainActor
-    init(game: Game, mistakeMode: MistakeMode, showNoteMistakes: Bool = false, highlightSame: Bool, highlightPeers: Bool) {
+    init(game: Game, mistakeMode: MistakeMode, showNoteMistakes: Bool = false, highlightSame: Bool, highlightNotes: Bool = true, highlightPeers: Bool) {
         selected = game.selected
         multiSelection = game.multiSelection
         // With several cells selected, no one cell's digit or peers stands out.
@@ -53,6 +56,7 @@ struct BoardContext {
             : (0..<81).map { BoardRules.clashingNotes(at: $0, values: values, notes: notes) }
         self.mistakeMode = mistakeMode
         self.highlightSame = highlightSame
+        self.highlightNotes = highlightNotes
         self.highlightPeers = highlightPeers
         if game.spotlightActive, let sp = game.spotlight, sp.cells.count < 81 { spotlight = sp.cells }
         if let c = game.coach, game.hint == nil {
@@ -94,6 +98,7 @@ struct BoardContext {
         }
         if hintOnBoard {
             self.highlightSame = false
+            self.highlightNotes = false
             self.highlightPeers = false
         }
     }

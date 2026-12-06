@@ -22,6 +22,9 @@ final class SmartEntryIntroTests: XCTestCase {
 
     func testPracticeThenCustomize() {
         app = XCUIApplication.forTesting()
+        // The real defaults: the test pads pin Smart Entry off in the argument domain, where its
+        // toggle can't change it.
+        app.launchEnvironment["SNOWDOKU_CLASSIC_PADS"] = nil
         app.launchArguments = ["-smartEntryIntro"]
         app.launch()
         XCTAssertTrue(app.navigationBars["Meet Smart Entry"].waitForExistence(timeout: 10))
@@ -59,7 +62,7 @@ final class SmartEntryIntroTests: XCTestCase {
         XCTAssertTrue(app.buttons["Try Again"].exists, "three tries")
         snapshot("try 3 done")
 
-        // Customize closes the introduction and opens Settings → Smart Grid → Smart Entry.
+        // Customize closes the introduction and opens Settings → Entry → Smart Entry.
         app.scroll(to: app.buttons["Customize"])
         snapshot("bottom")
         app.buttons["Customize"].tap()
@@ -67,12 +70,12 @@ final class SmartEntryIntroTests: XCTestCase {
         let toggle = app.switches["Smart Entry"]
         XCTAssertTrue(toggle.waitForExistence(timeout: 5), "lands on the Smart Entry page")
         snapshot("customize")
-        // Flip it, check Smart Grid agrees, and leave it on.
+        // Flip it, check the Entry page agrees, and leave it on.
         let wasOn = toggle.value as? String == "1"
         toggle.switches.firstMatch.tap()
         XCTAssertEqual(toggle.value as? String, wasOn ? "0" : "1")
         app.navigationBars.buttons["BackButton"].tap()
-        XCTAssertTrue(app.navigationBars["Smart Grid"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Entry"].waitForExistence(timeout: 5))
         app.scroll(to: app.buttons[wasOn ? "Smart Entry, Off" : "Smart Entry, On"]).tap()
         if app.switches["Smart Entry"].value as? String != "1" { app.switches["Smart Entry"].switches.firstMatch.tap() }
         XCTAssertEqual(app.switches["Smart Entry"].value as? String, "1")

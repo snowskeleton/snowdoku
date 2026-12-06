@@ -132,9 +132,9 @@ struct RootView: View {
         }
     }
 
-    /// The introduction's Customize button: open Settings → Smart Grid → Smart Entry.
+    /// The introduction's Customize button: open Settings → Entry → Smart Entry.
     func customizeSmartEntry() {
-        settingsNav.path = [.smartGrid, .smartEntry]
+        settingsNav.path = [.entry, .smartEntry]
         #if os(iOS)
         tab = .settings
         #else

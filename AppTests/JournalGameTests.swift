@@ -12,7 +12,7 @@ import SudokuCore
     let game: Game
 
     init() {
-        UserDefaults.standard.setVolatileDomain(["smartEntry": false, "autoRemoveNotes": true, "delayMistakes": false,
+        UserDefaults.standard.setVolatileDomain(["smartEntry": false, "smartEntrySkipsClashes": false, "autoRemoveNotes": true, "delayMistakes": false,
                                                  "mistakeMode": "conflicts", "noteNotation": "auto"],
                                                 forName: UserDefaults.argumentDomain)
         let grid = Grid(Self.puzzle)!

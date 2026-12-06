@@ -3,9 +3,9 @@ import Testing
 import SudokuCore
 @testable import Snowdoku
 
-/// Notes that break a rule (their digit is already placed among the cell's peers): Smart Entry's
-/// drags and multi-selections skip them, and the board draws them red. The rule itself is tested
-/// in the engine (`JournalTests`). Same puzzle as the UI tests (`BoardInputTests.puzzle`).
+/// Notes that break a rule (their digit is already placed among the cell's peers): drags and
+/// multi-selections skip them ("Skip notes that break a rule"), and the board draws them red. The
+/// rule itself is tested in the engine (`JournalTests`). Same puzzle as the UI tests (`BoardInputTests.puzzle`).
 @MainActor @Suite(.serialized) struct ClashingNotesGameTests {
     static let puzzle = "530070000600195000098000060800060003400803001700020006060000280000419005000080079"
     static func cell(_ r: Int, _ c: Int) -> Int { (r - 1) * 9 + c - 1 }
@@ -47,12 +47,18 @@ import SudokuCore
         #expect(noted(g) == [false, false, false, false], "every cell that may have it has it, so the next press removes")
     }
 
-    @Test func withTheOptionOffOrWithoutSmartEntryEveryCellGetsIt() {
-        for g in [game(skips: false), game(skips: true, smartEntry: false)] {
-            g.armed = ArmedDigit(digit: 5, small: true, kind: .grid)
-            drag(g, Self.row3)
-            #expect(noted(g) == [true, true, true, true])
-        }
+    @Test func withTheOptionOffEveryCellGetsIt() {
+        let g = game(skips: false)
+        g.armed = ArmedDigit(digit: 5, small: true, kind: .grid)
+        drag(g, Self.row3)
+        #expect(noted(g) == [true, true, true, true])
+    }
+
+    @Test func itSkipsWithoutSmartEntryToo() {
+        let g = game(skips: true, smartEntry: false)
+        g.armed = ArmedDigit(digit: 5, small: true, kind: .grid)
+        drag(g, Self.row3)
+        #expect(noted(g) == [false, false, true, false])
     }
 
     @Test func clashingNotesAreMarkedAndFollowTheBoard() {
