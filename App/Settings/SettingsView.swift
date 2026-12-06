@@ -26,9 +26,13 @@ struct SettingsView: View {
             Section("Display") {
                 Toggle("Show timer", isOn: $showTimer)
             }
-            Section("About") {
-                LabeledContent("Version", value: Changelog.currentVersion)
-                Button("What's New") { showWhatsNew = true }
+            Section {
+                NavigationLink(value: SettingsRoute.analytics) {
+                    Label("Analytics", systemImage: "chart.bar")
+                }
+                NavigationLink(value: SettingsRoute.about) {
+                    Label("About", systemImage: "info.circle")
+                }
             }
         }
         .formStyle(.grouped)

@@ -42,6 +42,7 @@ struct TechniqueDetailView: View {
             if showsPractice { practiceSection }
         }
         .navigationTitle(technique.name)
+        .onAppear { Metrics.techniqueOpened(technique) }
     }
 
     var practiceSection: some View {

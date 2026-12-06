@@ -21,9 +21,13 @@ struct ChangelogEntry: Decodable, Identifiable {
 
 enum Changelog {
     static let entries: [ChangelogEntry] = {
-        guard let url = Bundle.main.url(forResource: "Changelog", withExtension: "json"),
-              let data = try? Data(contentsOf: url),
-              let list = try? JSONDecoder().decode([ChangelogEntry].self, from: data) else { return [] }
+        guard let url = Bundle.main.url(forResource: "Changelog", withExtension: "json") else {
+            Metrics.report(BundledDataError("Changelog.json")); return []
+        }
+        let list: [ChangelogEntry]
+        do { list = try JSONDecoder().decode([ChangelogEntry].self, from: Data(contentsOf: url)) } catch {
+            Metrics.report(BundledDataError("Changelog.json", error)); return []
+        }
         return list
     }()
 

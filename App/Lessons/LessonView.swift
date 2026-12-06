@@ -27,6 +27,7 @@ struct LessonView: View {
                 .frame(maxWidth: .infinity)
             }
             .onAppear {
+                Metrics.lessonOpened(chapter.id, fromLibrary: !showsPlay)
                 if let focus, focus != chapter.lead { proxy.scrollTo(focus, anchor: .top) }
                 #if DEBUG
                 // `-lessonBlock <n>`: scroll to the lead technique's nth block, for screenshots.

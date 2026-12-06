@@ -60,6 +60,7 @@ struct GameView: View {
         .onChange(of: game.drillState) { _, s in
             if s == .found {
                 store.recordCampaignDrill(game)
+                Metrics.drillFound(game)
                 // Lesson questions point at the answer's area, so their times say little about skill.
                 if !game.isLesson {
                     if let t = game.drill?.technique { stats.recordDrill(t) }

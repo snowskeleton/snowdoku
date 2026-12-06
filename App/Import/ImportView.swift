@@ -50,13 +50,14 @@ struct ImportView: View {
         .fullScreenCover(isPresented: $takingPhoto) {
             CameraPicker { image in
                 takingPhoto = false
-                if let image, let ci = CIImage.upright(image) { Task { await read(ci) } }
+                if let image, let ci = CIImage.upright(image) { draft.source = "camera"; Task { await read(ci) } }
             }
             .ignoresSafeArea()
         }
         #endif
         .dropDestination(for: ImportPayload.self) { items, _ in
             guard let first = items.first else { return false }
+            draft.source = "drop"
             Task { await read(first) }
             return true
         } isTargeted: { dropTargeted = $0 }
@@ -209,6 +210,7 @@ struct ImportView: View {
 
     private func paste(_ items: [ImportPayload]) {
         guard let first = items.first else { return }
+        draft.source = "paste"
         Task { await read(first) }
     }
 
@@ -225,6 +227,7 @@ struct ImportView: View {
     private func load(_ item: PhotosPickerItem?) {
         guard let item else { return }
         photoItem = nil
+        draft.source = "photos"
         Task {
             guard let data = try? await item.loadTransferable(type: Data.self) else { return }
             await draft.read(imageData: data)
@@ -234,15 +237,18 @@ struct ImportView: View {
 
     private func load(_ result: Result<URL, any Error>) {
         guard case .success(let url) = result else { return }
+        draft.source = "file"
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-        guard let data = try? Data(contentsOf: url) else { return }
+        let data: Data
+        do { data = try Data(contentsOf: url) } catch { Metrics.error(error); return }
         Task { await draft.read(imageData: data); showPhoto = false }
     }
 
     private func play() {
         guard draft.status.isReady else { return }
         let grid = Grid(cells: draft.digits)
+        draft.reportPlayed()
         Task { await store.play(imported: grid) }
     }
 

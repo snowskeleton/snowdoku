@@ -1009,6 +1009,7 @@ final class Game {
                 default: break
                 }
                 h.level = next; hint = h; noteHint(h)
+                Metrics.hint(self, h)
             }
             return
         }
@@ -1038,6 +1039,7 @@ final class Game {
         let resumed = lastHint.flatMap { $0.session.hint.sameStep(as: result) ? $0.session.level : nil }
         hint = HintSession(hint: result, level: max(start, resumed ?? start))
         noteHint(hint!)
+        Metrics.hint(self, hint!)
     }
 
     /// Applies what the current hint shows (fixes mistakes, restores notes or performs the step).

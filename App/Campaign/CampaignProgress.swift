@@ -43,8 +43,8 @@ final class CampaignProgress {
     private static let key = "campaign"
 
     init() {
-        if let data = defaults.data(forKey: Self.key), let s = try? JSONDecoder().decode(State.self, from: data) {
-            state = s
+        if let data = defaults.data(forKey: Self.key) {
+            do { state = try JSONDecoder().decode(State.self, from: data) } catch { Metrics.report(SavedDataError(Self.key, error)) }
         }
         #if DEBUG
         let args = ProcessInfo.processInfo.arguments

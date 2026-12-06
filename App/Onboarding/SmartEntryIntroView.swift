@@ -43,6 +43,7 @@ struct SmartEntryIntroView: View {
                 Section {
                     Button {
                         smartEntry = true
+                        Metrics.introFinished(customize: false)
                         dismiss()
                     } label: {
                         Text("Start Playing")
@@ -54,6 +55,7 @@ struct SmartEntryIntroView: View {
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets())
                     Button {
+                        Metrics.introFinished(customize: true)
                         dismiss()
                         onCustomize()
                     } label: {

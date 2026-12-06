@@ -12,9 +12,13 @@ enum CampaignBank {
     }
 
     static let pools: [PoolKey: [CampaignPuzzle]] = {
-        guard let url = Bundle.main.url(forResource: "Campaign", withExtension: "json"),
-              let data = try? Data(contentsOf: url),
-              let list = try? JSONDecoder().decode([CampaignPuzzle].self, from: data) else { return [:] }
+        guard let url = Bundle.main.url(forResource: "Campaign", withExtension: "json") else {
+            Metrics.report(BundledDataError("Campaign.json")); return [:]
+        }
+        let list: [CampaignPuzzle]
+        do { list = try JSONDecoder().decode([CampaignPuzzle].self, from: Data(contentsOf: url)) } catch {
+            Metrics.report(BundledDataError("Campaign.json", error)); return [:]
+        }
         return Dictionary(grouping: list) { PoolKey(chapter: $0.chapter, kind: $0.kind, member: $0.member) }
     }()
 

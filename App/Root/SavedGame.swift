@@ -26,7 +26,9 @@ enum SavedGames {
     static func load() -> [String: SavedGame] {
         for k in oldKeys where defaults.object(forKey: k) != nil { defaults.removeObject(forKey: k) }
         guard let data = defaults.data(forKey: key) else { return [:] }
-        return (try? JSONDecoder().decode([String: SavedGame].self, from: data)) ?? [:]
+        do { return try JSONDecoder().decode([String: SavedGame].self, from: data) } catch {
+            Metrics.report(SavedDataError(key, error)); return [:]
+        }
     }
 
     static func store(_ all: [String: SavedGame]) {
