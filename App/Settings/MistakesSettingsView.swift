@@ -24,9 +24,9 @@ struct MistakesSettingsView: View {
             Section {
                 Toggle("Show mistakes one move later", isOn: $delayMistakes)
             } footer: {
-                Text("A wrong digit that breaks no rule isn't marked or counted until your next move, which stops so you can see it. Fix it first and it never counts.")
+                Text("With Check against solution: a wrong digit that breaks no rule isn't marked or counted until your next move, which stops so you can see it. Fix it first and it never counts.")
             }
-            .disabled(mistakeMode == .off)
+            .disabled(mistakeMode != .solution)
         }
         .formStyle(.grouped)
         .navigationTitle("Mistakes")
