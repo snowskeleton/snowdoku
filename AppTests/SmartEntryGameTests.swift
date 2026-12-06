@@ -42,7 +42,7 @@ import SudokuCore
         #expect(game.values[c] == 5)
     }
 
-    @Test func afterUndoingAFillTheLastNoteFillsAgain() {
+    @Test func undoingASmartDigitDeclinesItButKeepsTheEliminations() {
         let c = Self.cell(2, 3)   // 2 4 7 after Fill
         game.fillNotes()
         game.toggleNote(4, at: c)
@@ -52,7 +52,10 @@ import SudokuCore
         game.undo()
         #expect(game.values[c] == 0 && game.notes[c] == Mask.bit(2))
         game.toggleNote(2, at: c)
-        #expect(game.values[c] == 2, "undo keeps what the cell was noted before")
+        #expect(game.values[c] == 0 && game.notes[c] == 0, "the Undo key declines it: the press only toggles the note")
+        game.toggleNote(2, at: c)
+        game.toggleNote(2, at: c)
+        #expect(game.values[c] == 2, "undo keeps what the cell was noted before, so a fresh note proves it again")
     }
 
     @Test func aTapThatWobblesIsStillATap() {
@@ -262,11 +265,14 @@ import SudokuCore
         game.tapDigit(6, small: true, kind: .auto)
         #expect(game.values[c] == 6)
         game.tapDigit(6, small: true, kind: .auto)
-        #expect(game.values[c] == 0 && game.notes[c] & Mask.bit(6) == 0, "the same key takes it back out, note and all")
+        #expect(game.values[c] == 0 && game.notes[c] & Mask.bit(6) != 0, "the same key undoes it: its notes come back")
+        #expect(game.canRedo)
         game.tapDigit(6, small: true, kind: .auto)
-        #expect(game.values[c] == 0 && game.notes[c] & Mask.bit(6) != 0, "then the key only notes it")
+        #expect(game.values[c] == 0 && game.notes[c] & Mask.bit(6) == 0, "then the key only toggles the note")
         game.tapDigit(6, small: true, kind: .auto)
-        #expect(game.values[c] == 6, "and the next press enters it again")
+        #expect(game.values[c] == 0 && game.notes[c] & Mask.bit(6) != 0)
+        game.tapDigit(6, small: true, kind: .auto)
+        #expect(game.values[c] == 6, "and the press after a fresh note enters it again")
     }
 
     @Test func anotherDigitOnAFilledCellIsRefused() {

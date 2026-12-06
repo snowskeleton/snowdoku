@@ -233,10 +233,12 @@ final class SmartEntryTests: XCTestCase {
         key(6).tap()
         XCTAssertEqual(label(5, 3), "Row 5, column 3, 6", "box 4's only 6")
         key(6).tap()   // the cell is still selected
-        XCTAssertTrue(label(5, 3).hasPrefix("Row 5, column 3, notes"), "the same key on it takes it back out")
-        XCTAssertFalse(label(5, 3).contains("6"), "note and all")
+        let hasNote6 = { let l = self.label(5, 3); return l.hasPrefix("Row 5, column 3, notes") && (l.hasSuffix(" 6") || l.contains(" 6 ")) }
+        XCTAssertTrue(hasNote6(), "the same key on it undoes it, its notes back, the 6 included")
         key(6).tap()
-        XCTAssertTrue(label(5, 3).hasSuffix(" 6") || label(5, 3).contains(" 6 "), "then it's only a note")
+        XCTAssertFalse(hasNote6(), "then it only toggles the note")
+        key(6).tap()
+        XCTAssertTrue(hasNote6())
         key(6).tap()
         XCTAssertEqual(label(5, 3), "Row 5, column 3, 6", "and the next press enters it again")
     }

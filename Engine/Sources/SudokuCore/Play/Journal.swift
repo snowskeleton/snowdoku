@@ -51,9 +51,10 @@ public struct Journal: Sendable, Equatable {
     /// (which the rule ignores), so a digit taken back out finds them again. Smart Entry's
     /// evidence (`SmartEntry.isProven`).
     public private(set) var ruledOut: [DigitMask]
-    /// Digits taken back out of each cell right after Smart Entry put them in
-    /// (`Change.Cause.declined`), until the player notes them there again or the cell next holds
-    /// a digit.
+    /// Digits the player put in each cell and then took back out, until the player notes them
+    /// there again or the cell next holds a digit: Smart Entry won't enter them on the next press.
+    /// Taken back by an undo (`undonePlacements`; re-pressing the digit just placed is one), or
+    /// later by pressing it on its cell (`Change.Cause.declined`).
     public private(set) var declined: [DigitMask]
     /// Notes Fill added that nothing has touched since: what Unfill takes back out.
     public private(set) var fillOwned: [DigitMask]
@@ -65,6 +66,11 @@ public struct Journal: Sendable, Equatable {
     public private(set) var hintsUsed = 0
     /// The last entry that changed the board: an action, undo, redo or rewind.
     private var lastBoardEntry: Int?
+    /// Every player placement an undo took back, read off the undo entries (`noteUndo`): where in
+    /// the timeline the undo left the cursor, the action just before it (nil at the start), and
+    /// the digit. The fold declines the digit at that point while that action is still there.
+    private var undonePlacements: [UndonePlacement] = []
+    private struct UndonePlacement: Equatable, Sendable { var position: Int; var after: Int?; var digit: Candidate }
 
     public init(start: [CellState]) {
         precondition(start.count == 81)
@@ -165,6 +171,7 @@ public struct Journal: Sendable, Equatable {
     public mutating func undo(at t: Double) {
         guard canUndo else { return }
         entries.append(Entry(t: t, .undo))
+        noteUndo()
         cursor -= 1
         lastBoardEntry = entries.count - 1
         refold()
@@ -199,6 +206,26 @@ public struct Journal: Sendable, Equatable {
     }
 
     // MARK: Folding
+
+    /// Before an undo moves the cursor back: remembers the placement it takes back, if any.
+    private mutating func noteUndo() {
+        // Not `Action.placement`: on loading, changes don't know their `before` yet. A player's
+        // own change that leaves a digit is a placement (the rules never re-place the same digit).
+        guard case .action(let a) = entries[timeline[cursor - 1]].kind, a.source == .player,
+              let ch = a.changes.first(where: { ($0.cause == .direct || $0.cause == .smartEntry) && $0.after.value != 0 })
+        else { return }
+        let p = Candidate(ch.cell, Int(ch.after.value))
+        undonePlacements.append(UndonePlacement(position: cursor - 1, after: cursor > 1 ? timeline[cursor - 2] : nil, digit: p))
+    }
+
+    /// Declines the placements undone at timeline position `k`, if the history before them is
+    /// still the timeline's.
+    private mutating func declineUndone(at k: Int) {
+        let before = k > 0 ? timeline[k - 1] : nil
+        for u in undonePlacements where u.position == k && u.after == before && values[u.digit.cell] == 0 {
+            declined[u.digit.cell] |= Mask.bit(u.digit.digit)
+        }
+    }
 
     /// Applies an action's changes in order, filling in what each cell was before.
     private mutating func apply(_ a: inout Action) {
@@ -264,23 +291,25 @@ public struct Journal: Sendable, Equatable {
         fillOwned = Array(repeating: 0, count: 81)
         refillable = Array(repeating: 0, count: 81)
         for k in 0..<cursor {
+            declineUndone(at: k)
             let i = timeline[k]
             guard case .action(var a) = entries[i].kind else { continue }
             apply(&a)
             entries[i].kind = .action(a)
         }
+        declineUndone(at: cursor)
     }
 
     /// Replays loaded entries into the timeline, counts and board.
     private mutating func rebuild() {
-        timeline = []; cursor = 0; mistakes = 0; hintsUsed = 0; lastBoardEntry = nil
+        timeline = []; cursor = 0; mistakes = 0; hintsUsed = 0; lastBoardEntry = nil; undonePlacements = []
         for (i, e) in entries.enumerated() {
             switch e.kind {
             case .action:
                 timeline.removeSubrange(cursor...)
                 timeline.append(i); cursor += 1; lastBoardEntry = i
             case .undo:
-                if cursor > 0 { cursor -= 1 }; lastBoardEntry = i
+                if cursor > 0 { noteUndo(); cursor -= 1 }; lastBoardEntry = i
             case .redo:
                 if cursor < timeline.count { cursor += 1 }; lastBoardEntry = i
             case .rewind(let n):

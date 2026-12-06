@@ -78,13 +78,20 @@ import Testing
         let r = try reloaded()
         #expect(r.values == j.values && r.notes == j.notes && r.styles == j.styles)
         #expect(r.everNoted == j.everNoted && r.fillOwned == j.fillOwned && r.refillable == j.refillable)
-        #expect(r.ruledOut == j.ruledOut && r.declined == j.declined)
+        #expect(r.ruledOut == j.ruledOut)
+        #expect(r.declined == j.declined)
         #expect(r.cursor == j.cursor && r.timeline == j.timeline)
         // Undoing everything gets back to the start.
         var u = j
         while u.canUndo { u.undo(at: 0) }
         #expect(u.board == u.start && u.everNoted == u.start.map(\.notes))
-        #expect(u.ruledOut.allSatisfy { $0 == 0 } && u.declined.allSatisfy { $0 == 0 })
+        #expect(u.ruledOut.allSatisfy { $0 == 0 })
+        // Only placements an undo took back stay declined (`Journal.declined`).
+        let placed = Set(j.entries.compactMap { e -> Candidate? in
+            guard case .action(let a) = e.kind, a.source == .player else { return nil }
+            return a.changes.first { $0.cause != .autoRemoved && $0.after.value != 0 }.map { Candidate($0.cell, Int($0.after.value)) }
+        })
+        #expect((0..<81).allSatisfy { c in Mask.digits(u.declined[c]).allSatisfy { placed.contains(Candidate(c, $0)) } })
     }
 
     @Test mutating func countsSurviveUndoAndReload() throws {
@@ -248,25 +255,65 @@ import Testing
         #expect(j.values[Self.cell(1, 7)] == 0 && j.notes[Self.cell(1, 7)] == Mask.bit(4))
     }
 
-    @Test mutating func pressingTheDigitRightAfterDeclinesItNotesAndPeersBack() {
+    @Test mutating func pressingTheDigitRightAfterUndoesItAndDeclinesIt() throws {
         let c = Self.cell(1, 3), peer = Self.cell(2, 3)
         run(.fillAll(kind: .grid))
         tap(1, 1, 3); tap(4, 1, 3)           // leaves 2, wrongly
+        let before = j.board
         tap(2, 1, 3)
         #expect(j.values[c] == 2 && j.notes[peer] & Mask.bit(2) == 0)
+        #expect(run(.toggleNote(digit: 2, cell: c, kind: .grid, confirms: true)) == .undo)
+        #expect(j.board == before, "every cell as it was, the cell's own note included")
+        #expect(j.declined[c] == Mask.bit(2) && j.canRedo)
+        #expect(try reloaded().declined == j.declined, "worked out again from the saved undo")
         tap(2, 1, 3)
-        #expect(j.values[c] == 0 && j.notes[c] == 0, "the digit goes, and so does its note")
-        #expect(j.notes[peer] & Mask.bit(2) != 0, "the peers' 2s come back")
-        #expect(j.declined[c] == Mask.bit(2))
+        #expect(j.values[c] == 0 && j.notes[c] == 0, "declined: the next press only toggles the note")
         tap(2, 1, 3)
-        #expect(j.values[c] == 0 && j.notes[c] == Mask.bit(2), "declined: the next press only notes it")
+        #expect(j.values[c] == 0 && j.notes[c] == Mask.bit(2))
         #expect(j.declined[c] == 0, "noting it again ends the decline")
         tap(2, 1, 3)
         #expect(j.values[c] == 2, "so the press after enters it again")
-        j.undo(at: t); j.undo(at: t)
-        #expect(j.values[c] == 0 && j.declined[c] == Mask.bit(2))
+    }
+
+    @Test mutating func redoPutsADeclinedDigitBackAndUndoDeclinesIt() {
+        let c = Self.cell(5, 3)
+        tap(6, 5, 3); tap(6, 5, 3)
+        #expect(j.values[c] == 0 && j.declined[c] == Mask.bit(6))
+        j.redo(at: t)
+        #expect(j.values[c] == 6 && j.declined[c] == 0)
         j.undo(at: t)
-        #expect(j.values[c] == 2 && j.declined[c] == 0, "undoing the decline puts the digit back")
+        #expect(j.values[c] == 0 && j.declined[c] == Mask.bit(6), "the Undo key takes a placement back the same way")
+    }
+
+    @Test mutating func aDeclineGoesWithTheHistoryItFollowed() {
+        let c = Self.cell(5, 3)
+        tap(1, 9, 1)
+        tap(6, 5, 3); tap(6, 5, 3)
+        #expect(j.declined[c] == Mask.bit(6))
+        j.undo(at: t)
+        #expect(j.declined[c] == 0, "undone past it")
+        j.redo(at: t)
+        #expect(j.declined[c] == Mask.bit(6), "and back")
+        j.undo(at: t)
+        tap(2, 9, 1)                         // a new history from before it
+        #expect(j.declined[c] == 0)
+        tap(6, 5, 3)
+        #expect(j.values[c] == 6, "so the next press enters it")
+    }
+
+    /// Whatever the placement changed, the press right after puts back: a held digit (a plain
+    /// placement, which takes the cell's notes and its peers') and a Smart one.
+    @Test mutating func aPressRightAfterPutsEveryCellBack() {
+        run(.fillAll(kind: .center))
+        for (cmd, r, col) in [(Command.place(digit: 2, cell: Self.cell(1, 3)), 1, 3),
+                              (.toggleNote(digit: 6, cell: Self.cell(5, 3), kind: .grid, confirms: true), 5, 3)] {
+            let before = j.board
+            run(cmd)
+            let d = Int(j.values[Self.cell(r, col)])
+            #expect(d != 0)
+            tap(d, r, col)
+            #expect(j.board == before)
+        }
     }
 
     @Test mutating func pressingTheDigitLaterJustEmptiesTheCell() {
