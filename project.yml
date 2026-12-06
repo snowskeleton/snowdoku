@@ -16,6 +16,10 @@ settings:
 packages:
   SudokuCore:
     path: Engine
+  # Anonymous usage metrics (App/Shared/Metrics.swift), sent to our self-hosted Aptabase.
+  Aptabase:
+    url: https://github.com/aptabase/aptabase-swift
+    from: 0.4.0
 targets:
   Snowdoku:
     type: application
@@ -27,6 +31,7 @@ targets:
     dependencies:
       - package: SudokuCore
         product: SudokuCore
+      - package: Aptabase
       - sdk: GameKit.framework
     settings:
       base:
@@ -53,7 +58,7 @@ targets:
         DEVELOPMENT_TEAM: PK7HCG46US
         ENABLE_HARDENED_RUNTIME: YES
         ENABLE_APP_SANDBOX: YES
-        # Game Center talks to Apple's servers.
+        # Game Center talks to Apple's servers, and Metrics to metrics.lyonslabs.net.
         ENABLE_OUTGOING_NETWORK_CONNECTIONS: YES
       configs:
         # Debug adds a sandbox exception for the developer move log (App/Game/Model/MoveLog.swift).

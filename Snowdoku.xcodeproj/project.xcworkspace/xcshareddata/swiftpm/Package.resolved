@@ -1,0 +1,15 @@
+{
+  "originHash" : "ec06e5287c9074c6d39e3585d453173a8a9bfc22258d263a06242405859c32cf",
+  "pins" : [
+    {
+      "identity" : "aptabase-swift",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/aptabase/aptabase-swift",
+      "state" : {
+        "revision" : "a1ee53e99478921cd166c40f59f2e41271032776",
+        "version" : "0.4.0"
+      }
+    }
+  ],
+  "version" : 3
+}

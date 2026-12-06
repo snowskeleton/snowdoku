@@ -122,11 +122,13 @@ final class GameStore {
         if g.drill == nil && g.campaign == nil { stats.recordCompletion(g) }
         if g.dailyKey != nil && g.hintsUsed == 0 { GameCenter.shared.reportDaily(seconds: g.elapsed()) }
         if g.campaign != nil && g.drill == nil { recordCampaignSolve(g) }
+        Metrics.gameCompleted(g)
         save()
     }
 
     private func start(_ p: GeneratedPuzzle, dailyKey: String? = nil, practice: Technique? = nil, imported: Bool = false) {
         game = Game(p, dailyKey: dailyKey, practice: practice, imported: imported)
+        if let game { Metrics.gameStarted(game) }
         stats.recordStart(p.rating.difficulty)
         isPlaying = true
         save()
@@ -201,6 +203,7 @@ final class GameStore {
         // Singles drills narrow to one area so they have a definite answer (see `Spotlight`).
         let spotlight = Spotlight.supports(technique) ? Self.spotlight(d, level: .area) : nil
         game = Game(drill: d, solution: solution, spotlight: spotlight)
+        if let game { Metrics.gameStarted(game) }
         isPlaying = true
         save()
     }
@@ -228,6 +231,7 @@ final class GameStore {
         guard let solution else { errorMessage = "That level is broken. Try again."; return }
         let context = CampaignContext(chapter: ch.id, step: step, puzzleID: p.puzzle.string)
         game = Game(campaign: context, puzzle: shown, solution: solution)
+        if let game { Metrics.gameStarted(game) }
         isPlaying = true
         save()
     }
@@ -245,6 +249,7 @@ final class GameStore {
         guard let solution else { errorMessage = "That drill is broken. Try another."; return }
         let spotlight = ch.drillSpotlight.flatMap { Self.spotlight(d, level: $0) }
         game = Game(drill: d, solution: solution, campaign: CampaignContext(chapter: ch.id, step: .drills), spotlight: spotlight)
+        if let game { Metrics.gameStarted(game) }
         isPlaying = true
         save()
     }
@@ -263,6 +268,7 @@ final class GameStore {
         let solution = await Task.detached(priority: .userInitiated) { BruteForce.solution(d.puzzle) }.value
         guard let solution else { errorMessage = "That lesson is broken. Try again."; return }
         game = Game(drill: d, solution: solution, campaign: CampaignContext(chapter: ch.id, step: .lesson(i)), spotlight: spotlight)
+        if let game { Metrics.gameStarted(game) }
         isPlaying = true
         save()
     }

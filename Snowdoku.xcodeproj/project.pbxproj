@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		10A70DE8D9B8D9E07B7BFA78 /* SudokuCore in Frameworks */ = {isa = PBXBuildFile; productRef = D6BCAF33BD2D12AF4F957F35 /* SudokuCore */; };
 		C56668B17F0830477A0AD900 /* GameKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = ED3071E21EDBFF887CA4624A /* GameKit.framework */; };
+		E8C2C5F2C88D4084F5E46DB5 /* Aptabase in Frameworks */ = {isa = PBXBuildFile; productRef = 85EED2C940681FD97F0363F5 /* Aptabase */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -72,6 +73,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				10A70DE8D9B8D9E07B7BFA78 /* SudokuCore in Frameworks */,
+				E8C2C5F2C88D4084F5E46DB5 /* Aptabase in Frameworks */,
 				C56668B17F0830477A0AD900 /* GameKit.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -160,6 +162,7 @@
 			name = Snowdoku;
 			packageProductDependencies = (
 				D6BCAF33BD2D12AF4F957F35 /* SudokuCore */,
+				85EED2C940681FD97F0363F5 /* Aptabase */,
 			);
 			productName = Snowdoku;
 			productReference = 1A5490CDF41D996F1EA029E7 /* Snowdoku.app */;
@@ -215,6 +218,7 @@
 			mainGroup = C4CBA609E58BA1FD9419EA32;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
+				26B8EC4F2D1BF5C5EA0EB2F2 /* XCRemoteSwiftPackageReference "aptabase-swift" */,
 				994D99DE676E948B525FCD25 /* XCLocalSwiftPackageReference "Engine" */,
 			);
 			preferredProjectObjectVersion = 77;
@@ -616,7 +620,23 @@
 		};
 /* End XCLocalSwiftPackageReference section */
 
+/* Begin XCRemoteSwiftPackageReference section */
+		26B8EC4F2D1BF5C5EA0EB2F2 /* XCRemoteSwiftPackageReference "aptabase-swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/aptabase/aptabase-swift";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 0.4.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
 /* Begin XCSwiftPackageProductDependency section */
+		85EED2C940681FD97F0363F5 /* Aptabase */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 26B8EC4F2D1BF5C5EA0EB2F2 /* XCRemoteSwiftPackageReference "aptabase-swift" */;
+			productName = Aptabase;
+		};
 		D6BCAF33BD2D12AF4F957F35 /* SudokuCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = SudokuCore;
