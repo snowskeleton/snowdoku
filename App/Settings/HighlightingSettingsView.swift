@@ -10,10 +10,18 @@ struct HighlightingSettingsView: View {
         Form {
             Section {
                 Toggle("Row, column, and box", isOn: $highlightPeers)
+            } footer: {
+                Text("Tints the selected cell's row, column and box.")
+            }
+            Section {
                 Toggle("Matching digits", isOn: $highlightSame)
+            } footer: {
+                Text("Tints every cell holding the selected cell's digit, or the digit chosen on the pad.")
+            }
+            Section {
                 Toggle("Notes with that digit", isOn: $highlightNotes)
             } footer: {
-                Text("The selected cell's row, column and box; the other cells holding its digit, or the digit chosen on the pad; and the cells with that digit among their notes, with the note drawn bold.")
+                Text("Tints the cells with that digit among their notes, and draws the note bold.")
             }
         }
         .formStyle(.grouped)

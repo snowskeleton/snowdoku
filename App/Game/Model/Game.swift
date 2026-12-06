@@ -694,6 +694,8 @@ final class Game {
     func extendStroke(to c: Int) {
         let t = trace("extendStroke", ["cell": c]); defer { t.end() }
         guard var s = stroke, !isComplete, !s.visited.contains(c) else { return }
+        // Drag to add notes off: the drag stays a tap on its first cell (`endStroke`).
+        guard Prefs.dragNotes else { return }
         if s.visited.isEmpty {
             guard c != s.start else { return }
             commit(&s)

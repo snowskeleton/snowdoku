@@ -32,6 +32,9 @@ enum Prefs {
         if bool(SmartEntryLogicOption.hiddenPairs.key, true) { logic.insert(.hiddenPairs) }
         return logic
     }
+    /// Dragging across cells notes the armed digit in each, or selects them with none armed. Off,
+    /// a drag is a tap on the cell it started on.
+    static var dragNotes: Bool { bool("dragNotes", true) }
     /// A drag or multi-selection adding a note skips the cells where the digit is already placed
     /// among their peers (`BoardRules.Settings.skipClashingNotes`). The key predates its leaving
     /// Smart Entry's page.
@@ -57,19 +60,6 @@ enum Prefs {
         }
         // 3 (build 10): show the revised Smart Entry introduction once more to testers who saw it.
         if version < 3 { defaults.removeObject(forKey: "smartEntryIntroSeen") }
-        // 4: Settings regrouped. Notes highlighting got its own toggle, which "Highlight matching
-        // digits" used to cover; skipping clashing notes stopped needing Smart Entry, so a player
-        // without it keeps notes going in everywhere; right-click no longer removes notes.
-        if version < 4 {
-            if defaults.object(forKey: "highlightSame") != nil, !defaults.bool(forKey: "highlightSame") {
-                defaults.set(false, forKey: "highlightNotes")
-            }
-            if defaults.object(forKey: "smartEntry") != nil, !defaults.bool(forKey: "smartEntry"),
-               defaults.object(forKey: "smartEntrySkipsClashes") == nil {
-                defaults.set(false, forKey: "smartEntrySkipsClashes")
-            }
-            defaults.removeObject(forKey: "rightClickRemovesNote")
-        }
-        defaults.set(4, forKey: "settingsVersion")
+        defaults.set(3, forKey: "settingsVersion")
     }
 }

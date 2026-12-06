@@ -16,13 +16,13 @@ struct MistakesSettingsView: View {
                 Text("Rule conflicts marks a digit already in the same row, column or box. Check against solution marks any wrong digit and counts mistakes in the header.")
             }
             Section {
-                Toggle("Show mistakes in notes", isOn: $showNoteMistakes)
+                Toggle("Include notes", isOn: $showNoteMistakes)
             } footer: {
-                Text("A note turns red when its digit is already placed in the same row, column or box.")
+                Text("A note turns red when its digit is already placed in the same row, column or box. Notes are only checked for rule conflicts, never against the solution.")
             }
             .disabled(mistakeMode == .off)
             Section {
-                Toggle("Show mistakes one move later", isOn: $delayMistakes)
+                Toggle("Delay mistakes", isOn: $delayMistakes)
             } footer: {
                 Text("A wrong digit that breaks no rule isn't marked or counted until your next move, which stops so you can see it. Fix it first and it never counts.")
             }

@@ -100,6 +100,21 @@ import SudokuCore
         #expect(d.object(forKey: "savedGames") == nil)
     }
 
+    @Test func withDragNotesOffADragIsATapOnItsFirstCell() {
+        UserDefaults.standard.setVolatileDomain(["smartEntry": false, "smartEntrySkipsClashes": false, "dragNotes": false],
+                                                forName: UserDefaults.argumentDomain)
+        game.beginStroke(at: Self.cell(1, 3), onePad: false)
+        game.extendStroke(to: Self.cell(1, 4))
+        game.endStroke()
+        #expect(game.selected == Self.cell(1, 3) && game.multiSelection.isEmpty, "no multi-selection")
+        game.armed = ArmedDigit(digit: 4, mode: .note(.grid))
+        game.selected = nil
+        game.beginStroke(at: Self.cell(1, 3), onePad: false)
+        game.extendStroke(to: Self.cell(1, 4))
+        game.endStroke()
+        #expect(game.notes[Self.cell(1, 3)] == Mask.bit(4) && game.notes[Self.cell(1, 4)] == 0, "the armed note goes in the first cell only")
+    }
+
     @Test func aDragIsOneUndoStep() {
         game.armed = ArmedDigit(digit: 4, mode: .note(.grid))
         game.beginStroke(at: Self.cell(1, 3), onePad: false)
