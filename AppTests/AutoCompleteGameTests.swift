@@ -4,8 +4,9 @@ import SudokuCore
 @testable import Snowdoku
 
 /// Auto-complete places digits the way the player does: with "remove notes when placing a
-/// digit" on, each placement takes its peers' copies of the digit as it goes.
-@MainActor @Suite(.serialized) struct AutoCompleteNotesTests {
+/// digit" on, each placement takes its peers' copies of the digit as it goes. Each digit adds
+/// half a second to the clock.
+@MainActor @Suite(.serialized) struct AutoCompleteGameTests {
     /// An Easy 1 puzzle from the bank (auto-complete is offered only above Beginner).
     static let puzzle = "12.......3...7......72.893..12.8......39....8.986..1............5...6..4..63.2.8."
 
@@ -66,5 +67,15 @@ import SudokuCore
         await g.autoComplete(animated: false)
         g.undo()
         #expect(g.journal.board == before)
+    }
+
+    @Test func eachDigitAddsHalfASecond() async {
+        let g = game(autoRemove: true)
+        let empty = g.values.filter { $0 == 0 }.count
+        g.pauseClock()
+        let before = g.elapsed()
+        await g.autoComplete(animated: false)
+        #expect(g.isComplete)
+        #expect(abs(g.elapsed() - before - Double(empty) * 0.5) < 0.001)
     }
 }

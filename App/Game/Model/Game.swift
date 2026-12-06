@@ -848,7 +848,11 @@ final class Game {
         return log.steps.flatMap(\.placements)
     }
 
+    /// What each auto-completed digit adds to the (paused) clock.
+    static let autoCompleteSecondsPerDigit = 0.5
+
     /// Fills the rest of the board, one cell at a time unless `animated` is false. One undo step.
+    /// The clock stays paused, and each digit adds `autoCompleteSecondsPerDigit` to it.
     func autoComplete(animated: Bool) async {
         let t = trace("autoComplete", ["animated": animated]); defer { t.end() }
         guard let placements = remainingPlacements() else { return }
@@ -863,6 +867,7 @@ final class Game {
             // A placement like the player's: it takes its peers' copies of the digit with it.
             var e = BoardEdit(journal, autoRemoveNotes: Prefs.autoRemoveNotes)
             e.place(p.digit, at: p.cell)
+            accumulated += Self.autoCompleteSecondsPerDigit
             if i == 0 || !journal.amend(with: e.changes) {
                 journal.append(Action(source: .autoComplete, command: .autoComplete, changes: e.changes), at: elapsed())
             }
