@@ -13,15 +13,8 @@ final class ReportQueue {
 
     init(directory: URL? = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first) {
         url = directory?.appending(path: "Snowdoku", directoryHint: .isDirectory).appending(path: "pending-reports.json")
-        // Reports once carried a random install ID; it's gone, and so is its key.
-        UserDefaults.standard.removeObject(forKey: "installID")
         if let url, let data = try? Data(contentsOf: url) {
-            if let reports = try? JSONDecoder().decode([SolveReport].self, from: data) {
-                pending = reports
-            } else {
-                // Reports of an older schema (the first carried the install ID): dropped, not kept.
-                try? FileManager.default.removeItem(at: url)
-            }
+            pending = (try? JSONDecoder().decode([SolveReport].self, from: data)) ?? []
         }
     }
 

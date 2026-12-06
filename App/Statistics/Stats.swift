@@ -24,13 +24,6 @@ struct Stats: Codable, Equatable {
 
     init() {}
 
-    /// The rating the solves would give, oldest first: for stats saved before the rating existed.
-    static func rating(replaying solves: [SolveRecord]) -> PlayerRating {
-        var r = PlayerRating.start
-        for s in solves { r.record(level: s.ratedLevel, seconds: s.seconds, mistakes: s.mistakes, hints: s.hintsUsed) }
-        return r
-    }
-
     /// Missing keys fall back to their defaults, so stats saved by older versions still load.
     init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -45,6 +38,6 @@ struct Stats: Codable, Equatable {
         skills = (try? c.decodeIfPresent([Technique: TechniqueSkill].self, forKey: .skills)) ?? [:]
         drilled = (try? c.decodeIfPresent(Set<Technique>.self, forKey: .drilled)) ?? []
         digitsFirst = (try? c.decodeIfPresent(Set<Int>.self, forKey: .digitsFirst)) ?? []
-        rating = (try? c.decodeIfPresent(PlayerRating.self, forKey: .rating)) ?? Self.rating(replaying: solves)
+        rating = (try? c.decodeIfPresent(PlayerRating.self, forKey: .rating)) ?? .start
     }
 }

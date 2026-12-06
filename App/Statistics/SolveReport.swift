@@ -30,7 +30,7 @@ struct SolveReport: Codable, Identifiable, Equatable {
     var mistakes: Int
     var hintsUsed: Int
     var moves: [TechniqueMove]
-    /// The player's skill, 1 to 100 (`PlayerRating.value`), before this game counted.
+    /// The player's skill, an Elo number (`PlayerRating.value`), from before this game counted.
     var playerRating: Int
 }
 

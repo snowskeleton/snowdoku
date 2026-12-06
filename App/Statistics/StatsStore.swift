@@ -9,8 +9,6 @@ final class StatsStore {
     private let defaults = UserDefaults.standard
     /// Solve reports for crowd-sourced difficulty grading, waiting for a server.
     let reports = ReportQueue()
-    /// The player rating each just-finished game was played at (before it counted), for its report.
-    private var ratingAtSolve: [UUID: Int] = [:]
 
     init() {
         if let data = defaults.data(forKey: "stats"), let s = try? JSONDecoder().decode(Stats.self, from: data) {
@@ -35,11 +33,8 @@ final class StatsStore {
         stats.completed[d, default: 0] += 1
         stats.totalTime[d, default: 0] += t
         if g.hintsUsed == 0 { stats.bestTime[d] = min(stats.bestTime[d] ?? .infinity, t) }
-        let record = SolveRecord(id: g.id, date: .now, difficulty: d, seconds: t, mistakes: g.mistakes,
-                                 hintsUsed: g.hintsUsed, hardest: g.hardest, daily: g.dailyKey != nil, level: g.level)
-        stats.solves.append(record)
-        ratingAtSolve[g.id] = stats.rating.value
-        stats.rating.record(level: record.ratedLevel, seconds: t, mistakes: g.mistakes, hints: g.hintsUsed)
+        stats.solves.append(SolveRecord(id: g.id, date: .now, difficulty: d, seconds: t, mistakes: g.mistakes,
+                                        hintsUsed: g.hintsUsed, hardest: g.hardest, daily: g.dailyKey != nil))
         if let key = g.dailyKey, !stats.dailyCompleted.contains(key) {
             stats.dailyCompleted.insert(key)
             let yesterday = DailySchedule.key(for: .now.addingTimeInterval(-86_400))
@@ -67,16 +62,25 @@ final class StatsStore {
         GameCenter.shared.reportStats(self)
     }
 
-    /// Adds a finished game's (or found drill's) moves to the technique skills, and queues its
-    /// solve report. Each game counts once.
+    /// Adds a finished game's (or found drill's) moves to the technique skills and, for a Free Play,
+    /// daily, practice or imported game, to the player rating, and queues its solve report with the
+    /// rating from before it counted. Each game counts once.
     func recordMoves(_ g: Game) async {
         guard !g.movesRecorded else { return }
         g.movesRecorded = true
         let moves = await g.finishedMoves()
         guard !moves.isEmpty else { return }
         for m in moves where m.technique != .bruteForce { stats.skills[m.technique, default: TechniqueSkill()].add(m) }
+        let ratingBefore = stats.rating.value
+        // Drills and lessons start mid-solve, and campaign games are hand-picked for a technique.
+        if g.drill == nil && g.campaign == nil && g.isComplete {
+            let level = g.level ?? Level.levels(in: g.difficulty).first ?? .beginner1
+            stats.rating.record(level: level, seconds: g.elapsed(),
+                                moves: moves.map { .init(technique: $0.technique, hintLevel: $0.hintLevel, applied: $0.applied) },
+                                mistakes: g.mistakes, hints: g.hintsUsed)
+        }
         save()
-        reports.enqueue(SolveReport(g, moves: moves, playerRating: ratingAtSolve.removeValue(forKey: g.id) ?? stats.rating.value))
+        reports.enqueue(SolveReport(g, moves: moves, playerRating: ratingBefore))
     }
 
     #if DEBUG
@@ -107,7 +111,6 @@ final class StatsStore {
                 if hints == 0 { s.bestTime[d] = min(s.bestTime[d] ?? .infinity, seconds) }
             }
         }
-        s.rating = Stats.rating(replaying: s.solves)
         for d in [Difficulty.easy, .hard, .expert] { s.started[d, default: 0] += Int.random(in: 1...6, using: &rng) }
         // Strong on the basics, shakier the harder the technique.
         let skilled: [(Technique, Int, Double)] = [
