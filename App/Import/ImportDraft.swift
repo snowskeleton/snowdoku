@@ -23,6 +23,10 @@ final class ImportDraft {
     /// A note about the last thing brought in ("No grid found…"), cleared by the next.
     private(set) var message: String?
     private(set) var status = ImportStatus.empty
+    /// Where the grid came from (camera, photos, file, paste, drop, typed), for metrics.
+    var source = "typed"
+    /// The digits as read, before the player's corrections, for metrics.
+    private var asRead: [UInt8]?
     private var checking: Task<Void, Never>?
 
     // MARK: Bringing a puzzle in
@@ -30,6 +34,7 @@ final class ImportDraft {
     func read(imageData data: Data) async {
         guard let image = CIImage(data: data, options: [.applyOrientationProperty: true]) else {
             message = "That image couldn't be opened."
+            Metrics.importRead(source: source, found: false, clues: 0, unsure: 0)
             return
         }
         await read(image)
@@ -48,6 +53,8 @@ final class ImportDraft {
         started = true
         message = r.image == nil ? "No sudoku found. Try a closer photo, or type the puzzle in."
             : r.count == 0 ? "No digits found. Try a sharper photo, or type the puzzle in." : nil
+        asRead = r.digits
+        Metrics.importRead(source: source, found: r.image != nil, clues: r.count, unsure: r.unsure.count)
     }
 
     /// Reads 81 digits from text, with 0, `.` or `_` for blanks; returns false if it isn't one.
@@ -60,6 +67,8 @@ final class ImportDraft {
         photo = nil; unsure = []; leftOut = [:]; selected = nil; message = nil
         set(grid)
         started = true
+        asRead = grid
+        Metrics.importRead(source: source, found: true, clues: grid.filter { $0 != 0 }.count, unsure: 0)
         return true
     }
 
@@ -72,6 +81,7 @@ final class ImportDraft {
 
     /// An empty grid to type a puzzle into.
     func startBlank() {
+        source = "typed"; asRead = nil
         photo = nil; unsure = []; leftOut = [:]; message = nil
         set([UInt8](repeating: 0, count: 81))
         selected = 0
@@ -119,6 +129,12 @@ final class ImportDraft {
     }
 
     func erase() { enter(0) }
+
+    /// Reports the puzzle going to the board: its source, clues, and how many cells were corrected.
+    func reportPlayed() {
+        let corrected = asRead.map { read in (0..<81).filter { read[$0] != digits[$0] }.count } ?? 0
+        Metrics.importPlayed(source: source, clues: digits.filter { $0 != 0 }.count, corrected: corrected)
+    }
 
     /// Moves the selection, wrapping at the edges (to the next row, like reading).
     func move(by step: Int) {

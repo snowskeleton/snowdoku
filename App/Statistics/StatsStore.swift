@@ -11,8 +11,8 @@ final class StatsStore {
     let reports = ReportQueue()
 
     init() {
-        if let data = defaults.data(forKey: "stats"), let s = try? JSONDecoder().decode(Stats.self, from: data) {
-            stats = s
+        if let data = defaults.data(forKey: "stats") {
+            do { stats = try JSONDecoder().decode(Stats.self, from: data) } catch { Metrics.report(SavedDataError("stats", error)) }
         }
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-sampleStats") { stats = Self.sample() }

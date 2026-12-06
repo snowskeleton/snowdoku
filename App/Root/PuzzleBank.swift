@@ -6,8 +6,11 @@ import SudokuCore
 enum PuzzleBank {
     /// Puzzles by tier, in file order (dailies index into it). Loaded on first use.
     static let all: [Difficulty: [BankedPuzzle]] = {
-        guard let url = Bundle.main.url(forResource: "Puzzles", withExtension: "tsv"),
-              let text = try? String(contentsOf: url, encoding: .utf8) else { return [:] }
+        guard let url = Bundle.main.url(forResource: "Puzzles", withExtension: "tsv") else {
+            Metrics.report(BundledDataError("Puzzles.tsv")); return [:]
+        }
+        let text: String
+        do { text = try String(contentsOf: url, encoding: .utf8) } catch { Metrics.report(BundledDataError("Puzzles.tsv", error)); return [:] }
         return Dictionary(grouping: BankedPuzzle.parse(text), by: \.difficulty)
     }()
 

@@ -72,6 +72,7 @@ final class GameStore {
         if g.isComplete {
             if all[g.slot.key]?.record.id == g.id { all[g.slot.key] = nil }
         } else {
+            if let old = all[g.slot.key]?.record, old.id != g.id, !old.completed { Metrics.gameAbandoned(old) }
             all[g.slot.key] = SavedGame(record: g.record, savedAt: .now)
         }
         SavedGames.store(all)
@@ -114,6 +115,12 @@ final class GameStore {
         game?.pauseClock()
         isPlaying = false
         save()
+    }
+
+    /// Shows why a game couldn't start, and reports it: these need data the app should have.
+    private func failedToStart(_ message: String) {
+        errorMessage = message
+        Metrics.error(GameStartError(description: message))
     }
 
     func recordCompletion(_ g: Game) {
@@ -166,7 +173,7 @@ final class GameStore {
             var rng = SystemRandomNumberGenerator()
             return Generator.generate(level: level, maxAttempts: 4000, using: &rng)
         }.value
-        guard let p else { errorMessage = "Couldn't build a \(level.name) puzzle. Try again."; return }
+        guard let p else { failedToStart("Couldn't build a \(level.name) puzzle. Try again."); return }
         start(p)
     }
 
@@ -185,7 +192,7 @@ final class GameStore {
             var rng = SystemRandomNumberGenerator()
             return Generator.generate(requiring: technique, maxAttempts: 3000, using: &rng)
         }.value
-        guard let p else { errorMessage = "No \(technique.name) puzzle found. Try again."; return }
+        guard let p else { failedToStart("No \(technique.name) puzzle found. Try again."); return }
         start(p, practice: technique)
     }
 
@@ -193,13 +200,13 @@ final class GameStore {
     /// relabeled and reshuffled so repeats look fresh.
     func drill(_ technique: Technique) async {
         guard let d = DrillBank.random(for: technique) else {
-            errorMessage = "There are no \(technique.name) drills yet."
+            failedToStart("There are no \(technique.name) drills yet.")
             return
         }
         generating = "Setting up a \(technique.name) drill…"
         defer { generating = nil }
         let solution = await Task.detached(priority: .userInitiated) { BruteForce.solution(d.puzzle) }.value
-        guard let solution else { errorMessage = "That drill is broken. Try another."; return }
+        guard let solution else { failedToStart("That drill is broken. Try another."); return }
         // Singles drills narrow to one area so they have a definite answer (see `Spotlight`).
         let spotlight = Spotlight.supports(technique) ? Self.spotlight(d, level: .area) : nil
         game = Game(drill: d, solution: solution, spotlight: spotlight)
@@ -222,13 +229,13 @@ final class GameStore {
         if step == .drills { await campaignDrill(ch); return }
         if case .lesson(let i) = step { await campaignLesson(ch, i); return }
         guard let p = campaign.puzzle(ch, step) else {
-            errorMessage = "This level isn't available yet."
+            failedToStart("This level isn't available yet.")
             return
         }
         var rng = SystemRandomNumberGenerator()
         let shown = p.transformed(by: .random(using: &rng))
         let solution = await Task.detached(priority: .userInitiated) { BruteForce.solution(shown.puzzle) }.value
-        guard let solution else { errorMessage = "That level is broken. Try again."; return }
+        guard let solution else { failedToStart("That level is broken. Try again."); return }
         let context = CampaignContext(chapter: ch.id, step: step, puzzleID: p.puzzle.string)
         game = Game(campaign: context, puzzle: shown, solution: solution)
         if let game { Metrics.gameStarted(game) }
@@ -246,7 +253,7 @@ final class GameStore {
             return
         }
         let solution = await Task.detached(priority: .userInitiated) { BruteForce.solution(d.puzzle) }.value
-        guard let solution else { errorMessage = "That drill is broken. Try another."; return }
+        guard let solution else { failedToStart("That drill is broken. Try another."); return }
         let spotlight = ch.drillSpotlight.flatMap { Self.spotlight(d, level: $0) }
         game = Game(drill: d, solution: solution, campaign: CampaignContext(chapter: ch.id, step: .drills), spotlight: spotlight)
         if let game { Metrics.gameStarted(game) }
@@ -286,7 +293,10 @@ final class GameStore {
     private func recordCampaignSolve(_ g: Game) {
         guard let c = g.campaign, let ch = c.chapterInfo else { return }
         if let id = c.puzzleID { campaign.markUsed(ch, c.step, id: id) }
-        if g.hintsUsed == 0 && c.step != .endless { campaign.complete(ch, c.step) }
+        if g.hintsUsed == 0 && c.step != .endless {
+            if c.step == .boss && !campaign.isDone(ch, .boss) { Metrics.chapterFinished(ch.id) }
+            campaign.complete(ch, c.step)
+        }
     }
 
     /// Scores a drill of a drill round once its move is found: clean means no hint, no wrong

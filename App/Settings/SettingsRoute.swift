@@ -8,6 +8,8 @@ enum SettingsRoute: Hashable {
     case highlighting
     case mistakes
     case autoComplete
+    case analytics
+    case about
 
     @ViewBuilder var destination: some View {
         switch self {
@@ -16,6 +18,8 @@ enum SettingsRoute: Hashable {
         case .highlighting: HighlightingSettingsView()
         case .mistakes: MistakesSettingsView()
         case .autoComplete: AutoCompleteSettingsView()
+        case .analytics: AnalyticsSettingsView()
+        case .about: AboutView()
         }
     }
 }

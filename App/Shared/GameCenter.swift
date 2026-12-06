@@ -79,6 +79,8 @@ final class GameCenter: NSObject {
         isAuthenticated = ok
         guard ok else {
             log("not signed in: \(error?.localizedDescription ?? "no player")")
+            // Declining to sign in is the player's choice, not a failure.
+            if let error, (error as? GKError)?.code != .cancelled { Metrics.error(error) }
             return
         }
         if #available(iOS 26, macOS 26, *) { GKLocalPlayer.local.register(GameActivityListener.shared) }
@@ -119,6 +121,7 @@ final class GameCenter: NSObject {
                 }
             } catch {
                 log("report failed: \(error.localizedDescription)")
+                Metrics.report(error)
             }
         }
     }
@@ -172,6 +175,7 @@ final class GameCenter: NSObject {
                 try await GKLeaderboard.submitScore(score, context: 0, player: GKLocalPlayer.local, leaderboardIDs: [ID.dailyLeaderboard])
             } catch {
                 log("daily report failed: \(error.localizedDescription)")
+                Metrics.report(error)
             }
         }
     }

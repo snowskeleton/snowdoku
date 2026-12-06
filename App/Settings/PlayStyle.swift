@@ -100,7 +100,7 @@ enum PlayStyle: String, CaseIterable, Identifiable {
 
     /// A setting's value as the app reads it. Booleans go through `bool(forKey:)`, since launch
     /// arguments arrive as "YES" / "NO" strings.
-    private static func value(of setting: Setting, in defaults: UserDefaults) -> Value {
+    static func value(of setting: Setting, in defaults: UserDefaults) -> Value {
         guard defaults.object(forKey: setting.key) != nil else { return setting.standard }
         switch setting.standard {
         case .bool: return .bool(defaults.bool(forKey: setting.key))

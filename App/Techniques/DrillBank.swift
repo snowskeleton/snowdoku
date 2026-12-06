@@ -5,9 +5,13 @@ import SudokuCore
 enum DrillBank {
     /// Drills by technique, in the order they were mined. Loaded on first use.
     static let all: [Technique: [Drill]] = {
-        guard let url = Bundle.main.url(forResource: "Drills", withExtension: "json"),
-              let data = try? Data(contentsOf: url),
-              let list = try? JSONDecoder().decode([Drill].self, from: data) else { return [:] }
+        guard let url = Bundle.main.url(forResource: "Drills", withExtension: "json") else {
+            Metrics.report(BundledDataError("Drills.json")); return [:]
+        }
+        let list: [Drill]
+        do { list = try JSONDecoder().decode([Drill].self, from: Data(contentsOf: url)) } catch {
+            Metrics.report(BundledDataError("Drills.json", error)); return [:]
+        }
         return Dictionary(grouping: list, by: \.technique)
     }()
 
