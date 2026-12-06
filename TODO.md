@@ -90,3 +90,7 @@ Also decided:
 - **Bank:** 520 puzzles per level (10,968 in all, 2.7 MB), see "Revisit: 500-puzzle minimum" above. Lines only appended, so dailies are unchanged.
 - **Campaign:** 36 chapters, parts line up with tiers; see "Campaign vs. the new levels" above. Mined on tc-00..tc-02 from 00:45 to 04:55 (new chapters first, then Sue de Coq and Quads), plus `campaign-cuts` and `generate --technique` on the laptop for spotlights the miner can't reach. Campaign.json re-merged from the whole archive; the archive gained ~10,000 lines (164,081).
 - **Still open:** Sue de Coq's thin pools (above). Nothing is mining now; cluster jobs are cleaned up (`~/snowdoku/Seeds.tsv`, `focus2.sh` and `focus3.sh` stay on the VMs for reuse).
+
+## In-game controls
+
+- [ ] **Review the controls during a solve** (Dec 5, 2026). Make sure every feature a player needs is on screen in each pad layout, with and without Smart Entry, and add a couple more. Today one pad has Undo, Fill and Hint but no Erase. Two pads have a row of Undo, Erase, Fill and Hint. With Smart Entry on, the number pad picker's labels ("Two pads", "One pad with a Notes switch") don't match what the player sees. Decide then whether the picker stays or goes while Smart Entry is on.
