@@ -9,6 +9,8 @@ final class StatsStore {
     private let defaults = UserDefaults.standard
     /// Solve reports for crowd-sourced difficulty grading, waiting for a server.
     let reports = ReportQueue()
+    /// The player rating each just-finished game was played at (before it counted), for its report.
+    private var ratingAtSolve: [UUID: Int] = [:]
 
     init() {
         if let data = defaults.data(forKey: "stats"), let s = try? JSONDecoder().decode(Stats.self, from: data) {
@@ -33,8 +35,11 @@ final class StatsStore {
         stats.completed[d, default: 0] += 1
         stats.totalTime[d, default: 0] += t
         if g.hintsUsed == 0 { stats.bestTime[d] = min(stats.bestTime[d] ?? .infinity, t) }
-        stats.solves.append(SolveRecord(id: g.id, date: .now, difficulty: d, seconds: t, mistakes: g.mistakes,
-                                        hintsUsed: g.hintsUsed, hardest: g.hardest, daily: g.dailyKey != nil))
+        let record = SolveRecord(id: g.id, date: .now, difficulty: d, seconds: t, mistakes: g.mistakes,
+                                 hintsUsed: g.hintsUsed, hardest: g.hardest, daily: g.dailyKey != nil, level: g.level)
+        stats.solves.append(record)
+        ratingAtSolve[g.id] = stats.rating.value
+        stats.rating.record(level: record.ratedLevel, seconds: t, mistakes: g.mistakes, hints: g.hintsUsed)
         if let key = g.dailyKey, !stats.dailyCompleted.contains(key) {
             stats.dailyCompleted.insert(key)
             let yesterday = DailySchedule.key(for: .now.addingTimeInterval(-86_400))
@@ -71,7 +76,7 @@ final class StatsStore {
         guard !moves.isEmpty else { return }
         for m in moves where m.technique != .bruteForce { stats.skills[m.technique, default: TechniqueSkill()].add(m) }
         save()
-        reports.enqueue(SolveReport(g, moves: moves, installID: reports.installID))
+        reports.enqueue(SolveReport(g, moves: moves, playerRating: ratingAtSolve.removeValue(forKey: g.id) ?? stats.rating.value))
     }
 
     #if DEBUG
@@ -102,6 +107,7 @@ final class StatsStore {
                 if hints == 0 { s.bestTime[d] = min(s.bestTime[d] ?? .infinity, seconds) }
             }
         }
+        s.rating = Stats.rating(replaying: s.solves)
         for d in [Difficulty.easy, .hard, .expert] { s.started[d, default: 0] += Int.random(in: 1...6, using: &rng) }
         // Strong on the basics, shakier the harder the technique.
         let skilled: [(Technique, Int, Double)] = [

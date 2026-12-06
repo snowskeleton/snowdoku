@@ -12,4 +12,12 @@ struct SolveRecord: Codable, Equatable, Identifiable {
     /// The hardest technique the puzzle needs.
     var hardest: Technique
     var daily: Bool
+    /// The puzzle's level (`Rating.level`); missing in records from before the player rating.
+    var level: Level? = nil
+
+    /// The level the player rating counts the solve at: an old record's is guessed from its tier
+    /// and hardest technique.
+    var ratedLevel: Level {
+        level ?? max(hardest.level, Level.levels(in: difficulty).first ?? hardest.level)
+    }
 }

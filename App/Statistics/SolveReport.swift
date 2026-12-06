@@ -2,18 +2,18 @@ import Foundation
 import SudokuCore
 
 /// What a finished game (or found drill) tells us about how hard its techniques are, queued in
-/// `ReportQueue` for a future server that grades difficulty from everyone's solves. Anonymous: the
-/// install ID is random, and nothing identifies the player.
+/// `ReportQueue` for a future server that grades difficulty from everyone's solves. Anonymous:
+/// nothing identifies the player or the install. The server weighs a solve by the player's skill
+/// (`playerRating`), worked out on the device.
 struct SolveReport: Codable, Identifiable, Equatable {
     enum Kind: String, Codable { case random, daily, practice, drill }
 
     /// Bump when the fields change, so the server can read old reports.
-    static let schema = 1
+    static let schema = 2
 
     var schema = SolveReport.schema
     /// The game's ID, so a report uploaded twice is counted once.
     var id: UUID
-    var installID: UUID
     var appVersion: String
     var platform: String
     /// UTC day the game was finished (`DailySchedule.key`); no time of day.
@@ -30,18 +30,20 @@ struct SolveReport: Codable, Identifiable, Equatable {
     var mistakes: Int
     var hintsUsed: Int
     var moves: [TechniqueMove]
+    /// The player's skill, 1 to 100 (`PlayerRating.value`), before this game counted.
+    var playerRating: Int
 }
 
 extension SolveReport {
     @MainActor
-    init(_ g: Game, moves: [TechniqueMove], installID: UUID) {
+    init(_ g: Game, moves: [TechniqueMove], playerRating: Int) {
         let kind: Kind = g.drill != nil ? .drill : g.dailyKey != nil ? .daily : g.practice != nil ? .practice : .random
-        self.init(id: g.id, installID: installID,
+        self.init(id: g.id,
                   appVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?",
                   platform: Self.platform, day: DailySchedule.key(), kind: kind, puzzle: g.puzzle.string,
                   start: g.drill?.values.string, difficulty: g.difficulty, hardest: g.hardest,
                   drillTechnique: g.drill?.technique, seconds: g.elapsed(), mistakes: g.mistakes,
-                  hintsUsed: g.hintsUsed, moves: moves)
+                  hintsUsed: g.hintsUsed, moves: moves, playerRating: playerRating)
     }
 
     private static var platform: String {

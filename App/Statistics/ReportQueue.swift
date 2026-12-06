@@ -11,21 +11,17 @@ final class ReportQueue {
     private(set) var pending: [SolveReport] = []
     private let url: URL?
 
-    /// A random ID for this install, sent with each report so the server can tell one player's
-    /// solves apart (and weigh them by that player's skill) without knowing who they are.
-    let installID: UUID
-
     init(directory: URL? = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first) {
         url = directory?.appending(path: "Snowdoku", directoryHint: .isDirectory).appending(path: "pending-reports.json")
-        let defaults = UserDefaults.standard
-        if let s = defaults.string(forKey: "installID"), let id = UUID(uuidString: s) {
-            installID = id
-        } else {
-            installID = UUID()
-            defaults.set(installID.uuidString, forKey: "installID")
-        }
+        // Reports once carried a random install ID; it's gone, and so is its key.
+        UserDefaults.standard.removeObject(forKey: "installID")
         if let url, let data = try? Data(contentsOf: url) {
-            pending = (try? JSONDecoder().decode([SolveReport].self, from: data)) ?? []
+            if let reports = try? JSONDecoder().decode([SolveReport].self, from: data) {
+                pending = reports
+            } else {
+                // Reports of an older schema (the first carried the install ID): dropped, not kept.
+                try? FileManager.default.removeItem(at: url)
+            }
         }
     }
 
