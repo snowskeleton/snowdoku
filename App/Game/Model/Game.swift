@@ -860,7 +860,8 @@ final class Game {
         lastDigit = nil
         hint = nil
         for (i, p) in placements.enumerated() {
-            var e = BoardEdit(journal, autoRemoveNotes: false)
+            // A placement like the player's: it takes its peers' copies of the digit with it.
+            var e = BoardEdit(journal, autoRemoveNotes: Prefs.autoRemoveNotes)
             e.place(p.digit, at: p.cell)
             if i == 0 || !journal.amend(with: e.changes) {
                 journal.append(Action(source: .autoComplete, command: .autoComplete, changes: e.changes), at: elapsed())
