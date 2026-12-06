@@ -49,7 +49,9 @@ struct BoardContext {
         let single = multiSelection.isEmpty ? game.selected : nil
         highlightDigit = game.armed?.digit ?? single.map { game.value($0) } ?? game.lastDigit ?? 0
         peers = single.map { Geometry.peerSets[$0] } ?? CellSet()
-        conflicts = mistakeMode == .off ? [] : game.conflicts
+        // A digit held a move (`Game.unrevealed`) isn't shown as a conflict yet. Notes still go red
+        // for it: any digit, right or wrong, makes its peers' copies stale, so that gives nothing away.
+        conflicts = mistakeMode == .off ? [] : game.shownConflicts
         let values = game.values, notes = game.notes
         clashingNotes = mistakeMode == .off || !showNoteMistakes
             ? Array(repeating: 0, count: 81)

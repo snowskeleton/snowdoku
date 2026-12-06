@@ -1,8 +1,9 @@
 import XCTest
 
-/// Typo protection (Settings → Entry → Typo protection): a digit can't be typed over another, a wrong
-/// digit that breaks no rule waits for the next move before it's marked, and entering the digit
-/// just placed again undoes it, notes and all. Each can be switched off.
+/// Typo protection: a digit can't be typed over another, a digit the mistake mode would mark (any
+/// wrong digit when checking against the solution, a repeat with Rule conflicts) waits for the next
+/// move before it's marked, and entering the digit just placed again undoes it, notes and all.
+/// Each can be switched off.
 final class TypoProtectionTests: XCTestCase {
     // Row 1 is 5 3 . . 7 . . . . and solves to 5 3 4 6 7 8 9 1 2. Row 1, column 3 takes 4;
     // 1 or 2 there are wrong but break no rule.
@@ -87,6 +88,32 @@ final class TypoProtectionTests: XCTestCase {
         enter(6, 1, 4)
         XCTAssertEqual(cell(1, 3).label, "Row 1, column 3, 4")
         XCTAssertEqual(cell(1, 4).label, "Row 1, column 4, 6", "nothing was waiting to stop this move")
+    }
+
+    /// With Rule conflicts, a digit that repeats in its row waits a move like any other mistake.
+    func testRuleConflictIsMarkedOnlyWhenTheNextMoveIsTried() {
+        launch(mistakeMode: "conflicts")
+        enter(4, 1, 3)
+        enter(4, 1, 4)
+        XCTAssertEqual(cell(1, 4).label, "Row 1, column 4, 4", "not marked yet")
+        XCTAssertEqual(cell(1, 3).label, "Row 1, column 3, 4", "nor the 4 it repeats")
+
+        enter(1, 1, 8)
+        XCTAssertEqual(cell(1, 8).label, "Row 1, column 8, empty", "the move was stopped")
+        XCTAssertEqual(cell(1, 4).label, "Row 1, column 4, 4, mistake")
+        XCTAssertEqual(cell(1, 3).label, "Row 1, column 3, 4, mistake")
+
+        enter(1, 1, 8)
+        XCTAssertEqual(cell(1, 8).label, "Row 1, column 8, 1")
+    }
+
+    /// With Rule conflicts, a wrong digit that breaks no rule is never marked, so nothing waits.
+    func testRuleConflictsDontHoldADigitThatBreaksNoRule() {
+        launch(mistakeMode: "conflicts")
+        enter(2, 1, 3)
+        enter(6, 1, 4)
+        XCTAssertEqual(cell(1, 4).label, "Row 1, column 4, 6", "the next move goes ahead")
+        XCTAssertEqual(cell(1, 3).label, "Row 1, column 3, 2")
     }
 
     func testWrongDigitIsMarkedAtOnceWhenSwitchedOff() {
