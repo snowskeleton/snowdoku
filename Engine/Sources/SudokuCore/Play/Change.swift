@@ -24,9 +24,9 @@ public struct Change: Equatable, Sendable {
         /// A note removed right after it was added (a stray touch taken back): it doesn't count
         /// as ruled out (`Journal.ruledOut`).
         case takenBack
-        /// Smart Entry's digit taken back out right after it went in: the cell is emptied, its
-        /// notes come back without that digit, and the peers get back the copies it had cleared
-        /// (`Journal.declined`).
+        /// Smart Entry's digit taken back out by pressing it on its cell, some time after it went
+        /// in: the cell is emptied (`Journal.declined`). Right after, the press is an undo. Older
+        /// games also have it for those, with the cell's other notes and peers' copies put back.
         case declined
     }
 

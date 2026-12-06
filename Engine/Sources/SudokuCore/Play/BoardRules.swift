@@ -31,7 +31,7 @@ public enum BoardRules {
         case apply(Command, [Change])
         /// Typo protection: a digit typed over another. Nothing changes.
         case refuse(cell: Int)
-        /// Re-entering the digit just placed: undo it.
+        /// Re-entering the digit just placed (or, with Smart Entry, pressing it): undo it.
         case undo
         case nothing
     }
@@ -59,7 +59,9 @@ public enum BoardRules {
             if j.values[c] != 0 {
                 // Smart Entry's pad has no Digits mode: the digit's key on its own cell declines it.
                 guard smart, j.values[c] == UInt8(d) else { return .nothing }
-                decline(d, at: c, in: j, &e)
+                // Right after it went in, it's an undo, which also declines it (`Journal.declined`).
+                if j.latestPlacement == Candidate(c, d), j.canUndo { return .undo }
+                decline(at: c, &e)
             } else if smart && proves(d, at: c, in: j, logic: settings.smartLogic) {
                 e.place(d, at: c, cause: .smartEntry)
             } else if j.notes[c] & Mask.bit(d) != 0 {
@@ -124,23 +126,11 @@ public enum BoardRules {
         SmartEntry.isProven(d, at: c, values: j.values, notes: j.notes, ruledOut: j.ruledOut, declined: j.declined, logic: logic)
     }
 
-    /// Takes Smart Entry's digit `d` back out of `c`. Right after it went in, the cell gets back
-    /// the notes it had, less `d`, and the peers get back the copies it cleared; later, the cell
-    /// is just emptied. Either way `d` is declined there (`Journal.declined`).
-    static func decline(_ d: Int, at c: Int, in j: Journal, _ e: inout BoardEdit) {
-        var before = CellState()
-        if j.latestPlacement == Candidate(c, d), let a = j.latestAction {
-            for ch in a.changes {
-                if ch.cell == c {
-                    before = ch.before
-                } else if ch.cause == .autoRemoved && j.values[ch.cell] == 0 {
-                    e.setNotes(j.notes[ch.cell] | ch.before.notes & Mask.bit(d), at: ch.cell, cause: .declined)
-                }
-            }
-        }
+    /// Takes Smart Entry's digit back out of `c` some time after it went in: the cell is emptied,
+    /// and the digit is declined there (`Journal.declined`). Right after, it's an undo instead.
+    static func decline(at c: Int, _ e: inout BoardEdit) {
         e.setValue(0, at: c, cause: .declined)
-        e.setNotes(before.notes & ~Mask.bit(d), at: c, cause: .declined)
-        if before.notes & ~Mask.bit(d) != 0 { e.setStyle(before.style, at: c, cause: .declined) }
+        e.setNotes(0, at: c, cause: .declined)
     }
 
     /// The digits no placed peer rules out.
