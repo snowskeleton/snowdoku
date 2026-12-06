@@ -8,7 +8,7 @@ struct FullHouse: Strategy {
             let d = Mask.first(b.candidates[empty])
             out.add(Step(technique, placements: [Candidate(empty, d)], houses: [h],
                          highlights: Geometry.houses[h].map { Highlight($0, 0, .secondary) },
-                         explanation: "\(Geometry.cellName(empty)) is the last gap in \(Geometry.houseName(h)). It's \(d)."))
+                         explanation: "\(Geometry.cellName(empty)) is the last empty cell in \(Geometry.houseName(h)), so it must be \(d)."))
             if out.done { return }
         }
     }

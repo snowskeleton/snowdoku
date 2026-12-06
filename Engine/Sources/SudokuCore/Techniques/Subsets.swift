@@ -61,7 +61,7 @@ struct NakedSubset: Strategy {
                 let ds = Mask.digits(u).map(String.init).joined(separator: "/")
                 out.add(Step(technique, eliminations: elims, houses: [h],
                              highlights: set.flatMap { c in Mask.digits(b.candidates[c]).map { Highlight(c, $0, .pattern) } },
-                             explanation: "\(Geometry.cellsName(set)) in \(Geometry.houseName(h)) can only be \(ds). No other cell there can: \(describeEliminations(elims))."))
+                             explanation: "\(Geometry.cellsName(set)) in \(Geometry.houseName(h)) can only hold \(ds), so those digits are locked there: \(describeEliminations(elims))."))
                 return !out.done
             }
             if out.done { return }
@@ -92,7 +92,7 @@ struct HiddenSubset: Strategy {
                 guard !elims.isEmpty else { return true }
                 out.add(Step(technique, eliminations: elims, houses: [h],
                              highlights: cells.flatMap { c in digits.filter { b.has(c, $0) }.map { Highlight(c, $0, .pattern) } },
-                             explanation: "In \(Geometry.houseName(h)), \(digits.map(String.init).joined(separator: "/")) fit only in \(Geometry.cellsName(cells)). Other notes there go: \(describeEliminations(elims))."))
+                             explanation: "In \(Geometry.houseName(h)), \(digits.map(String.init).joined(separator: "/")) only fit in \(Geometry.cellsName(cells)), so other candidates there can go: \(describeEliminations(elims))."))
                 return !out.done
             }
             if out.done { return }
@@ -128,7 +128,7 @@ struct LockedSubset: Strategy {
                     let ds = Mask.digits(u).map(String.init).joined(separator: "/")
                     out.add(Step(technique, eliminations: elims, houses: [line, bh],
                                  highlights: set.flatMap { c in Mask.digits(b.candidates[c]).map { Highlight(c, $0, .pattern) } },
-                                 explanation: "\(Geometry.cellsName(set)) can only be \(ds), and they share \(Geometry.houseName(line)) and \(Geometry.houseName(bh)). No other cell in either can: \(describeEliminations(elims))."))
+                                 explanation: "\(Geometry.cellsName(set)) can only hold \(ds), and they share both \(Geometry.houseName(line)) and \(Geometry.houseName(bh)). Those digits are locked there for both houses: \(describeEliminations(elims))."))
                     return !out.done
                 }
                 if out.done { return }

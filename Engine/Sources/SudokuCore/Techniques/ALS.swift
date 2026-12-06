@@ -90,7 +90,7 @@ struct ALSXZ: Strategy {
                     }
                     guard !elims.isEmpty else { continue }
                     out.add(Step(technique, eliminations: elims, houses: [A.house, B.house], highlights: alsHighlights([A, B], b),
-                                 explanation: "ALS-XZ: \(A.name) and \(B.name) are almost locked sets. \(x) can be in only one of them, so the other is locked. A digit they share must go in one of them: \(describeEliminations(elims))."))
+                                 explanation: "ALS-XZ: \(A.name) and \(B.name) are almost locked sets sharing the restricted common \(x) (it can be in only one of them). So one of them becomes locked, and any common digit must appear in the cells it touches: \(describeEliminations(elims))."))
                     if out.done { return }
                 }
             }
@@ -117,7 +117,7 @@ extension ALSXZ {
         let list = elims.sorted { ($0.cell, $0.digit) < ($1.cell, $1.digit) }
         let xs = Mask.digits(rcc).map(String.init).joined(separator: " and ")
         out.add(Step(technique, eliminations: list, houses: [A.house, B.house], highlights: alsHighlights([A, B], b),
-                     explanation: "Doubly linked ALS-XZ: \(A.name) and \(B.name) are almost locked sets that share \(xs), each of which can be in only one of them. So both sets are locked, and their digits stay inside them: \(describeEliminations(list))."))
+                     explanation: "Doubly linked ALS-XZ: \(A.name) and \(B.name) are almost locked sets sharing two restricted commons, \(xs) (each can be in only one of them). Neither set can lose both, or it would have too few digits for its cells, so each keeps one of them and every other digit it holds: both become locked sets. \(xs) must go in their cells, and each set's other digits stay inside it: \(describeEliminations(list))."))
     }
 }
 

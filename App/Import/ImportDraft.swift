@@ -46,8 +46,8 @@ final class ImportDraft {
         selected = nil
         set(r.digits)
         started = true
-        message = r.image == nil ? "No sudoku found. Try a closer photo, or type it in."
-            : r.count == 0 ? "No digits found. Try a sharper photo, or type it in." : nil
+        message = r.image == nil ? "No sudoku found. Try a closer photo, or type the puzzle in."
+            : r.count == 0 ? "No digits found. Try a sharper photo, or type the puzzle in." : nil
     }
 
     /// Reads 81 digits from text, with 0, `.` or `_` for blanks; returns false if it isn't one.

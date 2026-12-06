@@ -211,8 +211,8 @@ struct ChainStrategy: Strategy {
             let first = g.nodes[path[0] >> 1], last = g.nodes[path[path.count - 1] >> 1]
             let cell = Geometry.cellName(first.cells.first!)
             let why = first.digit == last.digit
-                ? "If \(cell) isn't \(first.digit), the chain makes it \(first.digit) anyway. So it is"
-                : "The chain starts and ends in \(cell). If it isn't \(first.digit), it's \(last.digit)"
+                ? "If \(cell) isn't \(first.digit), the chain comes back and makes it \(first.digit) anyway, so it must be \(first.digit)"
+                : "The chain starts and ends in \(cell): if it isn't \(first.digit), it must be \(last.digit). Either way it's one of those two"
             return Step(technique, placements: places, eliminations: elims, highlights: hl, links: links,
                         complexity: path.count,
                         explanation: "Discontinuous Nice Loop: \(text). \(why): \(what).")

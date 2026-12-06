@@ -31,7 +31,7 @@ struct SmartEntryIntroView: View {
         NavigationStack {
             Form {
                 Section {
-                    Text("Just tap notes. When only one digit can fit, tapping it puts it in. No switching.")
+                    Text("Just tap notes. When only one digit can fit in a cell, tapping that digit places it. No switching.")
                         .font(.body)
                 }
                 SmartEntryExamples()

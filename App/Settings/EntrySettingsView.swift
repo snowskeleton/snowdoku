@@ -33,7 +33,7 @@ struct EntrySettingsView: View {
                     LabeledContent("Smart Entry", value: smartEntry ? "On" : "Off")
                 }
             } footer: {
-                Text("Tap to add notes. When only one digit can fit, tapping it puts it in.")
+                Text("Tap to add notes. When only one digit can fit in a cell, tapping that digit places it.")
             }
             Section {
                 Picker("Number pad", selection: $padLayout) {
@@ -57,7 +57,7 @@ struct EntrySettingsView: View {
             Section {
                 Toggle("Remove notes when placing a digit", isOn: $autoRemoveNotes)
             } footer: {
-                Text("Placing a digit removes it from notes in its row, column and box.")
+                Text("Placing a digit removes that digit from the notes in its row, column and box.")
             }
             Section {
                 Toggle("Drag to add notes", isOn: $dragNotes)
@@ -69,7 +69,7 @@ struct EntrySettingsView: View {
                     Toggle("Skip notes that break a rule", isOn: $skipsClashes)
                         .padding(.leading)
                 } footer: {
-                    Text("A drag skips cells that already see that digit.")
+                    Text("A drag skips cells whose row, column or box already has that digit.")
                         .padding(.leading)
                 }
             }

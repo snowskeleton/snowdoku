@@ -158,7 +158,7 @@ struct Fish: Strategy {
             out.add(Step(technique, eliminations: elims,
                          houses: base.map { rowsBase ? $0.0 : 9 + $0.0 } + Mask.indices(cover).map { rowsBase ? 9 + $0 : $0 },
                          highlights: pattern.map { Highlight($0, d, .pattern) },
-                         explanation: "\(fishName) on \(d): in \(baseWord) \(baseNames), \(d) is only in \(coverWord) \(coverNames). Those \(d)s fill the \(coverWord), so \(describeEliminations(elims))."))
+                         explanation: "\(fishName) on \(d): in \(baseWord) \(baseNames), \(d) is confined to \(coverWord) \(coverNames). One \(d) per \(coverWord.dropLast()) is used up, so \(describeEliminations(elims))."))
             return
         }
 

@@ -4,7 +4,7 @@ import SwiftUI
 /// a cell, tap and hold) and how to take a digit back.
 /// Shared by the settings page and the first-launch introduction.
 struct SmartEntryExamples: View {
-    static let summary = "The pad adds notes. When only one digit is left, tap it to put it in."
+    static let summary = "The pad adds notes. When only one digit can fit in a cell, tapping that digit places it."
 
     var body: some View {
         Section {
@@ -13,7 +13,7 @@ struct SmartEntryExamples: View {
         } header: {
             Text("The last one in a row, column, or box")
         } footer: {
-            Text("When a digit has one spot left, tap it there to put it in.")
+            Text("When a digit has one spot left in a row, column or box, tap the digit in that spot to place it.")
         }
         Section {
             SmartEntryDemoView(demo: .cell)
@@ -21,7 +21,7 @@ struct SmartEntryExamples: View {
         } header: {
             Text("The last one in a cell")
         } footer: {
-            Text("When a cell has one note left, tap it to put it in.")
+            Text("When a cell has one note left, tap that note's digit to place it.")
         }
         Section {
             SmartEntryDemoView(demo: .hold)

@@ -22,11 +22,11 @@ enum SmartEntryLogicOption: String, CaseIterable, Identifiable {
         case .eliminations:
             "A note you took out counts as ruled out."
         case .pointingAndClaiming:
-            "A digit stuck in one line of a box is ruled out of the rest of that line. Your notes must show it."
+            "A digit stuck in one line of a box is ruled out of the rest of that line. Your notes must show the digit's spots in the box."
         case .nakedPairs:
             "Two cells with the same two notes rule those digits out of the rest of the row, column or box."
         case .hiddenPairs:
-            "Two digits that fit only in the same two cells rule out every other digit there. Your notes must show it."
+            "Two digits that fit only in the same two cells rule out every other digit in those cells. Your notes must show the pair."
         }
     }
 }

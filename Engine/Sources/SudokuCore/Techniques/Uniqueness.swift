@@ -73,8 +73,8 @@ func missingNote(_ b: Board, _ rect: [Int], _ u: Int, _ v: Int) -> String {
     guard !gone.isEmpty else { return "" }
     let parts = gone.map { "\(Geometry.cellName($0.cell)) has lost its \($0.digit)" }
     let list = parts.count < 3 ? parts.joined(separator: " and ") : parts.dropLast().joined(separator: ", ") + ", and " + parts.last!
-    let it = gone.count == 1 ? "an earlier step took it, not a given" : "earlier steps took them, not givens"
-    return " The rectangle still counts: \(list), but \(it). Swapping \(u) and \(v) would still give two answers."
+    let it = gone.count == 1 ? "it was removed by an earlier step, not ruled out by a given" : "they were removed by earlier steps, not ruled out by givens"
+    return " The rectangle still counts although \(list): \(it), so if all four corners ended up \(u) and \(v), swapping \(u) and \(v) would still give a second solution."
 }
 
 struct UniqueRectangle: Strategy {

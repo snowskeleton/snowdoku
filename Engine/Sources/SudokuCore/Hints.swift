@@ -136,11 +136,11 @@ public struct ClashingNotes: Sendable, Equatable {
                 ? "One of your notes breaks a rule. Its row, column or box already has that digit."
                 : "Some of your notes break a rule. Their row, column or box already has that digit."
         case .region:
-            return "Look at \(houseName). One note there is a digit it already has."
+            return "Look at \(houseName). One of its notes is a digit already placed there."
         case .pattern:
             return "Look at the \(note.digit) noted in \(Geometry.cellName(note.cell)). \(houseName.prefix(1).uppercased() + houseName.dropFirst()) already has a \(note.digit)."
         case .answer:
-            let main = "The \(note.digit) noted in \(Geometry.cellName(note.cell)) can't go there. \(Geometry.cellName(placed)) is already a \(note.digit)."
+            let main = "The \(note.digit) noted in \(Geometry.cellName(note.cell)) can't go there: \(Geometry.cellName(placed)) in \(houseName) already holds a \(note.digit)."
             let others = notes.count - 1
             if others == 0 { return main + " Remove the note." }
             return main + " \(others == 1 ? "1 other note clashes" : "\(others) other notes clash") with a placed digit too. Remove them all."
@@ -237,7 +237,7 @@ extension Step {
     var ghostNote: String {
         let n = highlights.filter { $0.role == .ghost }.count
         if n == 0 { return "" }
-        return n == 1 ? " The dashed note is gone from its cell but still counts."
-            : " The dashed notes are gone from their cells but still count."
+        return n == 1 ? " The dashed note is a candidate that's gone from its cell but still counts."
+            : " The dashed notes are candidates that are gone from their cells but still count."
     }
 }

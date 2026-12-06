@@ -98,7 +98,7 @@ public struct Spotlight: Hashable, Codable, Sendable {
         } ?? "the board"
         switch (technique, level) {
         case (.fullHouse, .exact): return "Which digit is missing from \(where_)?"
-        case (.fullHouse, _): return "Find a row, column or box with one gap"
+        case (.fullHouse, _): return "Find a house with one empty cell"
         case (.nakedSingle, .exact): return "Which digit fits in this cell?"
         case (.nakedSingle, .area): return "Which cell here fits just one digit?"
         case (.nakedSingle, _): return "Find a cell where only one digit fits"
@@ -118,14 +118,14 @@ public struct Spotlight: Hashable, Codable, Sendable {
         let d = digit ?? 0
         switch technique {
         case .fullHouse:
-            return "Each row, column and box has 1 to 9 once. Which digit is missing?"
+            return "Each row, column, and box holds 1 to 9 once. This \(houseWord) has one empty cell. Which digit is missing?"
         case .hiddenSingleBox:
-            return "Each \(d) nearby blocks its row and column. Find the one cell left."
+            return "Each \(d) nearby rules out its row and column in this box. Find the one cell left."
         case .nakedSingle:
-            return "Cross off digits its row, column and box already have. One is left."
+            return "Rule out the digits this cell's row, column, and box already have. One is left."
         case .hiddenSingleLine:
             let others = houseWord == "row" ? "column" : "row"
-            return "Each \(d) blocks its \(others) and box. Find the one cell left."
+            return "Each \(d) on the board rules out its \(others) and box. Find the one cell left in this \(houseWord)."
         default:
             return nil
         }
@@ -156,7 +156,7 @@ public enum SpotlightFeedback: Hashable, Sendable {
         case let .wrong(d): "\(d) doesn't go there."
         case let .otherTechnique(found, asked): "Right, but that's a \(found.name). Find a \(asked.name)."
         case let .notForced(d): "\(d) is right, but you can't be sure yet. Find a spot with only one choice."
-        case .notAsked: "Right, but that's not what this asks."
+        case .notAsked: "That's right, but it's not what this question asks."
         }
     }
 
