@@ -81,12 +81,20 @@ enum Metrics {
         #if DEBUG
         return "debug"
         #else
-        guard let result = try? await AppTransaction.shared else { return "unknown" }
-        switch result {
-        case .verified(let t), .unverified(let t, _): return t.environment == .production ? "app_store" : "testflight"
+        if let result = try? await AppTransaction.shared {
+            switch result {
+            case .verified(let t), .unverified(let t, _): return t.environment == .production ? "app_store" : "testflight"
+            }
         }
+        // AppTransaction can fail (it did on a TestFlight build 18). The receipt's file name still
+        // tells them apart: TestFlight installs get a sandbox receipt.
+        return receiptName.map { $0 == "sandboxReceipt" ? "testflight" : "app_store" } ?? "unknown"
         #endif
     }
+
+    /// The App Store receipt's file name ("receipt" or "sandboxReceipt"). The API is deprecated
+    /// but still filled in, and it's only a fallback.
+    private static var receiptName: String? { Bundle.main.appStoreReceiptURL?.lastPathComponent }
 
     // MARK: Games
 
