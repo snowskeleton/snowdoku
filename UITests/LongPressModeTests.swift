@@ -49,7 +49,8 @@ final class LongPressModeTests: XCTestCase {
     }
 
     func testOnePadLongPressSwitchesDigitsAndNotes() {
-        launch(["-padLayout", "onePad"])
+        // The 6 placed in r2c3 is wrong; Delay mistakes would hold it and stop the next move (the r1c4 note) to show it.
+        launch(["-padLayout", "onePad", "-delayMistakes", "NO"])
         XCTAssertTrue(app.buttons["Digits"].isSelected)
         // Digit-first: the armed 6 follows the switch, and letting go enters it as a note.
         bigDigit(6).tap()
