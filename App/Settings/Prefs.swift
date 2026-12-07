@@ -13,6 +13,9 @@ enum Prefs {
     static var autoCompleteThreshold: Int { UserDefaults.standard.object(forKey: "autoCompleteThreshold") as? Int ?? 15 }
     /// Shift-click on a cell enters the armed digit as a note, even when the big digit is armed.
     static var shiftClickNotes: Bool { bool("shiftClickNotes", true) }
+    /// Touch: with a digit armed, a tap near a cell's edge leans toward the neighbour whose notes
+    /// fit (`TapTargeting`). Read by `BoardView` through `@AppStorage`.
+    static var adaptiveTaps: Bool { bool("adaptiveTaps", true) }
     /// The note kind for the notes pad, Shift and Fill.
     static var noteNotation: NoteNotation { NoteNotation(rawValue: UserDefaults.standard.string(forKey: "noteNotation") ?? "") ?? .standard }
     /// A value can't be typed over another value; the player clears the cell first.

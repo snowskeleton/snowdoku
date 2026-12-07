@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Settings → Entry: how digits and notes go in. Smart Entry, the pad, notes, typo protection and,
-/// with a pointer, Shift-click. Each setting has its own section, so its explanation sits right
+/// Settings → Entry: how digits and notes go in. Smart Entry, the pad, notes, touch, typo protection
+/// and, with a pointer, Shift-click. Each setting has its own section, so its explanation sits right
 /// under it.
 struct EntrySettingsView: View {
     @AppStorage("padLayout") private var padLayout: PadLayout = .standard
@@ -13,6 +13,7 @@ struct EntrySettingsView: View {
     @AppStorage("protectValues") private var protectValues = true
     @AppStorage("reenterUndoes") private var reenterUndoes = true
     @AppStorage("shiftClickNotes") private var shiftClickNotes = true
+    @AppStorage("adaptiveTaps") private var adaptiveTaps = true
 
     var padFooter: String {
         switch (smartEntry, padLayout) {
@@ -73,6 +74,16 @@ struct EntrySettingsView: View {
                         .padding(.leading)
                 }
             }
+
+            #if os(iOS)
+            Section {
+                Toggle("Catch near misses", isOn: $adaptiveTaps)
+            } header: {
+                Text("Touch")
+            } footer: {
+                Text("With a digit chosen, a tap near a cell's edge can go to the cell next to it, if that cell has the digit as a note.")
+            }
+            #endif
 
             Section {
                 Toggle("Disable overwriting", isOn: $protectValues)

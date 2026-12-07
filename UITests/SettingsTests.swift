@@ -33,6 +33,7 @@ final class SettingsTests: XCTestCase {
         app.switches["Drag to add notes"].switches.firstMatch.tap()
         XCTAssertFalse(app.switches["Skip notes that break a rule"].exists, "only matters for drags")
         app.switches["Drag to add notes"].switches.firstMatch.tap()
+        XCTAssertEqual(app.scroll(to: app.switches["Catch near misses"]).value as? String, "1", "on by default")
         XCTAssertTrue(app.scroll(to: app.switches["Disable overwriting"]).exists)
         XCTAssertTrue(app.switches["Undo on re-entry"].exists)
         back()

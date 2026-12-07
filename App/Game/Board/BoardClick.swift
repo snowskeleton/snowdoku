@@ -1,20 +1,30 @@
 import SwiftUI
 
 /// A tap or click on the board, reported at its location in the view's own space, with whether Shift
-/// was held. SwiftUI's tap gesture doesn't report modifiers, so this wraps UIKit's recognizer. (The
-/// Mac reads Shift from NSEvent in a plain SwiftUI tap.)
+/// was held and whether it was a finger (not a pointer or pencil). SwiftUI's tap gesture reports
+/// neither, so this wraps UIKit's recognizer. (The Mac reads Shift from NSEvent in a plain SwiftUI tap.)
 #if os(iOS)
 struct BoardClick: UIGestureRecognizerRepresentable {
-    let action: (CGPoint, _ shift: Bool) -> Void
+    let action: (CGPoint, _ shift: Bool, _ touch: Bool) -> Void
 
-    func makeUIGestureRecognizer(context: Context) -> UITapGestureRecognizer {
-        let g = UITapGestureRecognizer()
+    /// Remembers whether the tap was a finger (`.direct`).
+    final class Recognizer: UITapGestureRecognizer {
+        var direct = false
+
+        override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+            direct = touches.first?.type == .direct
+            super.touchesBegan(touches, with: event)
+        }
+    }
+
+    func makeUIGestureRecognizer(context: Context) -> Recognizer {
+        let g = Recognizer()
         g.buttonMaskRequired = .primary
         return g
     }
 
-    func handleUIGestureRecognizerAction(_ g: UITapGestureRecognizer, context: Context) {
-        if g.state == .ended { action(context.converter.localLocation, g.modifierFlags.contains(.shift)) }
+    func handleUIGestureRecognizerAction(_ g: Recognizer, context: Context) {
+        if g.state == .ended { action(context.converter.localLocation, g.modifierFlags.contains(.shift), g.direct) }
     }
 }
 #endif
