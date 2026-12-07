@@ -16,8 +16,9 @@ enum Metrics {
     private static let host = "https://metrics.lyonslabs.net"
     static let disabledKey = "isAnalyticsDisabled"
 
-    /// Whether this build sends at all: release builds, outside tests.
-    private static let buildSends: Bool = {
+    /// Whether this build sends at all: release builds, outside tests. Solve reports
+    /// (`ReportUploader`) follow it too.
+    static let buildSends: Bool = {
         let env = ProcessInfo.processInfo.environment
         if env["XCTestConfigurationFilePath"] != nil || env["SNOWDOKU_NO_ANIMATIONS"] != nil { return false }
         #if DEBUG
@@ -27,9 +28,10 @@ enum Metrics {
         #endif
     }()
 
-    private static var isEnabled: Bool {
-        buildSends && !UserDefaults.standard.bool(forKey: disabledKey)
-    }
+    /// The player hasn't turned off Settings → Analytics.
+    static var playerAllows: Bool { !UserDefaults.standard.bool(forKey: disabledKey) }
+
+    private static var isEnabled: Bool { buildSends && playerAllows }
 
     private static var started = false
 
@@ -66,9 +68,10 @@ enum Metrics {
     }
 
     /// The switch in Settings → Analytics. Turning off sends one last event saying so (and turning
-    /// on, one saying that), so the opt-out rate is visible.
+    /// on, one saying that), so the opt-out rate is visible. It also covers solve reports: turning
+    /// off drops every report still queued.
     static func setDisabled(_ disabled: Bool) {
-        if disabled { track("analytics_disabled") }
+        if disabled { track("analytics_disabled"); ReportUploader.shared.discardAll() }
         UserDefaults.standard.set(disabled, forKey: disabledKey)
         if !disabled { track("analytics_enabled") }
     }

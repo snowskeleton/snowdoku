@@ -1,8 +1,7 @@
 import Foundation
 
-/// Solve reports waiting to be uploaded, kept in a JSON file in Application Support. Nothing sends
-/// them yet: when the server exists, an uploader posts `pending` and calls `remove` with the IDs
-/// the server acknowledged. (It should also ask for consent first.)
+/// Solve reports waiting to be uploaded, kept in a JSON file in Application Support.
+/// `ReportUploader` posts `pending` and calls `remove` with the IDs the server acknowledged.
 @MainActor
 final class ReportQueue {
     /// Oldest reports are dropped beyond this, so an app that never uploads stays small.
@@ -28,6 +27,13 @@ final class ReportQueue {
     /// Drops reports the server has stored.
     func remove(_ ids: Set<UUID>) {
         pending.removeAll { ids.contains($0.id) }
+        save()
+    }
+
+    /// The player turned sharing off.
+    func removeAll() {
+        guard !pending.isEmpty else { return }
+        pending = []
         save()
     }
 

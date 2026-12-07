@@ -4,6 +4,7 @@ import SudokuCore
 /// One window: its own game and tab selection, sharing app-wide statistics.
 struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(StatsStore.self) private var stats
     @State private var store: GameStore
     @State private var tab: AppTab = .play
     @State private var techniquePath: [Technique] = []
@@ -125,6 +126,7 @@ struct RootView: View {
         }
         #endif
         .onChange(of: scenePhase) { _, phase in
+            if phase == .background { stats.uploadReports() }
             // Only a game on screen has anything new to save; saving one left at Home would
             // mark it most recent and could overwrite another window's copy of it.
             guard store.isPlaying else { if phase == .active { store.reloadSaved() }; return }

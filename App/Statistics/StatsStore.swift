@@ -7,8 +7,8 @@ import SudokuCore
 final class StatsStore {
     private(set) var stats = Stats()
     private let defaults = UserDefaults.standard
-    /// Solve reports for crowd-sourced difficulty grading, waiting for a server.
-    let reports = ReportQueue()
+    /// Uploads solve reports for crowd-sourced difficulty grading.
+    let reports = ReportUploader.shared
 
     init() {
         if let data = defaults.data(forKey: "stats") {
@@ -17,7 +17,12 @@ final class StatsStore {
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-sampleStats") { stats = Self.sample() }
         #endif
+        // Whatever an earlier run left queued.
+        Task { [reports] in await reports.upload() }
     }
+
+    /// The app is leaving the screen: send what's queued while there's time.
+    func uploadReports() { reports.uploadInBackground() }
 
     var isEmpty: Bool { stats.started.isEmpty && stats.dailyCompleted.isEmpty && stats.skills.isEmpty }
     var dailyDone: Bool { stats.dailyCompleted.contains(DailySchedule.key()) }
@@ -79,6 +84,7 @@ final class StatsStore {
         }
         save()
         reports.enqueue(SolveReport(g, moves: moves, solverLevel: levelBefore))
+        await reports.upload()
     }
 
     #if DEBUG
