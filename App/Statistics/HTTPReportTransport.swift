@@ -1,7 +1,7 @@
 import Foundation
 
 /// Posts gzipped batches to our report collector (reports.lyonslabs.net, a Cloudflare Worker that
-/// stores them in D1; its source is in the snowdoku-report-server repo). No cookies, no cache, and
+/// stores them in D1; its source is github.com/snowskeleton/snowdoku-reports). No cookies, no cache, and
 /// nothing in the request identifies the install.
 struct HTTPReportTransport: ReportTransport {
     static let endpoint = URL(string: "https://reports.lyonslabs.net/v1/reports")!
