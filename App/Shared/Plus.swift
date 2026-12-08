@@ -36,9 +36,18 @@ final class Plus {
         let key = Bundle.main.object(forInfoDictionaryKey: "SnowdokuRevenueCatKey") as? String ?? ""
         Purchases.logLevel = .warn
         Purchases.configure(withAPIKey: key)
+        // The stream only repeats what RevenueCat already knows; on a first launch that's nothing, so ask too.
+        Task { await refresh() }
         Task {
             for await info in Purchases.shared.customerInfoStream { update(info) }
         }
+    }
+
+    /// Asks RevenueCat for the current subscription (its cache when fresh). Offline, the remembered answer stands.
+    func refresh() async {
+        guard Self.isEnabled, Purchases.isConfigured,
+              let info = try? await Purchases.shared.customerInfo() else { return }
+        update(info)
     }
 
     func loadPackages() async {
