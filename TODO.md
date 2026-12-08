@@ -2,10 +2,10 @@
 
 ## Ads: before release (needs your Google and Apple accounts)
 
-The banner code is done (`App/Shared/Ads.swift`, `App/Game/AdBanner.swift`) and runs on Google's test IDs, which show test ads and earn nothing.
+The banner code is done (`App/Shared/Ads.swift`, `App/Game/AdBanner.swift`). Release builds use the real IDs; Debug builds use Google's test IDs.
 
-- [ ] **AdMob account** at admob.google.com, with payment and tax info.
-- [ ] **Add the app** in AdMob (iOS, linked to the App Store listing) and create one **Banner** ad unit. Send Claude the app ID (`ca-app-pub-…~…`) and the unit ID (`ca-app-pub-…/…`); they go in `project.yml` (`GAD_APP_ID`, `AD_BANNER_UNIT_ID`).
+- [x] **AdMob account** at admob.google.com. Still check that payment and tax info are filled in.
+- [x] **Add the app** in AdMob (iOS, linked to the App Store listing) and create one **Banner** ad unit. Send Claude the app ID (`ca-app-pub-…~…`) and the unit ID (`ca-app-pub-…/…`); they go in `project.yml` (`GAD_APP_ID`, `AD_BANNER_UNIT_ID`).
 - [ ] **AdMob → Privacy & messaging:** create and publish a European regulations (GDPR) message for the app, or EU/UK players get no consent form and no ads.
 - [ ] **app-ads.txt:** put the line AdMob gives you at the root of the developer website listed in App Store Connect.
 - [ ] **App Store Connect → App Privacy:** add the data Google collects (identifiers, usage data, coarse location, used for third-party advertising and tracking). The API can't edit these answers.

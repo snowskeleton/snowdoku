@@ -56,10 +56,10 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         # Keys the generated Info.plist can't carry: AdMob's app ID, banner unit and SKAdNetwork list.
         INFOPLIST_FILE: Info.plist
-        # AdMob IDs. These are Google's test IDs (test ads, no earnings); replace both with the real
-        # ones from the AdMob console before release.
-        GAD_APP_ID: ca-app-pub-3940256099942544~1458002511
-        AD_BANNER_UNIT_ID: ca-app-pub-3940256099942544/2435281174
+        # AdMob IDs: the real ones for Release (TestFlight, App Store); Debug uses Google's test IDs below,
+        # since AdMob bans accounts for clicks on their own live ads.
+        GAD_APP_ID: ca-app-pub-9439230748590313~2618473095
+        AD_BANNER_UNIT_ID: ca-app-pub-9439230748590313/3022184819
         INFOPLIST_KEY_NSUserTrackingUsageDescription: "Lets the ads you see be more relevant to you. Snowdoku itself never tracks you."
         INFOPLIST_KEY_CFBundleDisplayName: Snowdoku
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
@@ -83,6 +83,8 @@ targets:
         # Debug adds a sandbox exception for the developer move log (App/Game/Model/MoveLog.swift).
         Debug:
           CODE_SIGN_ENTITLEMENTS: Snowdoku-Debug.entitlements
+          GAD_APP_ID: ca-app-pub-3940256099942544~1458002511
+          AD_BANNER_UNIT_ID: ca-app-pub-3940256099942544/2435281174
   SnowdokuTests:
     # Logic tests of the app's model (Game and friends), hosted in the app. Seconds, not minutes.
     type: bundle.unit-test

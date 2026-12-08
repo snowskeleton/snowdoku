@@ -6,7 +6,14 @@ Snowdoku has no accounts. Your games, statistics and settings stay on your devic
 
 ## Ads
 
-On iPhone and iPad, puzzle screens show a banner ad from Google AdMob. Google may collect your device's advertising identifier, IP address, approximate location and how you interact with the ads, to show and measure them. If you allow tracking when the app asks, the ads may be personalized; if you don't, they aren't, and the identifier isn't shared. You can change this any time in the Settings app under Privacy & Security → Tracking. In the EU and UK, the app asks for your consent first, and you can change it in Settings → Analytics → Ad Privacy Choices. Google's privacy policy covers what it collects: [policies.google.com/privacy](https://policies.google.com/privacy).
+On iPhone and iPad, puzzle screens show a banner ad from Google AdMob. The Mac app has no ads.
+
+To show and measure ads, Google may collect your device's advertising identifier, your IP address and approximate location, and how you interact with the ads. Snowdoku itself never receives any of this.
+
+- **Tracking:** the app asks whether it may track you. If you allow it, Google may personalize ads using your activity in other apps and websites. If you don't, Google doesn't get the advertising identifier and the ads aren't based on that activity. You can change this any time in the Settings app under Privacy & Security → Tracking.
+- **EU and UK:** the app asks for your consent before any ads load. You can change your choice any time in Snowdoku's Settings → Analytics → Ad Privacy Choices.
+
+Google's privacy policy covers what it collects: [policies.google.com/privacy](https://policies.google.com/privacy). How Google uses data from apps: [policies.google.com/technologies/partner-sites](https://policies.google.com/technologies/partner-sites).
 
 ## Usage data
 
