@@ -1,0 +1,57 @@
+#if os(iOS)
+import AppTrackingTransparency
+import GoogleMobileAds
+import SwiftUI
+import UserMessagingPlatform
+
+/// The game screen's banner ad (Google AdMob, `AdBanner`). iOS only; the Mac has no ads.
+///
+/// Nothing happens at launch: the first banner to appear runs `prepare()`, which asks Google's consent form
+/// where the law needs one (EU, UK), then Apple's tracking prompt, then starts the SDK. Ads show only once
+/// `canShow` is set. The IDs come from `project.yml` (`GAD_APP_ID`, `AD_BANNER_UNIT_ID`) via Info.plist.
+@MainActor @Observable
+final class Ads {
+    static let shared = Ads()
+
+    /// Consent is settled and the SDK started: banners may load.
+    private(set) var canShow = false
+    /// Google's form for changing consent applies here (EU, UK); Settings → Analytics offers it.
+    private(set) var privacyOptionsRequired = false
+    private var preparing = false
+
+    /// Off in tests (unit and UI) and with `-noAds`, so no prompts or network traffic get in their way.
+    static let isEnabled: Bool = {
+        let info = ProcessInfo.processInfo
+        if info.environment["XCTestConfigurationFilePath"] != nil { return false }
+        #if DEBUG
+        if info.environment["SNOWDOKU_NO_ANIMATIONS"] != nil || info.arguments.contains("-noAds") { return false }
+        #endif
+        return true
+    }()
+
+    static let bannerUnitID = Bundle.main.object(forInfoDictionaryKey: "SnowdokuBannerUnitID") as? String ?? ""
+
+    func prepare() async {
+        guard Self.isEnabled, !preparing else { return }
+        preparing = true
+        let consent = ConsentInformation.shared
+        await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+            consent.requestConsentInfoUpdate(with: RequestParameters()) { _ in done.resume() }
+        }
+        try? await ConsentForm.loadAndPresentIfRequired(from: nil)
+        privacyOptionsRequired = consent.privacyOptionsRequirementStatus == .required
+        if ATTrackingManager.trackingAuthorizationStatus == .notDetermined {
+            _ = await ATTrackingManager.requestTrackingAuthorization()
+        }
+        // Consent from an earlier launch counts even if this launch's update failed (offline).
+        guard consent.canRequestAds else { return }
+        await MobileAds.shared.start()
+        canShow = true
+    }
+
+    /// Google's form for changing ad consent.
+    func showPrivacyOptions() async {
+        try? await ConsentForm.presentPrivacyOptionsForm(from: nil)
+    }
+}
+#endif

@@ -1,5 +1,16 @@
 # TODO
 
+## Ads: before release (needs your Google and Apple accounts)
+
+The banner code is done (`App/Shared/Ads.swift`, `App/Game/AdBanner.swift`) and runs on Google's test IDs, which show test ads and earn nothing.
+
+- [ ] **AdMob account** at admob.google.com, with payment and tax info.
+- [ ] **Add the app** in AdMob (iOS, linked to the App Store listing) and create one **Banner** ad unit. Send Claude the app ID (`ca-app-pub-…~…`) and the unit ID (`ca-app-pub-…/…`); they go in `project.yml` (`GAD_APP_ID`, `AD_BANNER_UNIT_ID`).
+- [ ] **AdMob → Privacy & messaging:** create and publish a European regulations (GDPR) message for the app, or EU/UK players get no consent form and no ads.
+- [ ] **app-ads.txt:** put the line AdMob gives you at the root of the developer website listed in App Store Connect.
+- [ ] **App Store Connect → App Privacy:** add the data Google collects (identifiers, usage data, coarse location, used for third-party advertising and tracking). The API can't edit these answers.
+- [ ] **Check on a real device** on a network without an ad-blocking DNS (the home network blocks Google's ad hosts).
+
 ## Game Center setup (needs your Apple account)
 
 The app code is done (`App/Shared/GameCenter.swift`) and reports everything, but nothing shows up in Game Center until it's configured on Apple's side. Everything to enter is in `Design/achievements/GameCenter.json`, with badge art in `Design/achievements/badges/`. Identifiers must match exactly.

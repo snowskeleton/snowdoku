@@ -1,6 +1,6 @@
 # Snowdoku
 
-A sudoku app with no ads and no gimmicks, built to teach real solving techniques.
+A sudoku app with no gimmicks, built to teach real solving techniques.
 
 ## Layout
 

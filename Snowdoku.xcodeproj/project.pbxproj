@@ -8,7 +8,9 @@
 
 /* Begin PBXBuildFile section */
 		10A70DE8D9B8D9E07B7BFA78 /* SudokuCore in Frameworks */ = {isa = PBXBuildFile; productRef = D6BCAF33BD2D12AF4F957F35 /* SudokuCore */; };
+		3826C7D60965D1F97854E866 /* GoogleUserMessagingPlatform in Frameworks */ = {isa = PBXBuildFile; platformFilters = (ios, ); productRef = 8E2AC2E3B5F0E628DADAD26C /* GoogleUserMessagingPlatform */; };
 		C56668B17F0830477A0AD900 /* GameKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = ED3071E21EDBFF887CA4624A /* GameKit.framework */; };
+		CBBC511BB94962F80C79ED6D /* GoogleMobileAds in Frameworks */ = {isa = PBXBuildFile; platformFilters = (ios, ); productRef = 913868FFCA4FA9BDB218E08D /* GoogleMobileAds */; };
 		E8C2C5F2C88D4084F5E46DB5 /* Aptabase in Frameworks */ = {isa = PBXBuildFile; productRef = 85EED2C940681FD97F0363F5 /* Aptabase */; };
 /* End PBXBuildFile section */
 
@@ -74,6 +76,8 @@
 			files = (
 				10A70DE8D9B8D9E07B7BFA78 /* SudokuCore in Frameworks */,
 				E8C2C5F2C88D4084F5E46DB5 /* Aptabase in Frameworks */,
+				CBBC511BB94962F80C79ED6D /* GoogleMobileAds in Frameworks */,
+				3826C7D60965D1F97854E866 /* GoogleUserMessagingPlatform in Frameworks */,
 				C56668B17F0830477A0AD900 /* GameKit.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -163,6 +167,8 @@
 			packageProductDependencies = (
 				D6BCAF33BD2D12AF4F957F35 /* SudokuCore */,
 				85EED2C940681FD97F0363F5 /* Aptabase */,
+				913868FFCA4FA9BDB218E08D /* GoogleMobileAds */,
+				8E2AC2E3B5F0E628DADAD26C /* GoogleUserMessagingPlatform */,
 			);
 			productName = Snowdoku;
 			productReference = 1A5490CDF41D996F1EA029E7 /* Snowdoku.app */;
@@ -219,6 +225,8 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				26B8EC4F2D1BF5C5EA0EB2F2 /* XCRemoteSwiftPackageReference "aptabase-swift" */,
+				7CC2372B510B2741FF6B7583 /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */,
+				59758EC5C22089A3B14374BE /* XCRemoteSwiftPackageReference "swift-package-manager-google-user-messaging-platform" */,
 				994D99DE676E948B525FCD25 /* XCLocalSwiftPackageReference "Engine" */,
 			);
 			preferredProjectObjectVersion = 77;
@@ -334,6 +342,7 @@
 		96661D240684E521E163F646 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				AD_BANNER_UNIT_ID = "ca-app-pub-3940256099942544/2435281174";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Snowdoku.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
@@ -344,12 +353,15 @@
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
 				ENABLE_PREVIEWS = YES;
+				GAD_APP_ID = "ca-app-pub-3940256099942544~1458002511";
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Snowdoku;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.puzzle-games";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Snowdoku reads the sudoku in a photo you take. The photo stays on your device.";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "© 2026 Isaac Lyons";
+				INFOPLIST_KEY_NSUserTrackingUsageDescription = "Lets the ads you see be more relevant to you. Snowdoku itself never tracks you.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -392,6 +404,7 @@
 		DBFB27A64092C75DA69F4E94 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				AD_BANNER_UNIT_ID = "ca-app-pub-3940256099942544/2435281174";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = "Snowdoku-Debug.entitlements";
 				CODE_SIGN_IDENTITY = "iPhone Developer";
@@ -402,12 +415,15 @@
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
 				ENABLE_PREVIEWS = YES;
+				GAD_APP_ID = "ca-app-pub-3940256099942544~1458002511";
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Snowdoku;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.puzzle-games";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Snowdoku reads the sudoku in a photo you take. The photo stays on your device.";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "© 2026 Isaac Lyons";
+				INFOPLIST_KEY_NSUserTrackingUsageDescription = "Lets the ads you see be more relevant to you. Snowdoku itself never tracks you.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -631,6 +647,22 @@
 				minimumVersion = 0.4.0;
 			};
 		};
+		59758EC5C22089A3B14374BE /* XCRemoteSwiftPackageReference "swift-package-manager-google-user-messaging-platform" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/googleads/swift-package-manager-google-user-messaging-platform";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 3.1.0;
+			};
+		};
+		7CC2372B510B2741FF6B7583 /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/googleads/swift-package-manager-google-mobile-ads";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 13.13.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -638,6 +670,16 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 26B8EC4F2D1BF5C5EA0EB2F2 /* XCRemoteSwiftPackageReference "aptabase-swift" */;
 			productName = Aptabase;
+		};
+		8E2AC2E3B5F0E628DADAD26C /* GoogleUserMessagingPlatform */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 59758EC5C22089A3B14374BE /* XCRemoteSwiftPackageReference "swift-package-manager-google-user-messaging-platform" */;
+			productName = GoogleUserMessagingPlatform;
+		};
+		913868FFCA4FA9BDB218E08D /* GoogleMobileAds */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 7CC2372B510B2741FF6B7583 /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */;
+			productName = GoogleMobileAds;
 		};
 		D6BCAF33BD2D12AF4F957F35 /* SudokuCore */ = {
 			isa = XCSwiftPackageProductDependency;

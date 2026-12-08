@@ -9,12 +9,6 @@ struct HomeView: View {
 
     var body: some View {
         List {
-            Section {} header: {
-                Text("No ads. No nonsense. Just sudoku.")
-                    .font(.subheadline)
-                    .textCase(nil)
-            }
-
             if let action = store.continueAction {
                 Section {
                     Button { Task { await store.performContinue() } } label: {

@@ -20,6 +20,13 @@ packages:
   Aptabase:
     url: https://github.com/aptabase/aptabase-swift
     from: 0.4.0
+  # The game screen's banner ad (App/Shared/Ads.swift, App/Game/AdBanner.swift). iOS only.
+  GoogleMobileAds:
+    url: https://github.com/googleads/swift-package-manager-google-mobile-ads
+    from: 13.13.0
+  GoogleUserMessagingPlatform:
+    url: https://github.com/googleads/swift-package-manager-google-user-messaging-platform
+    from: 3.1.0
 targets:
   Snowdoku:
     type: application
@@ -32,6 +39,10 @@ targets:
       - package: SudokuCore
         product: SudokuCore
       - package: Aptabase
+      - package: GoogleMobileAds
+        destinationFilters: [iOS]
+      - package: GoogleUserMessagingPlatform
+        destinationFilters: [iOS]
       - sdk: GameKit.framework
     settings:
       base:
@@ -43,6 +54,13 @@ targets:
         CURRENT_PROJECT_VERSION: "19"
         SWIFT_VERSION: "6.0"
         GENERATE_INFOPLIST_FILE: YES
+        # Keys the generated Info.plist can't carry: AdMob's app ID, banner unit and SKAdNetwork list.
+        INFOPLIST_FILE: Info.plist
+        # AdMob IDs. These are Google's test IDs (test ads, no earnings); replace both with the real
+        # ones from the AdMob console before release.
+        GAD_APP_ID: ca-app-pub-3940256099942544~1458002511
+        AD_BANNER_UNIT_ID: ca-app-pub-3940256099942544/2435281174
+        INFOPLIST_KEY_NSUserTrackingUsageDescription: "Lets the ads you see be more relevant to you. Snowdoku itself never tracks you."
         INFOPLIST_KEY_CFBundleDisplayName: Snowdoku
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES

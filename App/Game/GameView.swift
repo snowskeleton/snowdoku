@@ -42,6 +42,12 @@ struct GameView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        #if os(iOS)
+        // The banner ad, under everything (lessons have none). Its space is fixed, so nothing moves when an ad loads.
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if Ads.isEnabled && !game.isLesson { AdBanner() }
+        }
+        #endif
         .onGeometryChange(for: Bool.self) { $0.size.width > $0.size.height * 1.15 } action: { isWide = $0 }
         .navigationTitle(game.title)
         #if os(iOS)
