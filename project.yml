@@ -27,6 +27,10 @@ packages:
   GoogleUserMessagingPlatform:
     url: https://github.com/googleads/swift-package-manager-google-user-messaging-platform
     from: 3.1.0
+  # Snowdoku Plus, the subscription that removes the ads (App/Shared/Plus.swift). iOS only.
+  RevenueCat:
+    url: https://github.com/RevenueCat/purchases-ios-spm
+    from: 5.107.0
 targets:
   Snowdoku:
     type: application
@@ -43,6 +47,8 @@ targets:
         destinationFilters: [iOS]
       - package: GoogleUserMessagingPlatform
         destinationFilters: [iOS]
+      - package: RevenueCat
+        destinationFilters: [iOS]
       - sdk: GameKit.framework
     settings:
       base:
@@ -54,12 +60,14 @@ targets:
         CURRENT_PROJECT_VERSION: "19"
         SWIFT_VERSION: "6.0"
         GENERATE_INFOPLIST_FILE: YES
-        # Keys the generated Info.plist can't carry: AdMob's app ID, banner unit and SKAdNetwork list.
+        # Keys the generated Info.plist can't carry: AdMob's app ID, banner unit and SKAdNetwork list, RevenueCat's key.
         INFOPLIST_FILE: Info.plist
         # AdMob IDs: the real ones for Release (TestFlight, App Store); Debug uses Google's test IDs below,
         # since AdMob bans accounts for clicks on their own live ads.
         GAD_APP_ID: ca-app-pub-9439230748590313~2618473095
         AD_BANNER_UNIT_ID: ca-app-pub-9439230748590313/3022184819
+        # RevenueCat's public SDK key (project Snowdoku). Public by design; Debug builds buy in Apple's sandbox.
+        REVENUECAT_API_KEY: appl_rfkaetCRarSDyGDtEGWracxNIqL
         INFOPLIST_KEY_NSUserTrackingUsageDescription: "Lets the ads you see be more relevant to you. Snowdoku itself never tracks you."
         INFOPLIST_KEY_CFBundleDisplayName: Snowdoku
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
@@ -77,7 +85,7 @@ targets:
         DEVELOPMENT_TEAM: PK7HCG46US
         ENABLE_HARDENED_RUNTIME: YES
         ENABLE_APP_SANDBOX: YES
-        # Game Center talks to Apple's servers, and Metrics to metrics.lyonslabs.net.
+        # Game Center talks to Apple's servers, Metrics to metrics.lyonslabs.net, RevenueCat and AdMob to theirs.
         ENABLE_OUTGOING_NETWORK_CONNECTIONS: YES
       configs:
         # Debug adds a sandbox exception for the developer move log (App/Game/Model/MoveLog.swift).

@@ -1,13 +1,22 @@
 import SwiftUI
 import SudokuCore
 
-/// Settings: the play style preset, a page per category, and the rest.
+/// Settings: Snowdoku Plus (iOS), the play style preset, a page per category, and the rest.
 struct SettingsView: View {
     @AppStorage("showTimer") private var showTimer = true
     @State private var showWhatsNew = false
 
     var body: some View {
         Form {
+            #if os(iOS)
+            Section {
+                NavigationLink(value: SettingsRoute.plus) {
+                    Label("Snowdoku Plus", systemImage: "sparkles")
+                }
+            } footer: {
+                Text(Plus.shared.isActive ? "Subscribed. No ads." : "Play without ads.")
+            }
+            #endif
             PlayStylePicker()
             Section {
                 NavigationLink(value: SettingsRoute.entry) {
@@ -43,6 +52,9 @@ struct SettingsView: View {
         .task {
             if ProcessInfo.processInfo.arguments.contains("-whatsNew") { showWhatsNew = true }
             if ProcessInfo.processInfo.arguments.contains("-smartEntryPage") { SettingsNavigation.shared.path = [.entry, .smartEntry] }
+            #if os(iOS)
+            if ProcessInfo.processInfo.arguments.contains("-plusPage") { SettingsNavigation.shared.path = [.plus] }
+            #endif
         }
         #endif
     }

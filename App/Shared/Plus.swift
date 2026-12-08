@@ -1,0 +1,82 @@
+#if os(iOS)
+import RevenueCat
+import SwiftUI
+
+/// Snowdoku Plus: the monthly or yearly subscription that removes the ads (`AdBanner`). iOS only, like the ads.
+///
+/// Sold through RevenueCat (project Snowdoku, entitlement `plus`, offering `default` with `$rc_monthly` and
+/// `$rc_annual`); the products themselves (`net.snowskeleton.snowdoku.plus.monthly` / `.yearly`, group
+/// Snowdoku Plus) live in App Store Connect. The SDK key comes from `project.yml` (`REVENUECAT_API_KEY`) via Info.plist.
+@MainActor @Observable
+final class Plus {
+    static let shared = Plus()
+    static let entitlement = "plus"
+    private static let activeKey = "plusActive"
+
+    /// Subscribed. Remembered between launches, so the banner doesn't flash in before RevenueCat answers.
+    private(set) var isActive = UserDefaults.standard.bool(forKey: activeKey)
+    /// The plans on offer, once loaded: monthly, then yearly.
+    private(set) var packages: [Package] = []
+    /// The plans couldn't be loaded (offline, or the store has none).
+    private(set) var loadFailed = false
+
+    /// Off in tests (unit and UI), so RevenueCat never touches the network or the test's state.
+    static let isEnabled: Bool = {
+        let info = ProcessInfo.processInfo
+        if info.environment["XCTestConfigurationFilePath"] != nil { return false }
+        #if DEBUG
+        if info.environment["SNOWDOKU_NO_ANIMATIONS"] != nil { return false }
+        #endif
+        return true
+    }()
+
+    /// At launch: configures RevenueCat and follows the subscription from then on.
+    func start() {
+        guard Self.isEnabled, !Purchases.isConfigured else { return }
+        let key = Bundle.main.object(forInfoDictionaryKey: "SnowdokuRevenueCatKey") as? String ?? ""
+        Purchases.logLevel = .warn
+        Purchases.configure(withAPIKey: key)
+        Task {
+            for await info in Purchases.shared.customerInfoStream { update(info) }
+        }
+    }
+
+    func loadPackages() async {
+        guard Self.isEnabled else { return }
+        do {
+            let offering = try await Purchases.shared.offerings().current
+            packages = (offering?.availablePackages ?? []).sorted { Self.months($0) < Self.months($1) }
+            loadFailed = packages.isEmpty
+        } catch {
+            loadFailed = true
+        }
+    }
+
+    /// Returns false if the player cancelled Apple's sheet.
+    @discardableResult
+    func buy(_ package: Package) async throws -> Bool {
+        let result = try await Purchases.shared.purchase(package: package)
+        update(result.customerInfo)
+        return !result.userCancelled
+    }
+
+    func restore() async throws {
+        update(try await Purchases.shared.restorePurchases())
+    }
+
+    private func update(_ info: CustomerInfo) {
+        isActive = info.entitlements[Self.entitlement]?.isActive == true
+        UserDefaults.standard.set(isActive, forKey: Self.activeKey)
+    }
+
+    /// A plan's length in months, for ordering and for the yearly plan's saving.
+    static func months(_ package: Package) -> Int {
+        guard let period = package.storeProduct.subscriptionPeriod else { return 0 }
+        switch period.unit {
+        case .day, .week: return 0
+        case .month: return period.value
+        case .year: return period.value * 12
+        }
+    }
+}
+#endif

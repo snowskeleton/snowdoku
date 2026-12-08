@@ -101,7 +101,7 @@ struct RootView: View {
             if args.contains("-statsTab") { tab = .statistics }
             if args.contains("-techniquesTab") { tab = .techniques }
             #if os(iOS)
-            if args.contains("-whatsNew") || args.contains("-smartEntryPage") { tab = .settings }
+            if args.contains("-whatsNew") || args.contains("-smartEntryPage") || args.contains("-plusPage") { tab = .settings }
             #endif
             if let i = args.firstIndex(of: "-technique"), i + 1 < args.count, let t = Technique(rawValue: args[i + 1]) {
                 tab = .techniques

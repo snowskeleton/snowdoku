@@ -15,11 +15,17 @@ To show and measure ads, Google may collect your device's advertising identifier
 
 Google's privacy policy covers what it collects: [policies.google.com/privacy](https://policies.google.com/privacy). How Google uses data from apps: [policies.google.com/technologies/partner-sites](https://policies.google.com/technologies/partner-sites).
 
+## Snowdoku Plus
+
+On iPhone and iPad you can subscribe to Snowdoku Plus to remove the ads. Apple handles the payment; Snowdoku never sees your payment details or your Apple Account.
+
+To check whether you're subscribed, the app uses RevenueCat. It gives your copy of the app a random ID that isn't tied to your name or Apple Account. RevenueCat receives that ID, your purchase history for Snowdoku, your device type, system version, country and IP address. We use it only to know whether you're subscribed and to count subscriptions. RevenueCat's privacy policy: [revenuecat.com/privacy](https://www.revenuecat.com/privacy).
+
 ## Usage data
 
 If you leave **Share Usage Data** on (Settings → Analytics), the app sends anonymous information about how it's used: what you play, how your games go, which features and settings you use, and any errors the app runs into. This also includes general details such as the app version, your device type, language and approximate region.
 
-None of it includes your name, contact details, or anything that identifies you or your device. We use it only to improve the app, and we never sell or share it or use it for advertising. It's separate from the ads above.
+None of it includes your name, contact details, or anything that identifies you or your device. We use it only to improve the app, and we never sell or share it or use it for advertising. It's separate from the ads and subscriptions above.
 
 Turn Share Usage Data off and nothing is sent.
 

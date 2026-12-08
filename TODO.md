@@ -11,6 +11,17 @@ The banner code is done (`App/Shared/Ads.swift`, `App/Game/AdBanner.swift`). Rel
 - [ ] **App Store Connect → App Privacy:** add the data Google collects (identifiers, usage data, coarse location, used for third-party advertising and tracking). The API can't edit these answers.
 - [ ] **Check on a real device** on a network without an ad-blocking DNS (the home network blocks Google's ad hosts).
 
+## Snowdoku Plus: before release (needs your RevenueCat and Apple accounts)
+
+The subscription code is done (`App/Shared/Plus.swift`, `App/Settings/PlusView.swift`). Set up Dec 7, 2026: App Store Connect group **Snowdoku Plus** with `net.snowskeleton.snowdoku.plus.monthly` ($2.00, id 6844351363) and `.yearly` ($20.00, id 6844351430), both Ready to Submit with a review screenshot; RevenueCat project **Snowdoku** (`proj36432561`), app `app69a5677833`, entitlement `plus`, offering `default` (`$rc_monthly`, `$rc_annual`). Claude's RevenueCat helper: `~/.claude/skills/revenuecat/rc` (developer key in `~/.revenuecat/secret_key`).
+
+- [ ] **In-App Purchase key in RevenueCat:** App Store Connect → Users and Access → Integrations → In-App Purchase → generate a key, then upload the `.p8` with its key ID and issuer ID in RevenueCat → Snowdoku → Apps → Snowdoku (App Store). RevenueCat can't verify real purchases without it.
+- [ ] **App Store Server Notifications:** copy the URL from that RevenueCat app page into App Store Connect → App Information → App Store Server Notifications (production and sandbox), so renewals and cancellations reach RevenueCat right away.
+- [ ] **Paid Apps Agreement** active in App Store Connect → Business (with banking and tax), or the App Store won't sell the subscriptions.
+- [ ] **First submission:** on the version page, add both subscriptions under In-App Purchases and Subscriptions before submitting; a first subscription can only go to review with an app version.
+- [ ] **App Store Connect → App Privacy:** add Purchases → Purchase History (app functionality, not tracking) for RevenueCat, alongside the ads' answers.
+- [ ] **Try a sandbox purchase** on a device with a sandbox account (Settings → Developer → Sandbox Apple Account), and check the banner disappears.
+
 ## Game Center setup (needs your Apple account)
 
 The app code is done (`App/Shared/GameCenter.swift`) and reports everything, but nothing shows up in Game Center until it's configured on Apple's side. Everything to enter is in `Design/achievements/GameCenter.json`, with badge art in `Design/achievements/badges/`. Identifiers must match exactly.

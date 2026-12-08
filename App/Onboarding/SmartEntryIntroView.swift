@@ -14,7 +14,7 @@ struct SmartEntryIntroView: View {
         if args.contains("-smartEntryIntro") { return true }
         if ProcessInfo.processInfo.environment["SNOWDOKU_SKIP_INTRO"] != nil { return false }
         let screens: Set = ["-demo", "-puzzle", "-drill", "-campaign", "-campaignPath", "-lesson", "-technique",
-                            "-techniquesTab", "-statsTab", "-whatsNew", "-smartEntryPage", "-dumpLessons", "-replay",
+                            "-techniquesTab", "-statsTab", "-whatsNew", "-smartEntryPage", "-plusPage", "-dumpLessons", "-replay",
                             "-importPage", "-importImage"]
         if args.contains(where: screens.contains) { return false }
         #endif

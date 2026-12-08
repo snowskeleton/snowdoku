@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		10A70DE8D9B8D9E07B7BFA78 /* SudokuCore in Frameworks */ = {isa = PBXBuildFile; productRef = D6BCAF33BD2D12AF4F957F35 /* SudokuCore */; };
 		3826C7D60965D1F97854E866 /* GoogleUserMessagingPlatform in Frameworks */ = {isa = PBXBuildFile; platformFilters = (ios, ); productRef = 8E2AC2E3B5F0E628DADAD26C /* GoogleUserMessagingPlatform */; };
+		9D0E0AEBD80FC3ADD731E738 /* RevenueCat in Frameworks */ = {isa = PBXBuildFile; platformFilters = (ios, ); productRef = ACBFC78B441E91B98AC619F6 /* RevenueCat */; };
 		C56668B17F0830477A0AD900 /* GameKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = ED3071E21EDBFF887CA4624A /* GameKit.framework */; };
 		CBBC511BB94962F80C79ED6D /* GoogleMobileAds in Frameworks */ = {isa = PBXBuildFile; platformFilters = (ios, ); productRef = 913868FFCA4FA9BDB218E08D /* GoogleMobileAds */; };
 		E8C2C5F2C88D4084F5E46DB5 /* Aptabase in Frameworks */ = {isa = PBXBuildFile; productRef = 85EED2C940681FD97F0363F5 /* Aptabase */; };
@@ -78,6 +79,7 @@
 				E8C2C5F2C88D4084F5E46DB5 /* Aptabase in Frameworks */,
 				CBBC511BB94962F80C79ED6D /* GoogleMobileAds in Frameworks */,
 				3826C7D60965D1F97854E866 /* GoogleUserMessagingPlatform in Frameworks */,
+				9D0E0AEBD80FC3ADD731E738 /* RevenueCat in Frameworks */,
 				C56668B17F0830477A0AD900 /* GameKit.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -169,6 +171,7 @@
 				85EED2C940681FD97F0363F5 /* Aptabase */,
 				913868FFCA4FA9BDB218E08D /* GoogleMobileAds */,
 				8E2AC2E3B5F0E628DADAD26C /* GoogleUserMessagingPlatform */,
+				ACBFC78B441E91B98AC619F6 /* RevenueCat */,
 			);
 			productName = Snowdoku;
 			productReference = 1A5490CDF41D996F1EA029E7 /* Snowdoku.app */;
@@ -227,6 +230,7 @@
 				26B8EC4F2D1BF5C5EA0EB2F2 /* XCRemoteSwiftPackageReference "aptabase-swift" */,
 				7CC2372B510B2741FF6B7583 /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */,
 				59758EC5C22089A3B14374BE /* XCRemoteSwiftPackageReference "swift-package-manager-google-user-messaging-platform" */,
+				11D37BAF45C895DFE4CD7916 /* XCRemoteSwiftPackageReference "purchases-ios-spm" */,
 				994D99DE676E948B525FCD25 /* XCLocalSwiftPackageReference "Engine" */,
 			);
 			preferredProjectObjectVersion = 77;
@@ -373,6 +377,7 @@
 				MARKETING_VERSION = 0.1;
 				PRODUCT_BUNDLE_IDENTIFIER = net.snowskeleton.snowdoku;
 				PRODUCT_NAME = Snowdoku;
+				REVENUECAT_API_KEY = appl_rfkaetCRarSDyGDtEGWracxNIqL;
 				SDKROOT = auto;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
 				SUPPORTS_MACCATALYST = NO;
@@ -435,6 +440,7 @@
 				MARKETING_VERSION = 0.1;
 				PRODUCT_BUNDLE_IDENTIFIER = net.snowskeleton.snowdoku;
 				PRODUCT_NAME = Snowdoku;
+				REVENUECAT_API_KEY = appl_rfkaetCRarSDyGDtEGWracxNIqL;
 				SDKROOT = auto;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
 				SUPPORTS_MACCATALYST = NO;
@@ -639,6 +645,14 @@
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCRemoteSwiftPackageReference section */
+		11D37BAF45C895DFE4CD7916 /* XCRemoteSwiftPackageReference "purchases-ios-spm" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/RevenueCat/purchases-ios-spm";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 5.107.0;
+			};
+		};
 		26B8EC4F2D1BF5C5EA0EB2F2 /* XCRemoteSwiftPackageReference "aptabase-swift" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/aptabase/aptabase-swift";
@@ -680,6 +694,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 7CC2372B510B2741FF6B7583 /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */;
 			productName = GoogleMobileAds;
+		};
+		ACBFC78B441E91B98AC619F6 /* RevenueCat */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 11D37BAF45C895DFE4CD7916 /* XCRemoteSwiftPackageReference "purchases-ios-spm" */;
+			productName = RevenueCat;
 		};
 		D6BCAF33BD2D12AF4F957F35 /* SudokuCore */ = {
 			isa = XCSwiftPackageProductDependency;

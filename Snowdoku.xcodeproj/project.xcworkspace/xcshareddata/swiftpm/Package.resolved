@@ -1,5 +1,5 @@
 {
-  "originHash" : "328838c62911517ddc13d8571e5f88d361b7b1686cd988082287c4dcf23ebaeb",
+  "originHash" : "0cf6aa8986033588a03a4373e7f73adbee59ee48d97f3a0f752ea0ad9e054fda",
   "pins" : [
     {
       "identity" : "aptabase-swift",
@@ -8,6 +8,15 @@
       "state" : {
         "revision" : "a1ee53e99478921cd166c40f59f2e41271032776",
         "version" : "0.4.0"
+      }
+    },
+    {
+      "identity" : "purchases-ios-spm",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/RevenueCat/purchases-ios-spm",
+      "state" : {
+        "revision" : "66ea5896c43ba7faf282eaf42a3ebd8216d3e96a",
+        "version" : "5.107.0"
       }
     },
     {

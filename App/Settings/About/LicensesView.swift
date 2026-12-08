@@ -11,6 +11,15 @@ struct LicensesView: View {
             } footer: {
                 Text("Sends the anonymous usage data.")
             }
+            #if os(iOS)
+            Section {
+                Link("RevenueCat SDK", destination: URL(string: "https://github.com/RevenueCat/purchases-ios/blob/main/LICENSE")!)
+            } header: {
+                Text("MIT License")
+            } footer: {
+                Text("Handles the Snowdoku Plus subscription.")
+            }
+            #endif
         }
         .formStyle(.grouped)
         .navigationTitle("Licenses")

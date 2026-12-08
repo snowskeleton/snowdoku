@@ -8,6 +8,9 @@ struct SnowdokuApp: App {
     init() {
         Prefs.migrate()
         Metrics.start()
+        #if os(iOS)
+        Plus.shared.start()
+        #endif
         #if DEBUG
         // UI tests (`SNOWDOKU_CLASSIC_PADS`) default to the pads without Smart Entry and to Manual notes,
         // so the Digits / Notes / Center switch and the notes pad are there, and without notes marked as

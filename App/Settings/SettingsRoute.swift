@@ -10,6 +10,9 @@ enum SettingsRoute: Hashable {
     case autoComplete
     case analytics
     case about
+    #if os(iOS)
+    case plus
+    #endif
 
     @ViewBuilder var destination: some View {
         switch self {
@@ -20,6 +23,9 @@ enum SettingsRoute: Hashable {
         case .autoComplete: AutoCompleteSettingsView()
         case .analytics: AnalyticsSettingsView()
         case .about: AboutView()
+        #if os(iOS)
+        case .plus: PlusView()
+        #endif
         }
     }
 }
