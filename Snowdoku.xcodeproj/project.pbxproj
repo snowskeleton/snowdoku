@@ -8,10 +8,10 @@
 
 /* Begin PBXBuildFile section */
 		10A70DE8D9B8D9E07B7BFA78 /* SudokuCore in Frameworks */ = {isa = PBXBuildFile; productRef = D6BCAF33BD2D12AF4F957F35 /* SudokuCore */; };
-		3826C7D60965D1F97854E866 /* GoogleUserMessagingPlatform in Frameworks */ = {isa = PBXBuildFile; platformFilters = (ios, ); productRef = 8E2AC2E3B5F0E628DADAD26C /* GoogleUserMessagingPlatform */; };
-		9D0E0AEBD80FC3ADD731E738 /* RevenueCat in Frameworks */ = {isa = PBXBuildFile; platformFilters = (ios, ); productRef = ACBFC78B441E91B98AC619F6 /* RevenueCat */; };
+		3826C7D60965D1F97854E866 /* GoogleUserMessagingPlatform in Frameworks */ = {isa = PBXBuildFile; platformFilter = ios; productRef = 8E2AC2E3B5F0E628DADAD26C /* GoogleUserMessagingPlatform */; };
+		9D0E0AEBD80FC3ADD731E738 /* RevenueCat in Frameworks */ = {isa = PBXBuildFile; platformFilter = ios; productRef = ACBFC78B441E91B98AC619F6 /* RevenueCat */; };
 		C56668B17F0830477A0AD900 /* GameKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = ED3071E21EDBFF887CA4624A /* GameKit.framework */; };
-		CBBC511BB94962F80C79ED6D /* GoogleMobileAds in Frameworks */ = {isa = PBXBuildFile; platformFilters = (ios, ); productRef = 913868FFCA4FA9BDB218E08D /* GoogleMobileAds */; };
+		CBBC511BB94962F80C79ED6D /* GoogleMobileAds in Frameworks */ = {isa = PBXBuildFile; platformFilter = ios; productRef = 913868FFCA4FA9BDB218E08D /* GoogleMobileAds */; };
 		E8C2C5F2C88D4084F5E46DB5 /* Aptabase in Frameworks */ = {isa = PBXBuildFile; productRef = 85EED2C940681FD97F0363F5 /* Aptabase */; };
 /* End PBXBuildFile section */
 
@@ -35,7 +35,7 @@
 /* Begin PBXFileReference section */
 		165E4DFA071995C00EB4AAF1 /* SnowdokuUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = SnowdokuUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		1A5490CDF41D996F1EA029E7 /* Snowdoku.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Snowdoku.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		D3F1FCFE5ED359508E5BBCAC /* Engine */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Engine; path = Engine; sourceTree = SOURCE_ROOT; };
+		D3F1FCFE5ED359508E5BBCAC /* Engine */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Engine; sourceTree = SOURCE_ROOT; };
 		ED3071E21EDBFF887CA4624A /* GameKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = GameKit.framework; path = System/Library/Frameworks/GameKit.framework; sourceTree = SDKROOT; };
 		EFA2A39213087A9A3CBEBD4E /* SnowdokuTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = SnowdokuTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -43,28 +43,16 @@
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		6B54AE75B56E5DF090FAEBAF /* UITests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			explicitFileTypes = {
-			};
-			explicitFolders = (
-			);
 			path = UITests;
 			sourceTree = "<group>";
 		};
 		829DCDD18435DD9F8D26A0AA /* App */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			explicitFileTypes = {
-			};
-			explicitFolders = (
-			);
 			path = App;
 			sourceTree = "<group>";
 		};
 		8D6ED0CA942DF884D775210D /* AppTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			explicitFileTypes = {
-			};
-			explicitFolders = (
-			);
 			path = AppTests;
 			sourceTree = "<group>";
 		};

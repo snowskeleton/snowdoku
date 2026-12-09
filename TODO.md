@@ -20,7 +20,11 @@ The subscription code is done (`App/Shared/Plus.swift`, `App/Settings/PlusView.s
 - [ ] **Paid Apps Agreement** active in App Store Connect → Business (with banking and tax), or the App Store won't sell the subscriptions.
 - [ ] **First submission:** on the version page, add both subscriptions under In-App Purchases and Subscriptions before submitting; a first subscription can only go to review with an app version.
 - [ ] **App Store Connect → App Privacy:** add Purchases → Purchase History (app functionality, not tracking) for RevenueCat, alongside the ads' answers.
-- [ ] **Try a sandbox purchase** on a device with a sandbox account (Settings → Developer → Sandbox Apple Account), and check the banner disappears.
+- [x] **Try a sandbox purchase** on a device with a sandbox account (Settings → Developer → Sandbox Apple Account): bought on Dec 8, 2026, and the banner disappeared. A sandbox account must belong to this team; one from another team gets "not authorized".
+- [ ] **Lapse:** cancel in the sandbox (renewals run fast there) and check the banner comes back after it expires and the app is relaunched.
+- [ ] **Restore:** delete and reinstall, then Settings → Snowdoku Plus → Restore Purchases.
+- [ ] **Switch plans:** Manage Subscription → monthly to yearly.
+- [ ] **TestFlight build:** buy again in a Release build (TestFlight uses the sandbox too, with real ad IDs).
 
 ## Game Center setup (needs your Apple account)
 
