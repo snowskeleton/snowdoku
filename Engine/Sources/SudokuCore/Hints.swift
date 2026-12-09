@@ -241,3 +241,29 @@ extension Step {
             : " The dashed notes are candidates that are gone from their cells but still count."
     }
 }
+
+extension Step {
+    /// What's left of this step after the player carried out only part of it: the placements not
+    /// yet made and the eliminations still in the notes. Nil unless the player did some of it and
+    /// not all. A half-done step can leave the board where its own technique no longer applies
+    /// (removing one of a Unique Rectangle's 6s breaks the rectangle), so the next hint would
+    /// otherwise be a harder move that makes up for the missing half.
+    public func unfinished(values: [UInt8], notes: [DigitMask]) -> Step? {
+        let placed = placements.filter { values[$0.cell] == UInt8($0.digit) }
+        let toPlace = placements.filter { values[$0.cell] == 0 }
+        let removed = eliminations.filter { values[$0.cell] != 0 || (notes[$0.cell] != 0 && notes[$0.cell] & Mask.bit($0.digit) == 0) }
+        let toRemove = eliminations.filter { values[$0.cell] == 0 && notes[$0.cell] & Mask.bit($0.digit) != 0 }
+        guard !(placed.isEmpty && removed.isEmpty), !(toPlace.isEmpty && toRemove.isEmpty) else { return nil }
+        var rest = self
+        rest.placements = toPlace
+        rest.eliminations = toRemove
+        // Pattern notes the player has since removed (the rectangle's own 6 in r1c8) still count:
+        // draw them as ghosts, not as notes the cell still has.
+        rest.highlights = highlights.map { h in
+            var h = h
+            if h.digit != 0, values[h.cell] == 0, notes[h.cell] != 0, notes[h.cell] & Mask.bit(h.digit) == 0 { h.role = .ghost }
+            return h
+        }
+        return rest
+    }
+}

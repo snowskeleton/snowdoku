@@ -5,6 +5,8 @@ import SudokuCore
 struct HintSession {
     var hint: Hint
     var level: HintLevel
+    /// The rest of the last hint, which the player carried out only in part (`Step.unfinished`).
+    var unfinished = false
 }
 
 extension HintSession {

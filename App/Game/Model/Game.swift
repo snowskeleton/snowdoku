@@ -1030,6 +1030,16 @@ final class Game {
         }
         journal.noteHint(at: elapsed())
         breakFirstRun()
+        // The last hint, carried out only in part: finish it before moving on. Its technique may no
+        // longer apply (half a Unique Rectangle breaks the rectangle), so a fresh search would find
+        // a harder move instead. Only once the player got past the nudge, which points nowhere.
+        if case .step = result, !spotlightActive, let last = lastHint, last.session.level > .nudge,
+           case .step(let previous, _) = last.session.hint, let rest = previous.unfinished(values: values, notes: notes) {
+            hint = HintSession(hint: .step(rest, instances: 1), level: last.session.level, unfinished: true)
+            noteHint(hint!)
+            Metrics.hint(self, hint!)
+            return
+        }
         let start: HintLevel
         switch result {
         case .step, .unfinishedNotes, .clashingNotes: start = .nudge

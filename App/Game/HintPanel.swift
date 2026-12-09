@@ -83,6 +83,9 @@ struct HintPanel: View {
             return u.hintText(h.level)
         case .clashingNotes(let c):
             return c.hintText(h.level)
+        case .step(let s, _) where h.unfinished:
+            if h.level == .answer { return "The last hint isn't finished: \(s.conclusion). \(s.explanation)" }
+            return "The last hint isn't finished. " + s.hintText(h.level)
         case .step(let s, let instances):
             return s.hintText(h.level, instances: instances)
         }
