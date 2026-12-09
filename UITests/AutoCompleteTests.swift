@@ -24,6 +24,18 @@ final class AutoCompleteTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Solved!"].waitForExistence(timeout: 15))
     }
 
+    /// The completion card offers an optional star rating; tapping a star records it.
+    func testRatingTheSolvedPuzzle() {
+        let app = launch(Self.hard, leaving: 1)
+        app.buttons["Finish puzzle"].tap()
+        XCTAssertTrue(app.staticTexts["Rate this puzzle"].waitForExistence(timeout: 10))
+        app.buttons["4 stars"].tap()
+        XCTAssertTrue(app.staticTexts["Thanks!"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["4 stars"].isSelected)
+        XCTAssertFalse(app.buttons["5 stars"].isSelected)
+        XCTAssertTrue(app.buttons["Next puzzle"].exists, "rating is optional and leaves the card's buttons")
+    }
+
     func testNotOfferedWithAMistake() {
         let app = launch(Self.hard, leaving: 10, wrong: true)
         XCTAssertFalse(app.buttons["Finish puzzle"].waitForExistence(timeout: 3))

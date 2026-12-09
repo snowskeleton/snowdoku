@@ -48,6 +48,34 @@ import SudokuCore
         #expect(ReportQueue(directory: directory).pending.isEmpty)
     }
 
+    /// A rating given after the upload goes out as the same report again, with the rating.
+    @Test func aLateRatingSendsTheReportAgain() async {
+        let t = FakeTransport()
+        let u = uploader(t, reports: 0)
+        var r = report()
+        u.enqueue(r)
+        await u.upload()
+        r.rating = 5
+        u.enqueue(r)
+        await u.upload()
+        #expect(t.batches.map { $0.map(\.id) } == [[r.id], [r.id]])
+        #expect(t.batches.map { $0.first?.rating } == [nil, 5])
+        #expect(u.queue.pending.isEmpty)
+    }
+
+    /// A rating given before the upload replaces the pending report, so it's sent once.
+    @Test func anEarlyRatingReplacesThePendingReport() async {
+        let t = FakeTransport()
+        let u = uploader(t, reports: 0, buildSends: true, allows: { true })
+        var r = report()
+        u.enqueue(r)
+        r.rating = 2
+        u.enqueue(r)
+        #expect(u.queue.pending.map(\.rating) == [2])
+        await u.upload()
+        #expect(t.batches.map { $0.map(\.rating) } == [[2]])
+    }
+
     @Test func keepsWhatTheServerDidNotAcknowledge() async {
         let t = FakeTransport()
         t.acknowledge = { Set($0.prefix(10).map(\.id)) }

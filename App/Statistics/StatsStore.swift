@@ -83,8 +83,26 @@ final class StatsStore {
                                      moves: moves.map { .init(technique: $0.technique, unaided: $0.unaided) })
         }
         save()
-        reports.enqueue(SolveReport(g, moves: moves, solverLevel: levelBefore))
+        let report = SolveReport(g, moves: moves, solverLevel: levelBefore)
+        sentReports[g.id] = report
+        reports.enqueue(report)
         await reports.upload()
+    }
+
+    /// Reports made this run, so a rating given after the upload can follow it. The server keeps
+    /// one row per game and takes the rating from a report it already has.
+    private var sentReports: [UUID: SolveReport] = [:]
+
+    /// The player rated a finished game. Before its report is made, the report picks the rating up
+    /// from the game; after, the report is queued again with it (replacing it if still pending).
+    func recordRating(_ g: Game, stars: Int) {
+        guard (1...5).contains(stars), g.rating != stars else { return }
+        g.rating = stars
+        guard var report = sentReports[g.id] else { return }
+        report.rating = stars
+        sentReports[g.id] = report
+        reports.enqueue(report)
+        Task { [reports] in await reports.upload() }
     }
 
     #if DEBUG
