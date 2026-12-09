@@ -270,11 +270,34 @@ final class Game {
     func pauseClock() {
         accumulated = elapsed()
         resumedAt = nil
+        resumesOnFocus = false
     }
+    /// Starts the clock, or, while the window is out of focus, starts it once the window is back.
     func resumeClock() {
-        if resumedAt == nil && !isComplete { resumedAt = Date.now }
+        guard resumedAt == nil, !isComplete else { return }
+        if isFocused { resumedAt = Date.now } else { resumesOnFocus = true }
     }
     var isPaused: Bool { resumedAt == nil }
+
+    /// Whether the game's window is the one in front (macOS: key or main, with the app active).
+    /// The clock runs only then: losing focus stops it, and getting it back restarts it if it
+    /// was running (or `resumeClock` was called meanwhile). iOS leaves this true.
+    private(set) var isFocused = true
+    private var resumesOnFocus = false
+
+    func setFocused(_ focused: Bool) {
+        guard focused != isFocused else { return }
+        if focused {
+            isFocused = true
+            if resumesOnFocus { resumeClock() }
+            resumesOnFocus = false
+        } else {
+            let running = !isPaused
+            pauseClock()
+            isFocused = false
+            resumesOnFocus = running
+        }
+    }
 
     // MARK: Queries
 

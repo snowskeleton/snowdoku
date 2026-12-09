@@ -13,6 +13,9 @@ struct RootView: View {
     @State private var settingsNav = SettingsNavigation.shared
     #if os(macOS)
     @Environment(\.openSettings) private var openSettings
+    /// True while this window is key or main and the app is active: a window behind
+    /// another app's, or behind another Snowdoku window, stops its clock.
+    @Environment(\.appearsActive) private var appearsActive
     #endif
 
     init(stats: StatsStore, campaign: CampaignProgress) {
@@ -132,6 +135,10 @@ struct RootView: View {
             guard store.isPlaying else { if phase == .active { store.reloadSaved() }; return }
             if phase == .active { store.game?.resumeClock() } else { store.game?.pauseClock(); store.save() }
         }
+        #if os(macOS)
+        .onAppear { store.isWindowFocused = appearsActive }
+        .onChange(of: appearsActive) { _, active in store.isWindowFocused = active }
+        #endif
     }
 
     /// The introduction's Customize button: open Settings → Entry → Smart Entry.
