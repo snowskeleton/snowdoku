@@ -8,19 +8,19 @@ The banner code is done (`App/Shared/Ads.swift`, `App/Game/AdBanner.swift`). Rel
 - [x] **Add the app** in AdMob (iOS, linked to the App Store listing) and create one **Banner** ad unit. Send Claude the app ID (`ca-app-pub-…~…`) and the unit ID (`ca-app-pub-…/…`); they go in `project.yml` (`GAD_APP_ID`, `AD_BANNER_UNIT_ID`).
 - [x] **AdMob → Privacy & messaging:** the European regulations (GDPR) message for Snowdoku is published (since Dec 7, 2026): Consent and Manage options, English plus 31 languages.
 - [x] **app-ads.txt:** served at https://snowskeleton.github.io/app-ads.txt (repo `snowskeleton/snowskeleton.github.io`, GitHub Pages), which is the App Store listing's Marketing URL (Dec 7, 2026). The Support URL is this repo's Issues. Still to do: in AdMob → Apps → app-ads.txt, check that AdMob verified it (it crawls only after the App Store listing is live).
-- [ ] **App Store Connect → App Privacy:** add the data Google collects (identifiers, usage data, coarse location, used for third-party advertising and tracking). The API can't edit these answers.
+- [x] **App Store Connect → App Privacy:** add the data Google collects (identifiers, usage data, coarse location, used for third-party advertising and tracking). The API can't edit these answers.
 - [ ] **Check on a real device** on a network without an ad-blocking DNS (the home network blocks Google's ad hosts).
 
 ## Snowdoku Plus: before release (needs your RevenueCat and Apple accounts)
 
 The subscription code is done (`App/Shared/Plus.swift`, `App/Settings/PlusView.swift`). Set up Dec 7, 2026: App Store Connect group **Snowdoku Plus** with `net.snowskeleton.snowdoku.plus.monthly` ($2.00, id 6844351363) and `.yearly` ($20.00, id 6844351430), both Ready to Submit with a review screenshot; RevenueCat project **Snowdoku** (`proj36432561`), app `app69a5677833`, entitlement `plus`, offering `default` (`$rc_monthly`, `$rc_annual`). Claude's RevenueCat helper: `~/.claude/skills/revenuecat/rc` (developer key in `~/.revenuecat/secret_key`).
 
-- [ ] **In-App Purchase key in RevenueCat:** App Store Connect → Users and Access → Integrations → In-App Purchase → generate a key, then upload the `.p8` with its key ID and issuer ID in RevenueCat → Snowdoku → Apps → Snowdoku (App Store). RevenueCat can't verify real purchases without it.
-- [ ] **App Store Server Notifications:** copy the URL from that RevenueCat app page into App Store Connect → App Information → App Store Server Notifications (production and sandbox), so renewals and cancellations reach RevenueCat right away.
+- [x] **In-App Purchase key in RevenueCat:** App Store Connect → Users and Access → Integrations → In-App Purchase → generate a key, then upload the `.p8` with its key ID and issuer ID in RevenueCat → Snowdoku → Apps → Snowdoku (App Store). RevenueCat can't verify real purchases without it.
+- [x] **App Store Server Notifications:** copy the URL from that RevenueCat app page into App Store Connect → App Information → App Store Server Notifications (production and sandbox), so renewals and cancellations reach RevenueCat right away.
 - [ ] **Paid Apps Agreement** active in App Store Connect → Business (with banking and tax), or the App Store won't sell the subscriptions.
 - [x] **Listing text** (Dec 8, 2026): description with the Terms of Use and privacy links, keywords, promotional text and App Review notes saved to the 0.1 draft. Still to do: App Review contact name, phone and email (App Store Connect → the version → App Review Information).
 - [ ] **First submission:** on the version page, add both subscriptions under In-App Purchases and Subscriptions before submitting; a first subscription can only go to review with an app version.
-- [ ] **App Store Connect → App Privacy:** add Purchases → Purchase History (app functionality, not tracking) for RevenueCat, alongside the ads' answers.
+- [x] **App Store Connect → App Privacy:** add Purchases → Purchase History (app functionality, not tracking) for RevenueCat, alongside the ads' answers.
 - [x] **Try a sandbox purchase** on a device with a sandbox account (Settings → Developer → Sandbox Apple Account): bought on Dec 8, 2026, and the banner disappeared. A sandbox account must belong to this team; one from another team gets "not authorized".
 - [x] **Lapse:** cancel in the sandbox (renewals run fast there) and check the banner comes back after it expires and the app is relaunched.
 - [x] **Restore:** delete and reinstall, then Settings → Snowdoku Plus → Restore Purchases.
