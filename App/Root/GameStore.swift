@@ -65,6 +65,11 @@ final class GameStore {
     /// The unfinished game in a slot, if there is one.
     func savedGame(_ slot: GameSlot) -> SavedGame? { saved[slot.key] }
 
+    /// The unfinished Free Play games of a tier's levels, most recently played first.
+    func savedGames(in tier: Difficulty) -> [SavedGame] {
+        Level.levels(in: tier).compactMap { savedGame(.random($0)) }.sorted { $0.savedAt > $1.savedAt }
+    }
+
     /// Saves the current game into its slot, or clears the slot once the game is finished.
     func save() {
         guard let g = game else { return }
@@ -98,8 +103,7 @@ final class GameStore {
         switch slot {
         case .campaign: lastActivity = .campaign
         case .imported: lastActivity = .imported
-        case .random:
-            if let l = saved[slot.key]?.record.level ?? game?.level { lastActivity = .freePlayLevel(l) }
+        case .random(let l): lastActivity = .freePlayLevel(l)
         default: break
         }
     }
@@ -177,11 +181,22 @@ final class GameStore {
         start(p)
     }
 
-    /// Serves a puzzle from all of a tier's levels, each level equally likely ("All Medium").
+    /// Serves a puzzle from all of a tier's levels, each level equally likely ("All Medium"). Each
+    /// level keeps its own game, so it picks among the levels with no unfinished game, and replaces
+    /// one only when every level has one.
     func newGame(all difficulty: Difficulty) async {
         defer { lastActivity = .freePlay(difficulty) }
-        if let p = PuzzleBank.random(all: difficulty) { start(p); return }
-        await newGame(Level.levels(in: difficulty).randomElement() ?? .master3)
+        let levels = allLevels(difficulty)
+        if let p = PuzzleBank.random(among: levels) { start(p); return }
+        await newGame(levels.randomElement() ?? .master3)
+    }
+
+    /// The levels "All" picks from: the tier's playable levels that have no unfinished game, or
+    /// all of them when every one does.
+    func allLevels(_ difficulty: Difficulty) -> [Level] {
+        let levels = Self.playableLevels(difficulty)
+        let free = levels.filter { savedGame(.random($0)) == nil }
+        return free.isEmpty ? levels : free
     }
 
     /// A puzzle that requires a specific technique, for practice from the technique library.
@@ -344,10 +359,10 @@ final class GameStore {
             if let s = savedGame(.campaign) { return .resume(s) }
             if let n = campaign.nextStep { return .campaign(n.chapter, n.step) }
         case .freePlay(let d):
-            if let s = savedGame(.random(d)) { return .resume(s) }
+            if let s = savedGames(in: d).first { return .resume(s) }
             return GameStore.playable.contains(d) ? .newGameAll(d) : .newGameAll(.master)
         case .freePlayLevel(let l):
-            if let s = savedGame(.random(l.tier)) { return .resume(s) }
+            if let s = savedGame(.random(l)) { return .resume(s) }
             return .newGame(GameStore.playableLevel(l))
         case .imported:
             if let s = savedGame(.imported) { return .resume(s) }

@@ -27,11 +27,11 @@ enum PuzzleBank {
         return byLevel[l]?.randomElement(using: &rng)?.generated(.random(using: &rng))
     }
 
-    /// A random puzzle from all of a tier's levels: a level with puzzles, each equally likely
+    /// A random puzzle from some levels (an "All" game): a level with puzzles, each equally likely
     /// (however many puzzles it has), then a puzzle of it, randomly transformed.
-    static func random(all d: Difficulty) -> GeneratedPuzzle? {
+    static func random(among levels: [Level]) -> GeneratedPuzzle? {
         var rng = SystemRandomNumberGenerator()
-        guard let level = Level.levels(in: d).filter(hasPuzzles).randomElement(using: &rng) else { return nil }
+        guard let level = levels.filter(hasPuzzles).randomElement(using: &rng) else { return nil }
         return byLevel[level]?.randomElement(using: &rng)?.generated(.random(using: &rng))
     }
 

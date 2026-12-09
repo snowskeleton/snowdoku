@@ -26,9 +26,26 @@ enum SavedGames {
     static func load() -> [String: SavedGame] {
         for k in oldKeys where defaults.object(forKey: k) != nil { defaults.removeObject(forKey: k) }
         guard let data = defaults.data(forKey: key) else { return [:] }
-        do { return try JSONDecoder().decode([String: SavedGame].self, from: data) } catch {
+        let all: [String: SavedGame]
+        do { all = try JSONDecoder().decode([String: SavedGame].self, from: data) } catch {
             Metrics.report(SavedDataError(key, error)); return [:]
         }
+        let moved = rekeyed(all)
+        if Set(moved.keys) != Set(all.keys) { store(moved) }
+        return moved
+    }
+
+    /// Every game under its slot's current key. Free Play once kept one game per tier
+    /// ("random.medium"); now each level has its own ("random.medium2"), so a tier's game moves to
+    /// the level it was for. Where two games land on one key, the more recently played stays.
+    static func rekeyed(_ all: [String: SavedGame]) -> [String: SavedGame] {
+        var out: [String: SavedGame] = [:]
+        for s in all.values {
+            let k = s.record.slot.key
+            if let other = out[k], other.savedAt >= s.savedAt { continue }
+            out[k] = s
+        }
+        return out
     }
 
     static func store(_ all: [String: SavedGame]) {
