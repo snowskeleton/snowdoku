@@ -19,7 +19,7 @@ struct PlusView: View {
             }
             if plus.isActive {
                 Section {
-                    Label("You're subscribed. Thank you!", systemImage: "checkmark.seal.fill")
+                    Label(Plus.thanks, systemImage: "checkmark.seal.fill")
                     Button("Manage Subscription") { showManage = true }
                 } footer: {
                     Text("Change plans or cancel in your App Store account.")

@@ -14,7 +14,7 @@ struct SettingsView: View {
                     Label("Snowdoku Plus", systemImage: "sparkles")
                 }
             } footer: {
-                Text(Plus.shared.isActive ? "Subscribed. No ads." : "Play without ads.")
+                Text(Plus.shared.isActive ? Plus.thanks : "Play without ads.")
             }
             #endif
             PlayStylePicker()

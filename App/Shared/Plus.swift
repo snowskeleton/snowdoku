@@ -11,6 +11,8 @@ import SwiftUI
 final class Plus {
     static let shared = Plus()
     static let entitlement = "plus"
+    /// Shown to subscribers on Home and in Settings.
+    static let thanks: LocalizedStringKey = "Thank you for supporting Snowdoku :)"
     private static let activeKey = "plusActive"
 
     /// Subscribed. Remembered between launches, so the banner doesn't flash in before RevenueCat answers.

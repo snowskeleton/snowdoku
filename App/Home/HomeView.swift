@@ -9,6 +9,15 @@ struct HomeView: View {
 
     var body: some View {
         List {
+            #if os(iOS)
+            if Plus.shared.isActive {
+                Section {} header: {
+                    Text(Plus.thanks)
+                        .font(.subheadline)
+                        .textCase(nil)
+                }
+            }
+            #endif
             if let action = store.continueAction {
                 Section {
                     Button { Task { await store.performContinue() } } label: {
