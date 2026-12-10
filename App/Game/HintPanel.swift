@@ -5,6 +5,8 @@ struct HintPanel: View {
     @Bindable var game: Game
     /// The technique page opened from the hint, in a sheet over the game.
     @State private var learning: Technique?
+    /// How far the panel is being dragged down; past a short way, letting go closes it.
+    @State private var drag = 0.0
 
     var body: some View {
         if let h = game.hint {
@@ -14,13 +16,15 @@ struct HintPanel: View {
                     Text(text(h)).fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("hintText")
                     Spacer(minLength: 0)
-                    Button("Close hint", systemImage: "xmark", action: close)
+                    Button("Close hint", systemImage: "xmark.circle.fill", action: close)
                         .labelStyle(.iconOnly)
                         .buttonStyle(.plain)
+                        .font(.title2)
+                        .symbolRenderingMode(.hierarchical)
                         .foregroundStyle(.secondary)
-                        .frame(minWidth: 44, minHeight: 44)
+                        .frame(minWidth: 52, minHeight: 52)
                         .contentShape(.rect)
-                        .padding(-12) // keep the 44pt target without pushing the text down
+                        .padding(-14) // keep the big target without pushing the text down
                 }
                 HStack {
                     if h.steps, h.level < .answer {
@@ -49,6 +53,14 @@ struct HintPanel: View {
                     .strokeBorder(Color.primary.opacity(0.08))
             }
             .shadow(color: .black.opacity(0.18), radius: 12, y: 4)
+            // Swipe down to close, as with a sheet.
+            .offset(y: drag)
+            .gesture(DragGesture(minimumDistance: 12)
+                .onChanged { drag = max(0, $0.translation.height) }
+                .onEnded { e in
+                    if e.translation.height > 40 || e.predictedEndTranslation.height > 120 { close() }
+                    withAnimation(.spring(duration: 0.25)) { drag = 0 }
+                })
             .sheet(item: $learning, onDismiss: game.resumeClock) { t in
                 NavigationStack {
                     TechniqueDetailView(technique: t, showsPractice: false)

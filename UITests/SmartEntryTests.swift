@@ -63,7 +63,7 @@ final class SmartEntryTests: XCTestCase {
 
     func testTappingTheLastNoteLeftEntersIt() {
         launch()
-        app.buttons["Fill"].tap()
+        app.fill()
         XCTAssertEqual(label(2, 3), "Row 2, column 3, notes 2 4 7")
         tapNote(4, 2, 3)
         tapNote(7, 2, 3)
@@ -100,7 +100,7 @@ final class SmartEntryTests: XCTestCase {
 
     func testCellFirstNoteEntry() {
         launch()
-        app.buttons["Fill"].tap()
+        app.fill()
         cell(2, 3).tap()
         key(4).tap()
         key(7).tap()
@@ -113,7 +113,7 @@ final class SmartEntryTests: XCTestCase {
 
     func testRemovingANoteNeverFillsAnotherCell() {
         launch()
-        app.buttons["Fill"].tap()
+        app.fill()
         // Row 3's 1s are r3c1 and r3c7. Taking r3c7's out leaves r3c1 the row's only 1, but
         // it stays a note until the player taps it.
         tapNote(1, 3, 7)
@@ -125,7 +125,7 @@ final class SmartEntryTests: XCTestCase {
 
     func testHiddenSingleInAColumn() {
         launch()
-        app.buttons["Fill"].tap()
+        app.fill()
         // Column 2's 4s are r2c2 and r9c2.
         tapNote(4, 2, 2)
         XCTAssertEqual(label(9, 2), "Row 9, column 2, notes 1 2 4 5")
@@ -135,7 +135,7 @@ final class SmartEntryTests: XCTestCase {
 
     func testHiddenSingleInABox() {
         launch()
-        app.buttons["Fill"].tap()
+        app.fill()
         // Box 6's 2s are r4c8 and r5c8.
         tapNote(2, 5, 8)
         XCTAssertEqual(label(4, 8), "Row 4, column 8, notes 2 4 5 9")
@@ -145,7 +145,7 @@ final class SmartEntryTests: XCTestCase {
 
     func testAHiddenSingleRightAfterFill() {
         launch()
-        app.buttons["Fill"].tap()
+        app.fill()
         // r5c3 is box 4's only 6 from the start.
         tapNote(6, 5, 3)
         XCTAssertEqual(label(5, 3), "Row 5, column 3, 6")
@@ -169,7 +169,7 @@ final class SmartEntryTests: XCTestCase {
 
     func testOffTapsOnlyToggle() {
         launch(fill: false)
-        app.buttons["Fill"].tap()
+        app.fill()
         tapNote(1, 3, 7)
         tapNote(1, 3, 1)
         XCTAssertEqual(label(3, 1), "Row 3, column 1, notes 2")
@@ -181,7 +181,7 @@ final class SmartEntryTests: XCTestCase {
 
     func testUndoTakesBackTheDigitAndRestoresTheNotes() {
         launch()
-        app.buttons["Fill"].tap()
+        app.fill()
         tapNote(1, 3, 7)
         tapNote(1, 3, 1)
         XCTAssertEqual(label(3, 1), "Row 3, column 1, 1")
@@ -208,7 +208,7 @@ final class SmartEntryTests: XCTestCase {
 
     func testOnePadArmedDigit() {
         launch("onePad")
-        app.buttons["Fill"].tap()
+        app.fill()
         key(4).tap()   // nothing selected: arms the 4's note
         cell(2, 2).tap()
         XCTAssertEqual(label(9, 2), "Row 9, column 2, notes 1 2 4 5")
@@ -218,7 +218,7 @@ final class SmartEntryTests: XCTestCase {
 
     func testOnePadSelectedCell() {
         launch("onePad")
-        app.buttons["Fill"].tap()
+        app.fill()
         cell(2, 3).tap()
         key(4).tap()
         key(7).tap()
@@ -228,7 +228,7 @@ final class SmartEntryTests: XCTestCase {
 
     func testTheDigitsKeyTakesOutTheDigitItEntered() {
         launch("onePad")
-        app.buttons["Fill"].tap()
+        app.fill()
         cell(5, 3).tap()
         key(6).tap()
         XCTAssertEqual(label(5, 3), "Row 5, column 3, 6", "box 4's only 6")
@@ -252,7 +252,7 @@ final class SmartEntryTests: XCTestCase {
 
     func testOnePadDigitsModeIsUnchanged() {
         launch("onePad")
-        app.buttons["Fill"].tap()
+        app.fill()
         cell(3, 1).tap()
         XCTAssertEqual(label(3, 1), "Row 3, column 1, notes 1 2")
     }

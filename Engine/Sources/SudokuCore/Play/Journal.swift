@@ -411,3 +411,42 @@ extension Journal: Codable {
         }
     }
 }
+
+// MARK: Transforming
+
+extension Journal {
+    /// The same game seen through `t` (rotated, mirrored, relabeled…): the start, every entry
+    /// and every cell and digit they name, moved and relabeled. Nothing is added or dropped, so
+    /// undo, redo, counts and everything folded from them come out the same.
+    public func transformed(by t: GridTransform) -> Journal {
+        func state(_ s: CellState) -> CellState { CellState(value: t.digit(s.value), notes: t.mask(s.notes), style: s.style) }
+        var j = Journal(start: t.cells(start.map(state)))
+        j.entries = entries.map { e in
+            switch e.kind {
+            case .action(let a):
+                let changes = a.changes.map { Change(cell: t.cell($0.cell), before: state($0.before), after: state($0.after), cause: $0.cause) }
+                return Entry(t: e.t, .action(Action(source: a.source, command: a.command.transformed(by: t), changes: changes)))
+            case .mistake(let m):
+                return Entry(t: e.t, .mistake(t.candidate(m)))
+            default:
+                return e
+            }
+        }
+        j.rebuild()
+        return j
+    }
+}
+
+extension Command {
+    /// The command with its cells and digits moved by `t`.
+    public func transformed(by t: GridTransform) -> Command {
+        switch self {
+        case let .place(d, c): .place(digit: t.digit(d), cell: t.cell(c))
+        case let .toggleNote(d, c, k, confirms): .toggleNote(digit: t.digit(d), cell: t.cell(c), kind: k, confirms: confirms)
+        case let .setNote(d, cells, adding, k): .setNote(digit: t.digit(d), cells: cells.map(t.cell), adding: adding, kind: k)
+        case let .clear(cells): .clear(cells: cells.map(t.cell))
+        case let .restyle(cells, k): .restyle(cells: cells.map(t.cell), kind: k)
+        default: self
+        }
+    }
+}

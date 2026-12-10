@@ -86,6 +86,10 @@ public struct GridTransform: Hashable, Sendable, Codable {
     public var colOrder: [Int]
     public var transpose: Bool
 
+    public init(digitMap: [UInt8], rowOrder: [Int], colOrder: [Int], transpose: Bool) {
+        self.digitMap = digitMap; self.rowOrder = rowOrder; self.colOrder = colOrder; self.transpose = transpose
+    }
+
     public static let identity = GridTransform(digitMap: Array(0...9).map(UInt8.init), rowOrder: Array(0..<9), colOrder: Array(0..<9), transpose: false)
 
     public static func random<R: RandomNumberGenerator>(using rng: inout R) -> GridTransform {

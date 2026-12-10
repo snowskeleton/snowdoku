@@ -10,10 +10,12 @@ struct GameInputArea: View {
 
     var body: some View {
         VStack(spacing: 12) {
-            // One pad carries its own Undo / Fill / Hint keys.
+            // One pad carries its own Undo / Redo / Hint keys; the highlighter and the menu sit above it.
             if padLayout == .twoPads {
                 ControlsView(game: game)
                     .overlay(alignment: .bottom) { coachPanel }
+            } else {
+                OnePadToolbar(game: game)
             }
             DigitPads(game: game)
                 .overlay(alignment: .top) {
@@ -23,6 +25,20 @@ struct GameInputArea: View {
                             .overlay(alignment: .bottom) { coachPanel.padding(.bottom, 8) }
                     }
                 }
+        }
+        // Under a hint every control is locked, and a tap anywhere on them closes the hint, so a
+        // stray tap meant for the hint's close button never undoes a move.
+        .disabled(game.hint != nil)
+        .overlay {
+            if game.hint != nil {
+                Color.clear
+                    .contentShape(.rect)
+                    .onTapGesture { withAnimation { game.hint = nil } }
+                    // Gone the moment the hint is: a fading catcher would eat the next tap.
+                    .allowsHitTesting(game.hint != nil)
+                    .transition(.identity)
+                    .accessibilityHidden(true)
+            }
         }
         .overlay(alignment: .bottom) {
             if game.hint != nil {

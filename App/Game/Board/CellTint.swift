@@ -18,6 +18,8 @@ struct CellTint {
     /// Hint colors (wrong, placement, pattern cell) and the hint's houses.
     var hint: Double { level(light: 0.35, dark: 0.45) }
     var hintHouse: Double { level(light: 0.16, dark: 0.24) }
+    /// The player's own highlight colors.
+    var player: Double { level(light: 0.40, dark: 0.50) }
     var conflict: Double { level(light: 0.18, dark: 0.28) }
     /// Cells outside a spotlight question.
     var outside: Double { level(light: 0.14, dark: 0.22) }

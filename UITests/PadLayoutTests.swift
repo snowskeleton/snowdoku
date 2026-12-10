@@ -26,7 +26,7 @@ final class PadLayoutTests: XCTestCase {
         XCTAssertFalse(app.buttons["Note 4"].exists, "one pad: no separate notes pad")
         XCTAssertFalse(app.buttons["Erase"].exists, "one pad drops Erase")
         let undo = app.buttons["Undo"], hint = app.buttons["Hint"]
-        XCTAssertTrue(undo.exists && app.buttons["Fill"].exists && hint.exists)
+        XCTAssertTrue(undo.exists && app.buttons["Redo"].exists && hint.exists)
         XCTAssertGreaterThan(undo.frame.minX, app.buttons["Center"].frame.maxX, "actions come after the mode keys")
         if undo.frame.minY == app.buttons["Digits"].frame.minY && hint.frame.minY == undo.frame.minY {
             XCTAssertGreaterThan(hint.frame.minX, undo.frame.maxX, "wide: one row of keys")

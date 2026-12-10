@@ -81,6 +81,7 @@ struct GameView: View {
         // Every edit (notes too) changes the undo history; digits placed by other means change values.
         .onChange(of: game.values) { store.save() }
         .onChange(of: game.revision) { store.save() }
+        .onChange(of: game.highlights) { store.save() }
         .onChange(of: autoCompletePref) { game.refreshAutoComplete() }
         .onChange(of: autoCompleteThreshold) { game.refreshAutoComplete() }
         .sensoryFeedback(.success, trigger: game.isComplete)
@@ -132,7 +133,10 @@ struct GameView: View {
         case .leftArrow: game.moveSelection(dr: 0, dc: -1, kind: moveKind(press))
         case .rightArrow: game.moveSelection(dr: 0, dc: 1, kind: moveKind(press))
         case .delete, .deleteForward: game.erase()
-        case .escape: game.clearSelection()
+        case .escape:
+            if game.hint != nil { withAnimation { game.hint = nil } }
+            else if game.highlighting != nil { game.highlighting = nil }
+            else { game.clearSelection() }
         default:
             switch press.characters.lowercased() {
             case "h": showHint()

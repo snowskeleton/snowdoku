@@ -35,4 +35,6 @@ struct GameRecord: Codable {
     var unrevealed: Candidate?
     /// A puzzle the player imported (missing for every other game).
     var imported: Bool? = nil
+    /// The player's cell colors (`Game.highlights`), missing when there are none.
+    var highlights: [UInt8]? = nil
 }

@@ -122,6 +122,14 @@ extension GameStore {
         case "setArmed": g.armed = a["digit"] == nil ? nil : ArmedDigit(digit: digit, small: flag("small"), kind: noteKind())
         case "setPadMode": g.padMode = padMode()
         case "closeHint": g.hint = nil
+        case "setHighlighting":
+            let v = a["brush"] as? Int ?? 0
+            g.highlighting = !flag("on") ? nil : HighlightColor(rawValue: UInt8(v)).map { .color($0) } ?? .eraser
+        case "clearHighlights": g.clearHighlights()
+        case "restart": g.restart()
+        case "shuffle":
+            guard let map = a["digitMap"] as? [Int], let rows = a["rowOrder"] as? [Int], let cols = a["colOrder"] as? [Int] else { return false }
+            g.shuffle(GridTransform(digitMap: map.map(UInt8.init), rowOrder: rows, colOrder: cols, transpose: flag("transpose")))
         case "closeCoach": g.coach = nil
         case "setDrillState": g.drillState = DrillState(rawValue: a["state"] as? String ?? "") ?? g.drillState
         default: return false

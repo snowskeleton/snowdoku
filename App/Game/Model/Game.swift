@@ -12,9 +12,10 @@ import SudokuCore
 @Observable @MainActor
 final class Game {
     let id: UUID
-    let puzzle: Grid
-    let solution: Grid
-    let givens: CellSet
+    /// The puzzle as the player sees it: Shuffle (`shuffle`) can turn, mirror or relabel it.
+    private(set) var puzzle: Grid
+    private(set) var solution: Grid
+    private(set) var givens: CellSet
     let difficulty: Difficulty
     /// A rated puzzle's level (`Rating.level`); nil for campaign games and drills.
     let level: Level?
@@ -67,6 +68,18 @@ final class Game {
     /// Two or more cells selected by dragging with nothing armed (`selected` is the first of them).
     /// Pad digits, Erase and the note-style switch then apply to all of them at once.
     private(set) var multiSelection = CellSet()
+
+    /// The player's own cell colors (`HighlightColor` raw values, 0 = none).
+    private(set) var highlights = Array(repeating: UInt8(0), count: 81)
+    /// While set, board taps and drags paint cells with this brush instead of entering digits.
+    var highlighting: HighlightBrush? {
+        didSet {
+            guard highlighting != oldValue else { return }
+            if highlighting != nil { selected = nil; armed = nil; lastDigit = nil }
+            traceSet("setHighlighting", ["brush": Int(highlighting?.value ?? 0), "on": highlighting != nil])
+        }
+    }
+    func highlight(_ c: Int) -> HighlightColor? { HighlightColor(rawValue: highlights[c]) }
     /// Every selected cell: the multi-selection, else the selected cell.
     var selectedCells: [Int] { multiSelection.isEmpty ? (selected.map { [$0] } ?? []) : multiSelection.array }
     var armed: ArmedDigit? {
@@ -236,6 +249,7 @@ final class Game {
         moves = r.moves ?? []
         firstRun = r.firstRun
         unrevealed = r.unrevealed
+        if let h = r.highlights, h.count == 81 { highlights = h }
         refreshAutoComplete()
         if let d = drill, drillState == .searching {
             if spotlight != nil { drillTargets = d.targets(); prepareSpotlight() } else { loadDrillTargets() }
@@ -248,7 +262,8 @@ final class Game {
                    difficulty: difficulty, level: level, techniqueLevel: techniqueLevel, hardest: hardest,
                    techniques: techniques, dailyKey: dailyKey, practice: practice, completed: isComplete,
                    drill: drill, drillState: drill == nil ? nil : drillState, moves: moves, campaign: campaign,
-                   spotlight: spotlight, firstRun: firstRun, unrevealed: unrevealed, imported: imported ? true : nil)
+                   spotlight: spotlight, firstRun: firstRun, unrevealed: unrevealed, imported: imported ? true : nil,
+                   highlights: highlights.contains { $0 != 0 } ? highlights : nil)
     }
 
     var title: String {
@@ -430,6 +445,55 @@ final class Game {
         historyMoved()
     }
 
+    // MARK: Game menu
+
+    /// Takes the board back to the start, notes and all, for good (no redo). The clock and the
+    /// counts of mistakes and hints carry on: a restart isn't a new game.
+    func restart() {
+        let t = trace("restart"); defer { t.end() }
+        guard !autoCompleting, !isComplete, journal.cursor > 0 else { return }
+        journal.rewind(journal.cursor, at: elapsed())
+        highlights = Array(repeating: 0, count: 81)
+        historyMoved()
+    }
+
+    var hasHighlights: Bool { highlights.contains { $0 != 0 } }
+
+    func clearHighlights() {
+        let t = trace("clearHighlights"); defer { t.end() }
+        highlights = Array(repeating: 0, count: 81)
+    }
+
+    /// Drills and lessons ask about one position as it was found, so only games can be shuffled.
+    var canShuffle: Bool { drill == nil && !isComplete }
+
+    /// Shows the same game turned, mirrored or relabeled (`GridTransform`): the puzzle, its
+    /// solution, every move so far (`Journal.transformed`) and the player's highlights move with
+    /// it, so nothing is lost, undo included. A fresh look for a player who's stuck.
+    func shuffle(_ tr: GridTransform) {
+        let t = trace("shuffle", ["digitMap": tr.digitMap.map(Int.init), "rowOrder": tr.rowOrder, "colOrder": tr.colOrder,
+                                  "transpose": tr.transpose]); defer { t.end() }
+        guard canShuffle, !autoCompleting else { return }
+        hint = nil
+        lastHint = nil
+        coach = nil
+        highlighting = nil
+        puzzle = tr.apply(puzzle)
+        solution = tr.apply(solution)
+        givens = CellSet(givens.map(tr.cell))
+        journal = journal.transformed(by: tr)
+        highlights = tr.cells(highlights)
+        unrevealed = unrevealed.map(tr.candidate)
+        if var run = firstRun, run.digit != 0 { run.digit = tr.digit(run.digit); firstRun = run }
+        if var s = segment { s.values = tr.cells(s.values.map(tr.digit)); segment = s }
+        let sel = selected.map(tr.cell)
+        selected = sel
+        lastCell = lastCell.map(tr.cell)
+        lastDigit = lastDigit.map(tr.digit)
+        if let a = armed { armed = ArmedDigit(digit: tr.digit(a.digit), mode: a.mode) }
+        refreshAutoComplete()
+    }
+
     // MARK: Input
 
     /// Tapping a cell applies the armed digit, or toggles selection.
@@ -437,6 +501,10 @@ final class Game {
     func tapCell(_ c: Int, asNote: Bool = false) {
         let t = trace("tapCell", ["cell": c, "asNote": asNote]); defer { t.end() }
         guard !autoCompleting, inSpotlight(c) else { return }
+        if let b = highlighting {
+            highlights[c] = highlights[c] == b.value ? 0 : b.value
+            return
+        }
         if let a = armed {
             enter(a.digit, a.mode, at: c, asNote: asNote)
             return
@@ -468,6 +536,7 @@ final class Game {
     func tapDigit(_ d: Int, mode: EntryMode) {
         let t = trace("tapDigit", ["digit": d, "small": mode.isNote, "kind": (mode.noteKind ?? .grid).rawValue]); defer { t.end() }
         guard !autoCompleting else { return }
+        highlighting = nil
         if !multiSelection.isEmpty {
             applyToSelection(d, kind: mode.noteKind ?? Prefs.noteNotation.kind)
             return
@@ -661,6 +730,8 @@ final class Game {
         var onePad: Bool
         var edit: Edit?
         var visited = CellSet()
+        /// A highlighter drag: the value every cell it crosses gets.
+        var paint: UInt8?
     }
     private var stroke: Stroke?
 
@@ -674,6 +745,8 @@ final class Game {
         let t = trace("beginStroke", ["cell": c, "onePad": onePad]); defer { t.end() }
         guard !autoCompleting, !isComplete, inSpotlight(c) else { return }
         stroke = Stroke(start: c, onePad: onePad)
+        // A highlighter drag paints (or, starting on a cell already this color, clears) every cell it crosses.
+        if let b = highlighting { stroke?.paint = highlights[c] == b.value ? 0 : b.value }
     }
 
     /// The drag has left its first cell: it's a drag. Select the first cell, or apply the armed
@@ -710,6 +783,17 @@ final class Game {
     func extendStroke(to c: Int) {
         let t = trace("extendStroke", ["cell": c]); defer { t.end() }
         guard var s = stroke, !isComplete, !s.visited.contains(c) else { return }
+        if let v = s.paint {
+            if s.visited.isEmpty {
+                guard c != s.start else { return }
+                s.visited.insert(s.start)
+                highlights[s.start] = v
+            }
+            s.visited.insert(c)
+            highlights[c] = v
+            stroke = s
+            return
+        }
         // Drag to add notes off: the drag stays a tap on its first cell (`endStroke`).
         guard Prefs.dragNotes else { return }
         if s.visited.isEmpty {
@@ -777,7 +861,7 @@ final class Game {
     func switchEntryMode(onePad: Bool) {
         let t = trace("switchEntryMode", ["onePad": onePad]); defer { t.end() }
         // The smart pad only enters notes: there's no mode to switch.
-        guard !autoCompleting, !isComplete, !usesSmartPad else { return }
+        guard !autoCompleting, !isComplete, !usesSmartPad, highlighting == nil else { return }
         if onePad {
             padMode = padMode == .digits ? lastNoteMode : .digits
         } else if let a = armed {
@@ -1015,6 +1099,7 @@ final class Game {
         }
         guard mayMove() else { return }
         coach = nil
+        highlighting = nil
         // Rereading the hint on an unchanged board isn't another hint.
         if let last = lastHint, last.values == values, last.notes == notes {
             hint = last.session

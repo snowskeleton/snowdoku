@@ -14,4 +14,20 @@ extension XCUIApplication {
         app.launchEnvironment["SNOWDOKU_CLASSIC_PADS"] = "1"
         return app
     }
+
+    /// Picks `item` from the game menu (•••), waiting for the menu to open.
+    func gameMenu(_ item: String, file: StaticString = #filePath, line: UInt = #line) {
+        buttons["Game menu"].firstMatch.tap()
+        let b = buttons[item].firstMatch
+        XCTAssertTrue(b.waitForExistence(timeout: 5), "the game menu offers \(item)", file: file, line: line)
+        b.tap()
+    }
+
+    /// Fill (from the game menu): fills notes, or takes Fill's notes back out once they're in.
+    func fill(file: StaticString = #filePath, line: UInt = #line) {
+        buttons["Game menu"].firstMatch.tap()
+        let fill = buttons["Fill Notes"].firstMatch, unfill = buttons["Unfill Notes"].firstMatch
+        XCTAssertTrue(fill.waitForExistence(timeout: 5) || unfill.exists, "the game menu offers Fill", file: file, line: line)
+        (fill.exists ? fill : unfill).tap()
+    }
 }

@@ -23,6 +23,10 @@ struct DigitPads: View {
             }
         }
         .disabled(game.isComplete)
+        // While highlighting, the palette covers the pads.
+        .overlay {
+            if game.highlighting != nil { HighlightPalette(game: game) }
+        }
         // Past this size the pads would squeeze the board too much.
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
@@ -57,7 +61,7 @@ struct DigitPads: View {
         }
     }
 
-    /// One set of digits, then a column of mode keys and a column of actions (Undo, Fill, Hint; the
+    /// One set of digits, then a column of mode keys and a column of actions (Undo, Redo, Hint; the
     /// controls row is hidden in this layout), all the same size. When wide, the same keys in one row.
     /// Keys keep one height in every mode so nothing jumps, and skip the remaining counts.
     /// The smart pad has no mode keys: its big digits enter notes.
@@ -99,16 +103,16 @@ struct DigitPads: View {
         ModeKey(title: m.title(notation), mode: m, on: game.padMode.shown(notation) == m, height: height) { game.choosePadMode(m) }
     }
 
-    /// Undo, Fill or Hint (no Erase in this layout: tapping a cell's digit again clears it).
+    /// Undo, Redo or Hint (no Erase in this layout: tapping a cell's digit again clears it). The
+    /// highlighter and the game menu sit in the row above the pad (`GameInputArea`).
     @ViewBuilder func actionKey(_ i: Int, height: Double) -> some View {
         switch i {
         case 0:
             ActionKey(title: "Undo", systemImage: "arrow.uturn.backward", height: height, action: game.undo)
                 .disabled(!game.canUndo)
         case 1:
-            FillControl(game: game) { tap in
-                ActionKey(title: game.canUnfill ? "Unfill" : "Fill", systemImage: game.fillSymbol, height: height, action: tap)
-            }
+            ActionKey(title: "Redo", systemImage: "arrow.uturn.forward", height: height, action: game.redo)
+                .disabled(!game.canRedo)
         default:
             ActionKey(title: "Hint", systemImage: "lightbulb", height: height) { withAnimation { game.requestHint() } }
         }

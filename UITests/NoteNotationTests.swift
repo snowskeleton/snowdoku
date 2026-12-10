@@ -35,7 +35,7 @@ final class NoteNotationTests: XCTestCase {
 
     func testAutoFill() {
         launch("auto")
-        app.buttons["Fill"].tap()
+        app.fill()
         // r1c3 can be 1 2 4; r3c1 can be 1 2.
         XCTAssertEqual(cell(1, 3).label, "Row 1, column 3, centered notes 1 2 4")
         XCTAssertEqual(cell(3, 1).label, "Row 3, column 1, centered notes 1 2")
@@ -67,7 +67,7 @@ final class NoteNotationTests: XCTestCase {
 
     func testManualUsesTheGrid() {
         launch("manual")
-        app.buttons["Fill"].tap()
+        app.fill()
         XCTAssertEqual(cell(1, 3).label, "Row 1, column 3, notes 1 2 4")
     }
 }

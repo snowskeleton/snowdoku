@@ -70,8 +70,9 @@ Every test launches the app with `XCUIApplication.forTesting()` (`UITests/XCUIAp
 | Change touches | Run |
 |---|---|
 | Board, cell selection, digit entry (`Game/Board/`, `Game/Model/`) | `BoardInputTests`, `DragInputTests`, `LongPressModeTests`, `PointerInputTests`, `TypoProtectionTests`, `SmartEntryTests`, `AdaptiveTapTests` |
-| Pads, controls, layout (`DigitPads`, `ControlsView`, `ActionKey`, `ModeKey`, `GameInputArea`, `PadLayout`) | `PadLayoutTests`, `WideLayoutTests`, `HintPanelTests`, `BoardInputTests`, `FillOptionsTests` |
-| Notes and note style (`NoteNotation`, Fill, `FillControl`) | `NoteNotationTests`, `SmartEntryTests`, `DragInputTests`, `FillOptionsTests` (logic: `FillToggleTests`) |
+| Pads, controls, layout (`DigitPads`, `ControlsView`, `ActionKey`, `ModeKey`, `GameInputArea`, `OnePadToolbar`, `PadLayout`) | `PadLayoutTests`, `WideLayoutTests`, `HintPanelTests`, `BoardInputTests`, `FillOptionsTests`, `GameMenuTests` |
+| Game menu, highlighter, Shuffle, Restart (`GameMenu`, `HighlightKey`, `HighlightPalette`) | `GameMenuTests`, `FillOptionsTests` (logic: `GameMenuGameTests`; the journal's transform: engine `JournalTransformTests`) |
+| Notes and note style (`NoteNotation`, Fill) | `NoteNotationTests`, `SmartEntryTests`, `DragInputTests`, `FillOptionsTests` (logic: `FillToggleTests`) |
 | Hints (`HintPanel`, `HintEngine` use) | `HintPanelTests`, `TechniqueSearchTests` |
 | Finish pill / completion | `AutoCompleteTests` |
 | Settings pages and Play style (`App/Settings/`) | `SettingsTests`, plus the class for that setting (`TypoProtectionTests`, `SmartEntryTests`, `NoteNotationTests`, `PadLayoutTests`); presets' logic: `PlayStyleTests` |

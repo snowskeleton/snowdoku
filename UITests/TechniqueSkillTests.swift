@@ -22,7 +22,7 @@ final class TechniqueSkillTests: XCTestCase {
         XCTAssertTrue(cell(app, 9, 6).waitForExistence(timeout: 10))
         // A hint counts against the move being worked on (this once crashed on an exclusivity violation).
         app.buttons["Hint"].firstMatch.tap()
-        app.buttons["Hint"].firstMatch.tap()
+        app.buttons["Show more"].tap()
         app.buttons["Close hint"].tap() // the panel floats over the pads
         cell(app, 9, 6).tap(); digit(app, 6).tap()
         cell(app, 9, 7).tap(); digit(app, 1).tap()

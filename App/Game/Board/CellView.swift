@@ -66,6 +66,8 @@ struct CellView: View {
         if ctx.clash == cell { return .red.opacity(t.hint) }
         if ctx.isSelected(cell) && !ctx.hintOnBoard { return .accentColor.opacity(t.selected) }
         if ctx.conflicts.contains(cell) { return .red.opacity(t.conflict) }
+        // The player's colors give way only to a hint's, so the two never mix.
+        if !ctx.hintOnBoard, let h = game.highlight(cell) { return h.color.opacity(t.player) }
         if ctx.highlightDigit != 0 {
             if ctx.highlightSame && v == ctx.highlightDigit { return .accentColor.opacity(t.sameDigit) }
             if ctx.highlightNotes && v == 0 && game.notes[cell] & Mask.bit(ctx.highlightDigit) != 0 { return .accentColor.opacity(t.noteDigit) }
@@ -98,7 +100,8 @@ struct CellView: View {
 
     func accessibilityText(_ v: Int) -> String {
         let pos = "Row \(cell / 9 + 1), column \(cell % 9 + 1)"
-        return base(pos, v) + (ctx.spotlight?.contains(cell) == true ? ", in focus" : "")
+        let color = game.highlight(cell).map { ", highlighted \($0.name.lowercased())" } ?? ""
+        return base(pos, v) + color + (ctx.spotlight?.contains(cell) == true ? ", in focus" : "")
     }
 
     func base(_ pos: String, _ v: Int) -> String {
