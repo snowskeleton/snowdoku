@@ -9,7 +9,7 @@ struct SolveReport: Codable, Identifiable, Equatable {
     enum Kind: String, Codable { case random, daily, practice, drill }
 
     /// Bump when the fields change, so the server can read old reports.
-    static let schema = 2
+    static let schema = 3
 
     var schema = SolveReport.schema
     /// The game's ID, so a report uploaded twice is counted once.
@@ -33,6 +33,9 @@ struct SolveReport: Codable, Identifiable, Equatable {
     /// The player's level (`SolverLevel.level`) from before this game counted; nil until they have
     /// enough clean solves.
     var solverLevel: Level?
+    /// The player's 1–5 star rating of the puzzle from the completion card, nil if they gave none
+    /// (schema 3). Sent again with the rating when it comes after the first upload.
+    var rating: Int? = nil
 }
 
 extension SolveReport {
@@ -44,7 +47,7 @@ extension SolveReport {
                   platform: Self.platform, day: DailySchedule.key(), kind: kind, puzzle: g.puzzle.string,
                   start: g.drill?.values.string, difficulty: g.difficulty, hardest: g.hardest,
                   drillTechnique: g.drill?.technique, seconds: g.elapsed(), mistakes: g.mistakes,
-                  hintsUsed: g.hintsUsed, moves: moves, solverLevel: solverLevel)
+                  hintsUsed: g.hintsUsed, moves: moves, solverLevel: solverLevel, rating: g.rating)
     }
 
     private static var platform: String {

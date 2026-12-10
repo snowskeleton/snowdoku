@@ -23,6 +23,7 @@ struct CompletionView: View {
                 Text("Techniques: \(advancedTechniques.map(\.name).formatted())")
                     .font(.footnote).multilineTextAlignment(.center).foregroundStyle(.secondary)
             }
+            if !game.isLesson { RatingStars(game: game) }
             HStack {
                 Button(game.campaign == nil ? "Home" : "Back", action: store.leaveGame).buttonStyle(.bordered)
                 Button(nextTitle, action: nextPuzzle).buttonStyle(.borderedProminent)

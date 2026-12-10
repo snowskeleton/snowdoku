@@ -167,6 +167,8 @@ final class Game {
     private var pendingMoves: [Task<Void, Never>] = []
     /// Set once the moves have gone to the statistics, so they're counted once.
     var movesRecorded = false
+    /// The player's 1–5 star rating from the completion card, if they gave one. Not saved.
+    var rating: Int?
     /// The player's opening run of one digit, for Game Center's hidden "first" achievements.
     private var firstRun: FirstDigitRun?
     /// The digit whose every missing copy the player placed before any other digit, note or hint.
