@@ -7,11 +7,18 @@ import SudokuCore
 /// Statistics are app-wide and live in `StatsStore`.
 @Observable @MainActor
 final class GameStore {
-    #if DEBUG && (os(macOS) || targetEnvironment(simulator))
-    var game: Game? { didSet { MoveLog.watch(game) } }
-    #else
-    var game: Game?
-    #endif
+    var game: Game? {
+        didSet {
+            game?.setFocused(isWindowFocused)
+            #if DEBUG && (os(macOS) || targetEnvironment(simulator))
+            MoveLog.watch(game)
+            #endif
+        }
+    }
+    /// Whether this window is the one in front (macOS); the game's clock runs only then.
+    var isWindowFocused = true {
+        didSet { game?.setFocused(isWindowFocused) }
+    }
     var isPlaying = false
     var generating: String?
     var errorMessage: String?
