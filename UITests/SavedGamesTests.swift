@@ -1,7 +1,7 @@
 import XCTest
 
-/// Each tier keeps its own unfinished game. Going back to a tier with one asks
-/// "Continue or new game?", and Continue brings back that tier's game, not the latest.
+/// Each level keeps its own unfinished game. Going back to a level with one asks
+/// "Continue or new game?", and Continue brings back that level's game, not the latest.
 final class SavedGamesTests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
 
@@ -97,7 +97,7 @@ final class SavedGamesTests: XCTestCase {
         XCTAssertEqual(cell(app, 1, 4).label, "Row 1, column 4, empty", "and the note's own step is there")
     }
 
-    func testEachTierKeepsItsGame() {
+    func testEachLevelKeepsItsGame() {
         let app = XCUIApplication.forTesting()
         app.launchArguments = ["-padLayout", "twoPads", "-noteNotation", "manual", "-resetGames"]
         app.launch()
@@ -118,9 +118,9 @@ final class SavedGamesTests: XCTestCase {
                       "Continue offers the most recent game")
         openFreePlay(app)
 
-        // Any Easy level asks, and Continue restores the Easy game with its note.
+        // Easy 2 asks, and Continue restores its game with its note.
         openTier(app, "Easy")
-        tapLevel(app, "Easy", 1)
+        tapLevel(app, "Easy", 2)
         XCTAssertTrue(app.staticTexts["Continue or new game?"].waitForExistence(timeout: 5))
         app.buttons["Continue"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Easy 2"].waitForExistence(timeout: 5))
@@ -128,11 +128,21 @@ final class SavedGamesTests: XCTestCase {
         back(app, to: "Easy")
 
         // A new game replaces it.
-        tapLevel(app, "Easy", 1)
-        XCTAssertTrue(app.buttons["New Easy 1 game"].waitForExistence(timeout: 5))
-        app.buttons["New Easy 1 game"].tap()
-        XCTAssertTrue(app.navigationBars["Easy 1"].waitForExistence(timeout: 30))
+        tapLevel(app, "Easy", 2)
+        XCTAssertTrue(app.buttons["New Easy 2 game"].waitForExistence(timeout: 5))
+        app.buttons["New Easy 2 game"].tap()
+        XCTAssertTrue(app.navigationBars["Easy 2"].waitForExistence(timeout: 30))
         XCTAssertFalse(cell(app, 1, column).label.contains("notes"))
+        back(app, to: "Easy")
+
+        // Easy 1 has its own slot: it starts at once, and Easy 2 stays in progress beside it.
+        tapLevel(app, "Easy", 1)
+        XCTAssertTrue(app.navigationBars["Easy 1"].waitForExistence(timeout: 30))
+        back(app, to: "Easy")
+        XCTAssertTrue(app.buttons["level.easy1"].label.contains("In progress"), app.buttons["level.easy1"].label)
+        XCTAssertTrue(app.buttons["level.easy2"].label.contains("In progress"), app.buttons["level.easy2"].label)
+        back(app, to: "Free Play")
+        XCTAssertTrue(app.buttons["tier.Easy"].label.contains("2 in progress"), app.buttons["tier.Easy"].label)
 
         // Saved games survive a relaunch.
         app.terminate()
@@ -142,7 +152,7 @@ final class SavedGamesTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Today's puzzle"].waitForExistence(timeout: 10))
         openFreePlay(app)
         openTier(app, "Hard")
-        tapLevel(app, "Hard", 3)
+        tapLevel(app, "Hard", 1)
         XCTAssertTrue(app.staticTexts["Continue or new game?"].waitForExistence(timeout: 5))
     }
 
@@ -170,6 +180,7 @@ final class SavedGamesTests: XCTestCase {
     }
 
     /// "All Medium" serves a puzzle from one of Medium's levels, and the board names that level.
+    /// It picks a level with no game in progress, so it never replaces one while any is free.
     func testAllOfATier() {
         let app = XCUIApplication.forTesting()
         app.launchArguments = ["-padLayout", "twoPads", "-noteNotation", "manual", "-resetGames"]
@@ -181,8 +192,19 @@ final class SavedGamesTests: XCTestCase {
         let board = app.navigationBars.matching(NSPredicate(format: "identifier BEGINSWITH 'Medium '")).firstMatch
         XCTAssertTrue(board.waitForExistence(timeout: 30), "a Medium level's board")
         XCTAssertTrue(["Medium 1", "Medium 2", "Medium 3", "Medium 4"].contains(board.identifier), board.identifier)
+        let first = board.identifier
         back(app, to: "Medium")
-        // The tier's game is in progress, so All asks too.
+        // Another starts at once, at another level.
+        tapRow(app, "level.medium.all")
+        let second = app.navigationBars.matching(NSPredicate(format: "identifier BEGINSWITH 'Medium ' AND identifier != %@", first)).firstMatch
+        XCTAssertTrue(second.waitForExistence(timeout: 30), "a different Medium level")
+        back(app, to: "Medium")
+        // With every level in progress, All asks.
+        for n in 1...4 where !app.buttons["level.medium\(n)"].label.contains("In progress") {
+            tapLevel(app, "Medium", n)
+            XCTAssertTrue(app.navigationBars["Medium \(n)"].waitForExistence(timeout: 30))
+            back(app, to: "Medium")
+        }
         tapRow(app, "level.medium.all")
         XCTAssertTrue(app.buttons["New All Medium game"].waitForExistence(timeout: 5))
     }

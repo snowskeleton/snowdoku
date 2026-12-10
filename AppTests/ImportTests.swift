@@ -181,6 +181,6 @@ import SudokuCore
         // Other games don't carry the flag in their saves.
         let other = Game(GeneratedPuzzle(puzzle: grid, solution: solution, rating: Rater.rate(grid, solution: solution)))
         #expect(other.record.imported == nil)
-        #expect(other.slot == .random(other.difficulty))
+        #expect(other.slot == .random(other.level!))
     }
 }

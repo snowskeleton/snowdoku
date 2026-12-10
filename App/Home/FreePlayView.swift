@@ -2,7 +2,7 @@ import SwiftUI
 import SudokuCore
 
 /// Random games: pick a tier, then a level within it (Impossible has no levels, so it starts right
-/// away). Each tier keeps its own unfinished game.
+/// away). Each level keeps its own unfinished game.
 struct FreePlayView: View {
     @Environment(GameStore.self) private var store
     @State private var newGame = NewGameChoice()
@@ -31,7 +31,10 @@ struct FreePlayView: View {
                 Text(subtitle(d)).font(.caption).foregroundStyle(.secondary).lineLimit(2)
             }
             Spacer(minLength: 8)
-            if let s = store.savedGame(.random(d)) {
+            let inProgress = store.savedGames(in: d)
+            if inProgress.count > 1 {
+                Text("\(inProgress.count) in progress").font(.caption).foregroundStyle(.secondary)
+            } else if let s = inProgress.first {
                 Text("In progress · \(formatTime(s.record.elapsed))")
                     .font(.caption).foregroundStyle(.secondary)
             }
@@ -71,7 +74,7 @@ struct FreePlayLevelsView: View {
                                 Text("Adds \(l.blurb)").font(.caption).foregroundStyle(.secondary).lineLimit(2)
                             }
                             Spacer(minLength: 8)
-                            if let s = store.savedGame(.random(tier)), s.record.level == l {
+                            if let s = store.savedGame(.random(l)) {
                                 Text("In progress · \(formatTime(s.record.elapsed))")
                                     .font(.caption).foregroundStyle(.secondary)
                             }
@@ -109,14 +112,25 @@ enum FreePlayPick: Hashable {
     }
 }
 
-/// Starting a random game, asking first when its tier has an unfinished game (which a new game
-/// replaces).
+/// Starting a random game, asking first when the new game would replace an unfinished one: the
+/// level's own, or for "All", one of the tier's when every level has one.
 struct NewGameChoice {
     /// The pick whose "Continue or new game?" question is showing.
     var asking: FreePlayPick?
 
     @MainActor mutating func tap(_ pick: FreePlayPick, store: GameStore) {
-        if store.savedGame(.random(pick.tier)) != nil { asking = pick } else { Self.start(pick, store: store) }
+        if Self.replaced(by: pick, store: store) != nil { asking = pick } else { Self.start(pick, store: store) }
+    }
+
+    /// The unfinished game Continue resumes instead, if a new game would replace one.
+    @MainActor static func replaced(by pick: FreePlayPick, store: GameStore) -> SavedGame? {
+        switch pick {
+        case .level(let l): return store.savedGame(.random(l))
+        case .all(let d):
+            let levels = GameStore.playableLevels(d)
+            guard !levels.isEmpty, levels.allSatisfy({ store.savedGame(.random($0)) != nil }) else { return nil }
+            return store.savedGames(in: d).first
+        }
     }
 
     @MainActor static func start(_ pick: FreePlayPick, store: GameStore) {
@@ -131,12 +145,19 @@ extension View {
     func newGameDialog(_ choice: Binding<NewGameChoice>, store: GameStore) -> some View {
         confirmationDialog("Continue or new game?", isPresented: Binding { choice.wrappedValue.asking != nil } set: { if !$0 { choice.wrappedValue.asking = nil } },
                            titleVisibility: .visible, presenting: choice.wrappedValue.asking) { l in
-            Button("Continue") { store.continueGame(.random(l.tier)) }
+            Button("Continue") {
+                if let s = NewGameChoice.replaced(by: l, store: store) { store.continueGame(s.record.slot) }
+            }
             Button("New \(l.name) game", role: .destructive) { NewGameChoice.start(l, store: store) }
             Button("Cancel", role: .cancel) {}
         } message: { l in
-            if let s = store.savedGame(.random(l.tier)) {
-                Text("A new game replaces your \(s.title) game (\(formatTime(s.record.elapsed))).")
+            switch l {
+            case .level(let level):
+                if let s = store.savedGame(.random(level)) {
+                    Text("A new game replaces your \(s.title) game (\(formatTime(s.record.elapsed))).")
+                }
+            case .all(let d):
+                Text("Every \(d.name) level has a game in progress. A new game replaces one of them.")
             }
         }
     }
