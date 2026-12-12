@@ -72,6 +72,9 @@ import Testing
                 return bad("not unique")
             }
             guard let a = p.analysis(), a.solved else { return bad("no longer solvable with its techniques") }
+            if p.needsCleanTutorial && !a.isCleanTutorial {
+                bad("not a clean tutorial: \(a.teachingSteps) uses, \(a.instances) instances, simpler \(a.rivals.map(\.rawValue).sorted())")
+            }
             if a.uses != p.uses || a.uses < 1 { bad("uses \(p.uses) → \(a.uses)") }
             if Set(a.outside) != Set(p.outside) { bad("outside \(p.outside.map(\.rawValue)) → \(a.outside.map(\.rawValue).sorted())") }
             if a.totalScore != p.totalScore { bad("score \(p.totalScore) → \(a.totalScore)") }

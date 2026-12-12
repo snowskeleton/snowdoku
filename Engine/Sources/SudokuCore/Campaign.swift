@@ -83,7 +83,7 @@ public struct CampaignChapter: Hashable, Sendable, Identifiable {
 
     public static func named(_ id: String) -> CampaignChapter? { all.first { $0.id == id } }
 
-    static let singles: Set<Technique> = [.fullHouse, .hiddenSingleBox, .hiddenSingleLine, .nakedSingle]
+    public static let singles: Set<Technique> = [.fullHouse, .hiddenSingleBox, .hiddenSingleLine, .nakedSingle]
 
     /// What a spotlight puzzle may need besides its technique: just enough to place digits.
     public var placementBasics: Set<Technique> { part == 1 ? [.fullHouse] : Self.singles }
@@ -166,6 +166,8 @@ public enum CampaignKind: String, Codable, CaseIterable, Sendable {
 /// How a puzzle plays out for a chapter: whether it's solvable with the allowed techniques, and
 /// how often the focus techniques are the bottleneck.
 public struct CampaignAnalysis: Sendable {
+    static let singles = CampaignChapter.singles
+
     /// Solved by the allowed techniques alone.
     public var solved: Bool
     /// Placements whose bottleneck is a focus technique.
@@ -180,12 +182,28 @@ public struct CampaignAnalysis: Sendable {
     public var totalScore: Int
     /// The position just before the first use (the start of its segment), for mid-solve starts.
     public var beforeFirstUse: Board?
+    /// For a tutorial (`teaching`): simpler techniques that had a move whenever the solve needed
+    /// more than a single (`HumanSolver.rivals`). A spotlight must have none.
+    public var rivals: Set<Technique> = []
+    /// For a tutorial: how many of the solve's steps were the taught technique, and the most
+    /// instances of it (distinct patterns) any of those positions had.
+    public var teachingSteps = 0
+    public var instances = 0
+
+    /// A spotlight teaches its technique cleanly: the technique comes up exactly once, as the only
+    /// instance of it on the board, with nothing simpler to do there, and singles do the rest. So
+    /// the hint can show the very pattern the player was meant to find. (For chain-style
+    /// techniques, the only deduction: see `Technique.teachesDeductions`.)
+    public var isCleanTutorial: Bool { teachingSteps == 1 && instances == 1 && rivals.isEmpty }
 
     /// Solves `board` with `allowed` and splits the solve into segments that each end with a
     /// placement; a segment's bottleneck is its hardest technique.
     public static func analyze(_ board: Board, allowed: Set<Technique>, focus: Set<Technique>,
-                               routine: Set<Technique>) -> CampaignAnalysis {
+                               routine: Set<Technique>, teaching: Technique? = nil) -> CampaignAnalysis {
         let solver = HumanSolver(allowing: allowed)
+        let everything = HumanSolver()
+        var rivals = Set<Technique>()
+        var teachingSteps = 0, instances = 0
         var b = board
         var segmentStart = b
         var hardest: Technique?
@@ -201,6 +219,19 @@ public struct CampaignAnalysis: Sendable {
             level = max(level, s.level)
             total += s.score
             if hardest.map({ s.technique > $0 }) ?? true { hardest = s.technique }
+            if let t = teaching, !Self.singles.contains(s.technique) {
+                rivals.formUnion(everything.rivals(of: t, in: b))
+                if s.technique == t {
+                    teachingSteps += 1
+                    let all = everything.allSteps(b, technique: t)
+                    // A chain-style technique always has many chains to the same conclusion, so
+                    // for those an instance is a deduction; for a pattern it's the pattern itself.
+                    let distinct = t.teachesDeductions
+                        ? Set(all.map { Set($0.eliminations.map(\.description) + $0.placements.map { "+\($0)" }) }).count
+                        : Set(all.map { Set($0.highlights) }).count
+                    instances = max(instances, distinct)
+                }
+            }
             b.apply(s)
             if !s.placements.isEmpty, let h = hardest {
                 if focus.contains(h) {
@@ -214,7 +245,17 @@ public struct CampaignAnalysis: Sendable {
                 segmentStart = b
             }
         }
-        return CampaignAnalysis(solved: b.isSolved, uses: uses, outside: outside, outsideAfterFirstUse: outsideLater, stuckEmpty: b.emptyCells.count, totalScore: total, beforeFirstUse: first)
+        return CampaignAnalysis(solved: b.isSolved, uses: uses, outside: outside, outsideAfterFirstUse: outsideLater, stuckEmpty: b.emptyCells.count, totalScore: total, beforeFirstUse: first, rivals: rivals,
+                                teachingSteps: teachingSteps, instances: instances)
+    }
+}
+
+extension Technique {
+    /// Chains, almost locked sets, complex fish and the last resorts: a position that needs one
+    /// nearly always has several to the same conclusion, so a clean tutorial of one asks for a
+    /// single deduction rather than a single pattern.
+    public var teachesDeductions: Bool {
+        self != .remotePair && [.chains, .almostLockedSets, .complexFish, .lastResort].contains(category)
     }
 }
 
@@ -257,11 +298,29 @@ public struct CampaignPuzzle: Hashable, Sendable {
         return Board(puzzle)
     }
 
+    /// Whether this puzzle has to teach cleanly (`CampaignAnalysis.isCleanTutorial`): a spotlight
+    /// past the singles, which starts mid-solve with notes right before its one use.
+    public var needsCleanTutorial: Bool {
+        guard kind == .spotlight, let member else { return false }
+        return !CampaignChapter.singles.contains(member) && !Self.awaitingCleanSpotlights.contains(member)
+    }
+
+    /// Techniques no clean spotlight has been found for yet (Dec 2026: the bank, its drills, the
+    /// mined archive and 150 generated puzzles each). A position that needs exactly one of these
+    /// and then only singles is rare: chains nearly always come several in a row. They keep their
+    /// older spotlights until mining finds clean ones; then take them off this list.
+    public static let awaitingCleanSpotlights: Set<Technique> = [
+        .discontinuousNiceLoop, .aic, .groupedAIC, .alsChain, .frankenFish,
+        .cellForcingChain, .unitForcingChain, .forcingContradiction, .forcingNet,
+        .hiddenRectangle, .uniqueRectangle6,
+    ]
+
     /// Re-analyzes the puzzle from its start, for checking the bundled file.
     public func analysis() -> CampaignAnalysis? {
         guard let ch = CampaignChapter.named(chapter) else { return nil }
         return CampaignAnalysis.analyze(board, allowed: ch.allowed(kind, member: member),
-                                        focus: ch.focusTechniques(kind, member: member), routine: ch.routine)
+                                        focus: ch.focusTechniques(kind, member: member), routine: ch.routine,
+                                        teaching: kind == .spotlight ? member ?? ch.lead : nil)
     }
 
     /// The same puzzle relabeled and reshuffled.

@@ -48,8 +48,12 @@ enum CampaignMiner {
         // Too many clues is unrealistic; steer back toward real-looking puzzles.
         let clues = (0..<81).filter { g[$0] != 0 }.count
         let excess = t.chapter.capsClues(t.kind) ? max(0, clues - CampaignKind.maxClues) : 0
-        let a = CampaignAnalysis.analyze(Board(g), allowed: t.allowed, focus: t.focus, routine: t.chapter.routine)
+        let clean = t.kind == .spotlight && !CampaignChapter.singles.contains(t.member ?? t.chapter.lead)
+        let a = CampaignAnalysis.analyze(Board(g), allowed: t.allowed, focus: t.focus, routine: t.chapter.routine,
+                                         teaching: clean ? t.member : nil)
         guard a.solved else { return (-1_000 - Double(a.stuckEmpty), nil) }
+        // A spotlight past the singles teaches its technique once, cleanly (`campaign-cuts` finds these far faster).
+        if clean && !a.isCleanTutorial { return (-300 - Double(a.rivals.count + a.teachingSteps), nil) }
         // Sound techniques that solve a puzzle prove it unique; only uniqueness techniques
         // (which assume it) need the brute-force check, which is slow on sparse grids.
         if t.allowed.contains(where: \.assumesUniqueness) && !BruteForce.hasUniqueSolution(g) { return (-10_000, nil) }

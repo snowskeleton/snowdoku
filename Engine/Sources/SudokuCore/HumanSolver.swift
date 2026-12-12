@@ -92,6 +92,29 @@ public struct HumanSolver: Sendable {
         return out.steps
     }
 
+    /// The techniques, other than the singles, with a simpler move here than `t`: one of an easier
+    /// level, or of `t`'s level that comes before `t` in solve order (so the solver itself would
+    /// pick it first). A tutorial position (a drill, a spotlight once its singles run out) must have
+    /// none, or the player can find an easier elimination first, and it can take away the very
+    /// candidates the lesson's pattern needs. A move that only does what one of `t`'s moves here
+    /// does (a skyscraper is often a sashimi X-Wing too) is the same move by another name, so it
+    /// doesn't count.
+    public func rivals(of t: Technique, in board: Board) -> [Technique] {
+        let own = strategies.firstIndex { $0.technique == t } ?? strategies.count
+        var mine = StepCollector(findAll: true, exhaustive: true)
+        for s in strategies where s.technique == t { s.find(board, &mine) }
+        let covered = Set(mine.steps.flatMap(\.eliminations)), placed = Set(mine.steps.flatMap(\.placements))
+        return strategies.enumerated().compactMap { i, s in
+            guard s.technique != t, !CampaignChapter.singles.contains(s.technique), s.technique.level <= t.level else { return nil }
+            var out = StepCollector(findAll: s.ranked)
+            s.find(board, &out)
+            return out.steps.contains { step in
+                (step.level < t.level || (step.level == t.level && i < own))
+                    && !(covered.isSuperset(of: step.eliminations) && placed.isSuperset(of: step.placements))
+            } ? s.technique : nil
+        }
+    }
+
     /// Every technique that currently has at least one application, in solve order.
     public func availableTechniques(_ board: Board) -> [Technique] {
         strategies.compactMap { s in

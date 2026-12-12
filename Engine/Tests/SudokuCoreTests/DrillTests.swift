@@ -58,5 +58,8 @@ import Testing
             broken.append("\(d.technique.rawValue): \(d.values.string) → \(HumanSolver().nextStep(d.board, level: d.technique.level)?.technique.rawValue ?? "nil")")
         }
         #expect(broken.isEmpty, "Re-mine with `sudokugen drills`: \(broken.prefix(5).joined(separator: "\n"))")
+        // A drill teaches its technique: nothing simpler may have a move (a lesson's example is one too).
+        let rivaled = drills.filter { !HumanSolver().rivals(of: $0.technique, in: $0.board).isEmpty }
+        #expect(rivaled.isEmpty, "\(rivaled.count) drills have a simpler move; re-check with `sudokugen merge-drills`: \(rivaled.prefix(5).map { "\($0.technique.rawValue) \($0.values.string)" }.joined(separator: "\n"))")
     }
 }

@@ -55,7 +55,7 @@ sudokugen — Snowdoku puzzle tooling
       --elites N        how many of a target's best puzzles to climb from (default 10)
       --coverage       instead, count the --bank puzzles that already qualify for each endless pool
       --seed N, --threads N
-  sudokugen campaign-cuts [--chapter IDs] [--member T,...] [--per N] --bank FILE --drills FILE
+  sudokugen campaign-cuts [--chapter IDs] [--member T,...] [--per N] [--threads N] [--campaign FILE] --bank FILE --drills FILE
                                            Spotlights cut from real solves (mid-solve starts), for
                                            techniques the miner can't reach from givens
   sudokugen campaign-chapters              The campaign's chapters as JSON (for Design/achievements)
@@ -494,7 +494,7 @@ case "merge-drills":
     var files: [String] = []
     var rest = args.dropFirst().makeIterator()
     while let a = rest.next() {
-        if a == "--per" { _ = rest.next() } else { files.append(a) }
+        if a == "--per" || a == "--threads" { _ = rest.next() } else { files.append(a) }
     }
     var seen = Set<Drill>()
     var byTechnique: [Technique: [Drill]] = [:]
@@ -507,11 +507,12 @@ case "merge-drills":
     // Re-check every drill against the current solver. If its next move at its technique's level
     // is now a different technique, it becomes a drill for that one when that holds at the new
     // technique's level too (a singles drill only when its candidates are the plain ones, since
-    // those are shown without notes).
+    // those are shown without notes). A drill where something simpler also has a move is dropped.
     let all = byTechnique.values.flatMap { $0 }
     let checked = Locked<[Technique: [(drill: Drill, complexity: Int, cells: Int)]]>([:])
-    let relabeled = Locked(0)
-    DispatchQueue.concurrentPerform(iterations: all.count) { i in
+    let relabeled = Locked(0), rivaled = Locked(0)
+    let threads = Int(option("--threads", in: args) ?? "") ?? 4
+    func check(_ i: Int) {
         var d = all[i]
         let solver = HumanSolver()
         guard var s = solver.nextStep(d.board, level: d.technique.level) else { return }
@@ -522,9 +523,11 @@ case "merge-drills":
             d.technique = s.technique
             relabeled.with { $0 += 1 }
         }
+        guard solver.rivals(of: d.technique, in: d.board).isEmpty else { rivaled.with { $0 += 1 }; return }
         checked.with { $0[d.technique, default: []].append((d, s.complexity, s.patternCells.count)) }
     }
-    FileHandle.standardError.write("\(relabeled.with { $0 }) drills relabeled to a new technique\n".data(using: .utf8)!)
+    DispatchQueue.concurrentPerform(iterations: threads) { w in for i in stride(from: w, to: all.count, by: threads) { check(i) } }
+    FileHandle.standardError.write("\(relabeled.with { $0 }) drills relabeled to a new technique, \(rivaled.with { $0 }) dropped for a simpler move\n".data(using: .utf8)!)
     // Simplest step first, then the fewest highlighted cells: that one becomes the worked example.
     let ranked = Locked<[Technique: [Drill]]>([:])
     for (t, list) in checked.with({ $0 }) {
@@ -752,9 +755,10 @@ case "campaign":
     FileHandle.standardError.write("\(out.count) puzzles from \(climbs.with { $0 }) climbs in \(Int(Date().timeIntervalSince(start)))s\n".data(using: .utf8)!)
 
 case "campaign-cuts":
-    // Spotlights for rare techniques, cut from real solves: walks the full solve of every puzzle
-    // that uses a spotlight's technique (bank lines and drills) and keeps each position just
-    // before a use where singles plus that technique finish the puzzle and singles alone don't.
+    // Spotlights cut from real solves: walks the full solve of every puzzle that uses a
+    // spotlight's technique (bank lines and drills) and keeps each position just before a use
+    // that teaches it cleanly (`CampaignAnalysis.isCleanTutorial`: its one use, the only
+    // instance on the board, nothing simpler to do, singles after) and that singles alone can't solve.
     // The position starts mid-solve with its candidates, like a mined spotlight.
     let chapters: [CampaignChapter] = option("--chapter", in: args).map { list in
         list.split(separator: ",").map { id in
@@ -774,15 +778,29 @@ case "campaign-cuts":
               let drills = try? JSONDecoder().decode([Drill].self, from: data) else { fail("Can't read drills from \(path)") }
         sources += drills.map { ($0.technique, $0.puzzle) }
     }
+    if let path = option("--campaign", in: args) {
+        // Mined spotlights (JSON lines, or the bundled array): their givens are solved by singles
+        // plus the technique, so the full solve's last uses are often clean cuts.
+        guard let text = try? String(contentsOfFile: path, encoding: .utf8) else { fail("Can't read \(path)") }
+        let decoder = JSONDecoder()
+        var seen = Set<String>()
+        for line in text.split(separator: "\n") {
+            let trimmed = line.trimmingCharacters(in: CharacterSet(charactersIn: "[],"))
+            guard !trimmed.isEmpty, let p = try? decoder.decode(CampaignPuzzle.self, from: Data(trimmed.utf8)),
+                  p.kind == .spotlight, let m = p.member, seen.insert(m.rawValue + p.puzzle.string).inserted else { continue }
+            sources.append((m, p.puzzle))
+        }
+    }
     let targets = chapters.flatMap { ch in ch.family.map { CampaignTarget(chapter: ch, kind: .spotlight, member: $0) } }
         .filter { members.isEmpty || members.contains($0.member!.rawValue) }
     let wanted = Set(targets.map { $0.member! })
     let cuts = Locked<[Technique: [String: CampaignPuzzle]]>([:])
     let allSources = sources
-    DispatchQueue.concurrentPerform(iterations: allSources.count) { i in
+    let threads = Int(option("--threads", in: args) ?? "") ?? 4
+    DispatchQueue.concurrentPerform(iterations: threads) { w in for i in stride(from: w, to: allSources.count, by: threads) {
         let (hint, puzzle) = allSources[i]
-        if let hint, !wanted.contains(hint) { return }
-        guard let solution = BruteForce.solution(puzzle) else { return }
+        if let hint, !wanted.contains(hint) { continue }
+        guard let solution = BruteForce.solution(puzzle) else { continue }
         let solver = HumanSolver()
         var b = Board(puzzle)
         var level = Level.beginner1
@@ -792,8 +810,9 @@ case "campaign-cuts":
             level = max(level, step.level)
             if wanted.contains(step.technique), cuts.with({ ($0[step.technique]?.count ?? 0) < perMember }) {
                 for t in targets where t.member == step.technique {
-                    let a = CampaignAnalysis.analyze(b, allowed: t.allowed, focus: t.focus, routine: t.chapter.routine)
-                    guard a.solved, a.uses >= 1, !HumanSolver(allowing: t.withoutFocus).solve(b).solved else { continue }
+                    // One use, the only instance on the board, nothing simpler there, then singles.
+                    let a = CampaignAnalysis.analyze(b, allowed: t.allowed, focus: t.focus, routine: t.chapter.routine, teaching: t.member)
+                    guard a.solved, a.isCleanTutorial, !HumanSolver(allowing: t.withoutFocus).solve(b).solved else { continue }
                     let p = CampaignPuzzle(chapter: t.chapter.id, kind: .spotlight, member: t.member, puzzle: puzzle,
                                            values: b.grid, candidates: b.candidates, uses: a.uses,
                                            outside: a.outside.sorted(), totalScore: a.totalScore)
@@ -807,7 +826,7 @@ case "campaign-cuts":
             }
             b.apply(step)
         }
-    }
+    } }
     let all = cuts.with { $0 }
     let encoder = JSONEncoder()
     encoder.outputFormatting = [.sortedKeys]
@@ -996,6 +1015,44 @@ case "drills":
         FileHandle.standardError.write("  short: \(t.rawValue) \(all[t]?.count ?? 0)/\(per)\n".data(using: .utf8)!)
     }
 
+case "tutorial-audit":
+    // Which tutorial positions have a simpler move than the one they teach (`HumanSolver.rivals`):
+    // campaign spotlights (whenever their solve needs more than a single) and drills (their start).
+    guard args.count >= 3 else { fail("usage: sudokugen tutorial-audit <Campaign.json> <Drills.json> [--threads N]") }
+    let campaign = try JSONDecoder().decode([CampaignPuzzle].self, from: Data(contentsOf: URL(filePath: args[1])))
+    let drills = try JSONDecoder().decode([Drill].self, from: Data(contentsOf: URL(filePath: args[2])))
+    let threads = Int(option("--threads", in: args) ?? "") ?? 4
+    let spotlights = campaign.filter { $0.kind == .spotlight }
+    let bad = Locked<[String: (total: Int, bad: Int, rivals: [Technique: Int])]>([:])
+    func record(_ key: String, _ rivals: Set<Technique>, _ line: String) {
+        bad.with { b in
+            var e = b[key] ?? (0, 0, [:])
+            e.total += 1
+            if !rivals.isEmpty {
+                e.bad += 1
+                for r in rivals { e.rivals[r, default: 0] += 1 }
+                print(line)
+            }
+            b[key] = e
+        }
+    }
+    DispatchQueue.concurrentPerform(iterations: threads) { w in for i in stride(from: w, to: spotlights.count, by: threads) {
+        let p = spotlights[i]
+        let r = p.analysis()?.rivals ?? []
+        record("spotlight \(p.member?.rawValue ?? p.chapter)", r,
+               "spotlight\t\(p.chapter)\t\(p.member?.rawValue ?? "")\t\(p.puzzle.string)\t\(r.map(\.rawValue).sorted().joined(separator: ","))")
+    } }
+    DispatchQueue.concurrentPerform(iterations: threads) { w in for i in stride(from: w, to: drills.count, by: threads) {
+        let d = drills[i]
+        let r = Set(HumanSolver().rivals(of: d.technique, in: d.board))
+        record("drill \(d.technique.rawValue)", r,
+               "drill\t\(d.technique.rawValue)\t\(d.values.string)\t\(r.map(\.rawValue).sorted().joined(separator: ","))")
+    } }
+    for (k, e) in bad.with({ $0 }).sorted(by: { $0.key < $1.key }) where e.bad > 0 {
+        let top = e.rivals.sorted { $0.value > $1.value }.map { "\($0.key.rawValue) \($0.value)" }.joined(separator: ", ")
+        FileHandle.standardError.write("\(k): \(e.bad)/\(e.total) (\(top))\n".data(using: .utf8)!)
+    }
+
 default:
     print(usage)
 }
@@ -1004,6 +1061,7 @@ default:
 enum CampaignRecheck {
     static func recheck(_ p: inout CampaignPuzzle) -> Bool {
         guard let ch = CampaignChapter.named(p.chapter), let a = p.analysis(), a.solved, a.uses >= 1 else { return false }
+        if p.needsCleanTutorial && !a.isCleanTutorial { return false }
         if p.kind == .mixed && a.outside.count < ch.mixedVariety { return false }
         let without = ch.allowed(p.kind, member: p.member).subtracting(ch.focusTechniques(p.kind, member: p.member))
         if HumanSolver(allowing: without).solve(p.board).solved { return false }

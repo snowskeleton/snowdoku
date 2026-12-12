@@ -21,6 +21,10 @@ final class CampaignSolveTests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.buttons["Hint"].waitForExistence(timeout: 15))
         app.buttons["Hint"].tap()
+        // The panel floats over the pads, and the last cell's answer may not be 1 (a spotlight
+        // can start with every 1 placed): close it so every key can be reached.
+        XCTAssertTrue(app.buttons["Close hint"].waitForExistence(timeout: 5))
+        app.buttons["Close hint"].tap()
         solveLastCell(app)
         XCTAssertTrue(app.buttons["Try another"].exists)
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'with no hints'")).firstMatch.exists)

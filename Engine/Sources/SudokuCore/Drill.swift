@@ -60,7 +60,8 @@ public struct Drill: Hashable, Sendable {
     /// (see `step`), at most one per technique, picked at random among that technique's occurrences.
     ///
     /// For singles, only positions reached by singles alone qualify, since those drills are shown
-    /// without notes and the player's own candidates must match the solver's.
+    /// without notes and the player's own candidates must match the solver's. Nor does a position
+    /// where something simpler also has a move (`HumanSolver.rivals`): a drill teaches its technique.
     public static func mine<R: RandomNumberGenerator>(_ puzzle: Grid, solution: Grid, wanted: Set<Technique>,
                                                       solver: HumanSolver = HumanSolver(),
                                                       using rng: inout R) -> [Drill] {
@@ -73,7 +74,8 @@ public struct Drill: Hashable, Sendable {
             let t = step.technique
             // The solve may be past the technique's level; the drill must hold at that level.
             if wanted.contains(t) && (t.difficulty > .beginner || onlySingles)
-                && (step.level == level || solver.nextStep(board, level: t.level)?.technique == t) {
+                && (step.level == level || solver.nextStep(board, level: t.level)?.technique == t)
+                && solver.rivals(of: t, in: board).isEmpty {
                 found[t, default: []].append(board)
             }
             if t.difficulty > .beginner { onlySingles = false }
