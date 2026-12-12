@@ -757,8 +757,8 @@ case "campaign":
 case "campaign-cuts":
     // Spotlights cut from real solves: walks the full solve of every puzzle that uses a
     // spotlight's technique (bank lines and drills) and keeps each position just before a use
-    // that teaches it cleanly (`CampaignAnalysis.isCleanTutorial`: its one use, the only
-    // instance on the board, nothing simpler to do, singles after) and that singles alone can't solve.
+    // that teaches it cleanly (`CampaignAnalysis.isCleanTutorial`: the first move, the only
+    // instance on the board, nothing simpler to do) and that the chapter's other techniques can't solve.
     // The position starts mid-solve with its candidates, like a mined spotlight.
     let chapters: [CampaignChapter] = option("--chapter", in: args).map { list in
         list.split(separator: ",").map { id in
@@ -810,7 +810,7 @@ case "campaign-cuts":
             level = max(level, step.level)
             if wanted.contains(step.technique), cuts.with({ ($0[step.technique]?.count ?? 0) < perMember }) {
                 for t in targets where t.member == step.technique {
-                    // One use, the only instance on the board, nothing simpler there, then singles.
+                    // The first move, the only instance on the board, nothing simpler there.
                     let a = CampaignAnalysis.analyze(b, allowed: t.allowed, focus: t.focus, routine: t.chapter.routine, teaching: t.member)
                     guard a.solved, a.isCleanTutorial, !HumanSolver(allowing: t.withoutFocus).solve(b).solved else { continue }
                     let p = CampaignPuzzle(chapter: t.chapter.id, kind: .spotlight, member: t.member, puzzle: puzzle,
@@ -1063,7 +1063,7 @@ enum CampaignRecheck {
         guard let ch = CampaignChapter.named(p.chapter), let a = p.analysis(), a.solved, a.uses >= 1 else { return false }
         if p.needsCleanTutorial && !a.isCleanTutorial { return false }
         if p.kind == .mixed && a.outside.count < ch.mixedVariety { return false }
-        let without = ch.allowed(p.kind, member: p.member).subtracting(ch.focusTechniques(p.kind, member: p.member))
+        let without = ch.withoutFocus(p.kind, member: p.member)
         if HumanSolver(allowing: without).solve(p.board).solved { return false }
         p.uses = a.uses
         p.outside = a.outside.sorted()

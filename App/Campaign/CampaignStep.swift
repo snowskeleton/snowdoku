@@ -117,7 +117,7 @@ extension CampaignChapter {
         switch step {
         case .lesson(0): "One question at a time"
         case .lesson: "Now with less help"
-        case .spotlight: "Just this technique"
+        case .spotlight: "Opens with this technique"
         case .context: "A real puzzle that needs it"
         case .mixed: "Mixed with earlier ones"
         case .drills: "Find it fast, \(CampaignProgress.drillsNeeded) times"

@@ -9,8 +9,8 @@ struct CampaignTarget: Hashable, Sendable, CustomStringConvertible {
 
     var allowed: Set<Technique> { chapter.allowed(kind, member: member) }
     var focus: Set<Technique> { chapter.focusTechniques(kind, member: member) }
-    /// Without the focus techniques the puzzle must be unsolvable, so it really needs them.
-    var withoutFocus: Set<Technique> { allowed.subtracting(focus) }
+    /// The puzzle must be unsolvable with these, so it really needs its focus.
+    var withoutFocus: Set<Technique> { chapter.withoutFocus(kind, member: member) }
 
     /// Spotlights from the Notes part on start mid-solve with notes, right before the first use;
     /// so do the later chapters' context and mixed puzzles, to spare the player a long run of singles.
@@ -49,11 +49,15 @@ enum CampaignMiner {
         let clues = (0..<81).filter { g[$0] != 0 }.count
         let excess = t.chapter.capsClues(t.kind) ? max(0, clues - CampaignKind.maxClues) : 0
         let clean = t.kind == .spotlight && !CampaignChapter.singles.contains(t.member ?? t.chapter.lead)
-        let a = CampaignAnalysis.analyze(Board(g), allowed: t.allowed, focus: t.focus, routine: t.chapter.routine,
-                                         teaching: clean ? t.member : nil)
+        let a = CampaignAnalysis.analyze(Board(g), allowed: t.allowed, focus: t.focus, routine: t.chapter.routine)
         guard a.solved else { return (-1_000 - Double(a.stuckEmpty), nil) }
-        // A spotlight past the singles teaches its technique once, cleanly (`campaign-cuts` finds these far faster).
-        if clean && !a.isCleanTutorial { return (-300 - Double(a.rivals.count + a.teachingSteps), nil) }
+        // A spotlight past the singles opens with its technique, cleanly, where it's cut
+        // (`campaign-cuts` finds these far faster).
+        if clean {
+            guard let start = a.beforeFirstUse else { return (-500, nil) }
+            let c = CampaignAnalysis.analyze(start, allowed: t.allowed, focus: t.focus, routine: t.chapter.routine, teaching: t.member)
+            if !c.isCleanTutorial { return (-300 - Double(c.rivals.count + c.instances + (c.opensWith == nil ? 5 : 0)), nil) }
+        }
         // Sound techniques that solve a puzzle prove it unique; only uniqueness techniques
         // (which assume it) need the brute-force check, which is slow on sparse grids.
         if t.allowed.contains(where: \.assumesUniqueness) && !BruteForce.hasUniqueSolution(g) { return (-10_000, nil) }

@@ -73,12 +73,12 @@ import Testing
             }
             guard let a = p.analysis(), a.solved else { return bad("no longer solvable with its techniques") }
             if p.needsCleanTutorial && !a.isCleanTutorial {
-                bad("not a clean tutorial: \(a.teachingSteps) uses, \(a.instances) instances, simpler \(a.rivals.map(\.rawValue).sorted())")
+                bad("not a clean tutorial: opens with \(a.opensWith?.rawValue ?? "something else"), \(a.instances) instances, simpler \(a.rivals.map(\.rawValue).sorted())")
             }
             if a.uses != p.uses || a.uses < 1 { bad("uses \(p.uses) → \(a.uses)") }
             if Set(a.outside) != Set(p.outside) { bad("outside \(p.outside.map(\.rawValue)) → \(a.outside.map(\.rawValue).sorted())") }
             if a.totalScore != p.totalScore { bad("score \(p.totalScore) → \(a.totalScore)") }
-            let without = ch.allowed(p.kind, member: p.member).subtracting(ch.focusTechniques(p.kind, member: p.member))
+            let without = ch.withoutFocus(p.kind, member: p.member)
             if HumanSolver(allowing: without).solve(p.board).solved { bad("no longer needs the chapter's technique") }
         }
         let found = problems.with { $0 }
