@@ -758,7 +758,7 @@ case "campaign-cuts":
     // Spotlights cut from real solves: walks the full solve of every puzzle that uses a
     // spotlight's technique (bank lines and drills) and keeps each position just before a use
     // that teaches it cleanly (`CampaignAnalysis.isCleanTutorial`: the first move, the only
-    // instance on the board, nothing simpler to do) and that the chapter's other techniques can't solve.
+    // instance on the board, nothing simpler to do). The tutorial ends with that move.
     // The position starts mid-solve with its candidates, like a mined spotlight.
     let chapters: [CampaignChapter] = option("--chapter", in: args).map { list in
         list.split(separator: ",").map { id in
@@ -812,7 +812,7 @@ case "campaign-cuts":
                 for t in targets where t.member == step.technique {
                     // The first move, the only instance on the board, nothing simpler there.
                     let a = CampaignAnalysis.analyze(b, allowed: t.allowed, focus: t.focus, routine: t.chapter.routine, teaching: t.member)
-                    guard a.solved, a.isCleanTutorial, !HumanSolver(allowing: t.withoutFocus).solve(b).solved else { continue }
+                    guard a.isCleanTutorial, !HumanSolver(allowing: t.withoutFocus).solve(b).solved else { continue }
                     let p = CampaignPuzzle(chapter: t.chapter.id, kind: .spotlight, member: t.member, puzzle: puzzle,
                                            values: b.grid, candidates: b.candidates, uses: a.uses,
                                            outside: a.outside.sorted(), totalScore: a.totalScore)
@@ -893,6 +893,14 @@ case "campaign-merge":
         asEndless.with { $0.append(p) }
     }
     pool += asEndless.with { $0 }
+    // Each spotlight's opening cost, worked out once.
+    let spots = pool.filter { $0.kind == .spotlight }
+    let costs = Locked<[String: Double]>([:])
+    DispatchQueue.concurrentPerform(iterations: spots.count) { i in
+        let p = spots[i], c = p.openingCost
+        costs.with { $0[p.puzzle.string + (p.values?.string ?? "")] = c }
+    }
+    let openingCosts = costs.with { $0 }
     var out: [CampaignPuzzle] = []
     // The rarest kinds pick first, so the boss gets its best puzzle and endless takes what's left.
     // Each pool prefers solution grids not used elsewhere in the chapter (climbs from one seed
@@ -909,21 +917,25 @@ case "campaign-merge":
             let want = kind == .endless ? endlessCount : per
             for m in members {
                 var seen = Set<String>()
+                // A tutorial's puzzles go simplest opening move first (the first is the guided
+                // one); every other kind, most uses first.
+                func value(_ p: CampaignPuzzle) -> Double { kind == .spotlight ? -(openingCosts[p.puzzle.string + (p.values?.string ?? "")] ?? .infinity) : p.score }
                 // Distinct givens, best first, with their solution grids.
                 var candidates: [(p: CampaignPuzzle, grid: String)] = pool
                     .filter { $0.chapter == ch.id && $0.kind == kind && $0.member == m }
-                    .sorted { $0.score > $1.score }
+                    .sorted { value($0) > value($1) }
                     .filter { seen.insert($0.puzzle.string).inserted
                               && (kind == .endless || !usedGivens.contains($0.puzzle.string)) }
                     .compactMap { p in BruteForce.solution(p.puzzle).map { (p, $0.string) } }
                 // A grid already used in the chapter counts a little less than one use, so a
                 // fresh grid wins a tie but never beats a puzzle that uses the technique more.
-                let reusePenalty = 0.9 * (kind.score(uses: 1, outside: 0, totalScore: 0) - kind.score(uses: 0, outside: 0, totalScore: 0))
+                let reusePenalty = kind == .spotlight ? 1_000
+                    : 0.9 * (kind.score(uses: 1, outside: 0, totalScore: 0) - kind.score(uses: 0, outside: 0, totalScore: 0))
                 var chosen: [CampaignPuzzle] = []
                 while chosen.count < want, !candidates.isEmpty {
                     var best = 0, bestScore = -Double.infinity
                     for (i, c) in candidates.enumerated() {
-                        let s = c.p.score - (usedGrids.contains(c.grid) ? reusePenalty : 0)
+                        let s = value(c.p) - (usedGrids.contains(c.grid) ? reusePenalty : 0)
                         if s > bestScore { best = i; bestScore = s }
                         // Sorted by score, so nothing later can beat a fresh grid.
                         if !usedGrids.contains(c.grid) { break }
@@ -933,8 +945,10 @@ case "campaign-merge":
                     chosen.append(c.p)
                 }
                 if kind != .endless { usedGivens.formUnion(chosen.map(\.puzzle.string)) }
-                // The boss leads with its hardest; the others play easiest first.
-                if kind != .boss { chosen.sort { $0.totalScore < $1.totalScore } }
+                // The boss leads with its hardest; a tutorial with its simplest opening; the others
+                // play easiest first.
+                if kind == .spotlight { chosen.sort { value($0) > value($1) } }
+                else if kind != .boss { chosen.sort { $0.totalScore < $1.totalScore } }
                 picked[kind, default: []] += chosen
             }
         }
@@ -1057,11 +1071,22 @@ default:
     print(usage)
 }
 
+extension CampaignPuzzle {
+    /// How hard a spotlight's opening move is to follow: its score (longer chains cost more), then
+    /// how much the pattern draws. Lower is simpler.
+    var openingCost: Double {
+        guard let ch = CampaignChapter.named(chapter),
+              let s = HumanSolver(allowing: ch.allowed(kind, member: member)).nextStep(board) else { return .infinity }
+        return Double(s.score) + Double(s.highlights.count + s.links.count) / 100
+    }
+}
+
 /// `campaign-merge`'s re-check of a mined puzzle against the current engine (see there).
 enum CampaignRecheck {
     static func recheck(_ p: inout CampaignPuzzle) -> Bool {
-        guard let ch = CampaignChapter.named(p.chapter), let a = p.analysis(), a.solved, a.uses >= 1 else { return false }
-        if p.needsCleanTutorial && !a.isCleanTutorial { return false }
+        guard let ch = CampaignChapter.named(p.chapter), ch.kinds.contains(p.kind), let a = p.analysis() else { return false }
+        // A tutorial ends with its opening move; everything else is solved with its techniques.
+        if p.needsCleanTutorial ? !a.isCleanTutorial : !(a.solved && a.uses >= 1) { return false }
         if p.kind == .mixed && a.outside.count < ch.mixedVariety { return false }
         let without = ch.withoutFocus(p.kind, member: p.member)
         if HumanSolver(allowing: without).solve(p.board).solved { return false }

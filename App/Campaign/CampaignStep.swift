@@ -1,128 +1,145 @@
 import SudokuCore
 
-/// One step of a campaign chapter, in play order. Spotlights, practice and mixed puzzles are
-/// numbered within their kind.
-enum CampaignStep: Hashable, Codable, Sendable {
-    /// A guided lesson round (singles chapters only): short questions on one spotlit area each.
-    case lesson(Int)
-    case spotlight(Int)
-    case context(Int)
-    case mixed(Int)
-    case drills
+/// One step of a campaign chapter, in play order.
+enum CampaignStep: Hashable, Sendable {
+    /// A family member's tutorial, by its index in the family: four puzzles with less help each
+    /// time (`TutorialStage`).
+    case tutorial(Int)
+    /// Ten of the chapter's drills against the clock, for a best time. Optional.
+    case race
     case boss
     case endless
+    /// A step of an older campaign (spotlight, practice, mixed, drills, lessons). Only old saved
+    /// games have it; they're dropped.
+    case retired
 
-    /// The kind of puzzle the step plays (nil for the drill round and lessons).
+    /// The kind of puzzle the step plays from the bundled pools (nil for the race; a singles
+    /// chapter's tutorial asks questions about drills instead, see `CampaignChapter.asksQuestions`).
     var kind: CampaignKind? {
         switch self {
-        case .lesson: nil
-        case .spotlight: .spotlight
-        case .context: .context
-        case .mixed: .mixed
-        case .drills: nil
+        case .tutorial: .spotlight
         case .boss: .boss
         case .endless: .endless
+        case .race, .retired: nil
         }
     }
 
     /// Stable key for saved progress.
     var key: String {
         switch self {
-        case .lesson(let i): "lesson\(i)"
-        case .spotlight(let i): "spotlight\(i)"
-        case .context(let i): "context\(i)"
-        case .mixed(let i): "mixed\(i)"
-        case .drills: "drills"
+        case .tutorial(let i): "tutorial\(i)"
+        case .race: "race"
         case .boss: "boss"
         case .endless: "endless"
+        case .retired: "retired"
         }
     }
 
     init?(key: String) {
-        func index(after prefix: String) -> Int? { key.hasPrefix(prefix) ? Int(key.dropFirst(prefix.count)) : nil }
-        if let i = index(after: "lesson") { self = .lesson(i) }
-        else if let i = index(after: "spotlight") { self = .spotlight(i) }
-        else if let i = index(after: "context") { self = .context(i) }
-        else if let i = index(after: "mixed") { self = .mixed(i) }
-        else if key == "drills" { self = .drills }
+        if key.hasPrefix("tutorial"), let i = Int(key.dropFirst("tutorial".count)) { self = .tutorial(i) }
+        else if key == "race" { self = .race }
         else if key == "boss" { self = .boss }
         else if key == "endless" { self = .endless }
         else { return nil }
     }
 }
 
-extension CampaignChapter {
-    /// Practice and mixed puzzles per chapter.
-    static let practiceCount = 2
-
-    /// Every step, in play order: lessons (singles chapters), a spotlight per family member (two
-    /// when the family has one), practice (not in the first chapter), mixed (when there's anything
-    /// earlier to mix in), drills, boss, endless.
-    var steps: [CampaignStep] {
-        var s = hasLessons ? Self.lessonLevels.indices.map(CampaignStep.lesson) : []
-        s += (0..<max(2, family.count)).map(CampaignStep.spotlight)
-        if hasPool(.context) { s += (0..<Self.practiceCount).map(CampaignStep.context) }
-        if hasPool(.mixed) { s += (0..<Self.practiceCount).map(CampaignStep.mixed) }
-        return s + [.drills, .boss, .endless]
+extension CampaignStep: Codable {
+    private struct AnyKey: CodingKey {
+        var stringValue: String
+        var intValue: Int? { nil }
+        init?(stringValue: String) { self.stringValue = stringValue }
+        init?(intValue: Int) { nil }
     }
 
-    /// The singles chapters teach from scratch, so they open with guided lessons: questions about
-    /// one spotlit area that fade from exact ("Where does the 5 go in this box?") to the whole board.
-    var hasLessons: Bool { part == 1 && Spotlight.supports(lead) && DrillBank.hasDrills(for: lead) }
-
-    /// Each lesson round's questions, by spotlight level.
-    static let lessonLevels: [[SpotlightLevel]] = [
-        [.exact, .exact, .exact, .area, .area],
-        [.digit, .digit, .open, .open],
-    ]
-
-    /// The drill round of a singles chapter narrows each drill to one area, so it has one answer.
-    var drillSpotlight: SpotlightLevel? { part == 1 && Spotlight.supports(lead) ? .area : nil }
-
-    /// Whether the chapter has puzzles of a kind (a kind the miner found nothing for is skipped).
-    private func hasPool(_ kind: CampaignKind) -> Bool {
-        kinds.contains(kind) && (CampaignBank.isEmpty || CampaignBank.pools[.init(chapter: id, kind: kind, member: nil)] != nil)
-    }
-
-    /// The family member a spotlight step is about, and which puzzle of its pool is the step's own.
-    func member(for step: CampaignStep) -> Technique? {
-        guard case .spotlight(let i) = step else { return nil }
-        return family.count == 1 ? lead : family[min(i, family.count - 1)]
-    }
-
-    /// Index of the step's own puzzle in its pool (steps of one kind share a pool).
-    func canonicalIndex(for step: CampaignStep) -> Int {
-        switch step {
-        case .spotlight(let i): family.count == 1 ? i : 0
-        case .context(let i), .mixed(let i): i
-        default: 0
+    /// Saved as its key. Saves from before the tutorials stored `{"spotlight":{"_0":0}}` and the
+    /// like: boss and endless carry over, the rest are retired.
+    init(from decoder: Decoder) throws {
+        if let key = try? decoder.singleValueContainer().decode(String.self) {
+            self = CampaignStep(key: key) ?? .retired
+            return
         }
+        let old = try decoder.container(keyedBy: AnyKey.self)
+        switch old.allKeys.first?.stringValue {
+        case "boss": self = .boss
+        case "endless": self = .endless
+        default: self = .retired
+        }
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.singleValueContainer()
+        try c.encode(key)
+    }
+}
+
+/// How much help a tutorial puzzle gives, by how many of the tutorial's puzzles came before it.
+enum TutorialStage: Int, Codable, Sendable {
+    /// The pattern drawn on the board with the candidates it removes, its digit picked out on the
+    /// pad, and an explanation card.
+    case guided
+    /// Its digit picked out on the pad, so the board highlights it.
+    case digit
+    /// No help.
+    case alone
+
+    init(solves: Int) {
+        switch solves {
+        case 0: self = .guided
+        case 1, 2: self = .digit
+        default: self = .alone
+        }
+    }
+}
+
+extension CampaignChapter {
+    /// Every step, in play order: a tutorial per family member, the race (when there are drills
+    /// to race through), the boss and endless.
+    var steps: [CampaignStep] {
+        var s = family.indices.map(CampaignStep.tutorial)
+        if family.contains(where: DrillBank.hasDrills) { s.append(.race) }
+        return s + [.boss, .endless]
+    }
+
+    /// The singles chapters' tutorials ask questions about drills (`Spotlight`), narrowed from one
+    /// exact question to the whole board; every other tutorial plays its spotlight pool.
+    var asksQuestions: Bool { Spotlight.supports(lead) && DrillBank.hasDrills(for: lead) }
+
+    /// A singles tutorial's question at each stage.
+    func questionLevel(_ stage: TutorialStage) -> SpotlightLevel {
+        switch stage {
+        case .guided: .exact
+        case .digit: .digit
+        case .alone: .open
+        }
+    }
+
+    /// The race of a singles chapter narrows each drill to one area, so it has one answer.
+    var raceSpotlight: SpotlightLevel? { asksQuestions ? .area : nil }
+
+    /// The family member a tutorial is about.
+    func member(for step: CampaignStep) -> Technique? {
+        guard case .tutorial(let i) = step else { return nil }
+        return family[min(i, family.count - 1)]
     }
 
     func title(for step: CampaignStep) -> String {
         switch step {
-        case .lesson(0): "First Steps"
-        case .lesson(let i): i == 1 ? "Less Help" : "Lesson \(i + 1)"
-        case .spotlight(let i):
-            family.count == 1 ? "Spotlight \(i + 1)" : "Spotlight: \(member(for: step)!.name)"
-        case .context(let i): "Practice \(i + 1)"
-        case .mixed(let i): "Mixed \(i + 1)"
-        case .drills: "Drills"
+        case .tutorial: family.count == 1 ? "Tutorial" : "Tutorial: \(member(for: step)!.name)"
+        case .race: "Race"
         case .boss: "Boss"
         case .endless: "Endless"
+        case .retired: title
         }
     }
 
     func subtitle(for step: CampaignStep) -> String {
         switch step {
-        case .lesson(0): "One question at a time"
-        case .lesson: "Now with less help"
-        case .spotlight: "Opens with this technique"
-        case .context: "A real puzzle that needs it"
-        case .mixed: "Mixed with earlier ones"
-        case .drills: "Find it fast, \(CampaignProgress.drillsNeeded) times"
+        case .tutorial: "\(Self.tutorialSolves) puzzles, less help each time"
+        case .race: "Find \(CampaignProgress.raceLength) as fast as you can"
         case .boss: "Win with no hints to finish"
         case .endless: "As many as you like"
+        case .retired: ""
         }
     }
 }
@@ -133,6 +150,8 @@ struct CampaignContext: Codable, Hashable, Sendable {
     var step: CampaignStep
     /// The bundled puzzle's givens (before its random transform), so retries can avoid it.
     var puzzleID: String?
+    /// A tutorial puzzle's help (missing from other steps).
+    var stage: TutorialStage? = nil
 
     var chapterInfo: CampaignChapter? { CampaignChapter.named(chapter) }
 

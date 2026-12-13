@@ -240,16 +240,28 @@ final class GameStore {
     // MARK: Campaign
 
     /// Plays a campaign step: resumes it if it's the unfinished campaign game, else serves its
-    /// next puzzle (randomly transformed) or, for the drill round, a drill. `fresh` always serves a
-    /// new one: a lesson question or drill stays unfinished after its move is found, so "Next
-    /// question" and "Next drill" would otherwise resume the one just answered.
+    /// next puzzle (randomly transformed): a tutorial's next puzzle, a race's next drill (a new
+    /// race unless one is under way), or a boss or endless puzzle. `fresh` always serves a new one:
+    /// a tutorial puzzle or race drill stays unfinished after its move is found, so "Next" would
+    /// otherwise resume the one just found.
     func playCampaign(_ ch: CampaignChapter, _ step: CampaignStep, fresh: Bool = false) async {
         lastActivity = .campaign
         if !fresh, let s = savedGame(.campaign)?.record.campaign, s.chapter == ch.id, s.step == step {
             continueGame(.campaign); return
         }
-        if step == .drills { await campaignDrill(ch); return }
-        if case .lesson(let i) = step { await campaignLesson(ch, i); return }
+        switch step {
+        case .tutorial(let i): await campaignTutorial(ch, i)
+        case .race:
+            // Starting the race from the chapter (not "Next") starts it over.
+            if !fresh || campaign.race(ch) == nil { campaign.startRace(ch) }
+            await campaignRaceDrill(ch)
+        case .boss, .endless: await campaignPuzzle(ch, step)
+        case .retired: break
+        }
+    }
+
+    /// A boss or endless puzzle, from the givens.
+    private func campaignPuzzle(_ ch: CampaignChapter, _ step: CampaignStep) async {
         guard let p = campaign.puzzle(ch, step) else {
             failedToStart("This level isn't available yet.")
             return
@@ -259,81 +271,94 @@ final class GameStore {
         let solution = await Task.detached(priority: .userInitiated) { BruteForce.solution(shown.puzzle) }.value
         guard let solution else { failedToStart("That level is broken. Try again."); return }
         let context = CampaignContext(chapter: ch.id, step: step, puzzleID: p.puzzle.string)
-        game = Game(campaign: context, puzzle: shown, solution: solution)
-        if let game { Metrics.gameStarted(game) }
-        isPlaying = true
-        save()
+        start(Game(campaign: context, puzzle: shown, solution: solution))
     }
 
-    /// A drill for the chapter's drill round: a random family member that has drills.
-    private func campaignDrill(_ ch: CampaignChapter) async {
-        let members = ch.family.filter(DrillBank.hasDrills)
-        guard let t = members.randomElement(), let d = DrillBank.random(for: t) else {
-            // Nothing to drill: the round is a formality.
-            for _ in 0..<CampaignProgress.drillsNeeded { campaign.recordDrill(ch, clean: true) }
-            await playCampaign(ch, .boss)
+    /// A tutorial's next puzzle, with the help its stage gives: a spotlight puzzle that opens with
+    /// the technique, played like a drill (it ends with the move). A singles chapter asks a
+    /// question about a drill instead, narrower the earlier the stage.
+    private func campaignTutorial(_ ch: CampaignChapter, _ i: Int) async {
+        let step = CampaignStep.tutorial(i)
+        let stage = campaign.nextStage(ch, i)
+        guard let member = ch.member(for: step) else { return }
+        if ch.asksQuestions {
+            guard let d = DrillBank.random(for: member), let spotlight = Self.spotlight(d, level: ch.questionLevel(stage)) else {
+                failedToStart("This tutorial isn't available yet.")
+                return
+            }
+            let solution = await Task.detached(priority: .userInitiated) { BruteForce.solution(d.puzzle) }.value
+            guard let solution else { failedToStart("That tutorial is broken. Try again."); return }
+            let context = CampaignContext(chapter: ch.id, step: step, stage: stage)
+            start(Game(drill: d, solution: solution, campaign: context, spotlight: spotlight))
+            return
+        }
+        guard let p = campaign.puzzle(ch, step), let values = p.values, let candidates = p.candidates else {
+            failedToStart("This tutorial isn't available yet.")
+            return
+        }
+        var rng = SystemRandomNumberGenerator()
+        let d = Drill(technique: member, puzzle: p.puzzle, values: values, candidates: candidates)
+            .transformed(by: .random(using: &rng))
+        let solution = await Task.detached(priority: .userInitiated) { BruteForce.solution(d.puzzle) }.value
+        guard let solution else { failedToStart("That tutorial is broken. Try again."); return }
+        let context = CampaignContext(chapter: ch.id, step: step, puzzleID: p.puzzle.string, stage: stage)
+        start(Game(drill: d, solution: solution, campaign: context))
+    }
+
+    /// The race's next drill: a random family member that has drills.
+    private func campaignRaceDrill(_ ch: CampaignChapter) async {
+        guard let t = ch.family.filter(DrillBank.hasDrills).randomElement(), let d = DrillBank.random(for: t) else {
+            failedToStart("This race isn't available yet.")
             return
         }
         let solution = await Task.detached(priority: .userInitiated) { BruteForce.solution(d.puzzle) }.value
         guard let solution else { failedToStart("That drill is broken. Try another."); return }
-        let spotlight = ch.drillSpotlight.flatMap { Self.spotlight(d, level: $0) }
-        game = Game(drill: d, solution: solution, campaign: CampaignContext(chapter: ch.id, step: .drills), spotlight: spotlight)
-        if let game { Metrics.gameStarted(game) }
+        let spotlight = ch.raceSpotlight.flatMap { Self.spotlight(d, level: $0) }
+        start(Game(drill: d, solution: solution, campaign: CampaignContext(chapter: ch.id, step: .race), spotlight: spotlight))
+    }
+
+    private func start(_ g: Game) {
+        game = g
+        Metrics.gameStarted(g)
         isPlaying = true
         save()
     }
 
-    /// The next question of a lesson round: a drill of the chapter's technique, spotlit at the
-    /// round's level for this question.
-    private func campaignLesson(_ ch: CampaignChapter, _ i: Int) async {
-        let level = campaign.nextLessonLevel(ch, i)
-        // The first lesson's opening questions go row, column, box when the position allows.
-        let answered = campaign.lessonAnswers(ch, i)
-        let kind: Geometry.HouseKind? = i == 0 && answered < 3 ? [.row, .column, .box][answered] : nil
-        guard let d = DrillBank.random(for: ch.lead), let spotlight = Self.spotlight(d, level: level, prefer: kind) else {
-            errorMessage = "This lesson isn't available yet."
-            return
-        }
-        let solution = await Task.detached(priority: .userInitiated) { BruteForce.solution(d.puzzle) }.value
-        guard let solution else { errorMessage = "That lesson is broken. Try again."; return }
-        game = Game(drill: d, solution: solution, campaign: CampaignContext(chapter: ch.id, step: .lesson(i)), spotlight: spotlight)
-        if let game { Metrics.gameStarted(game) }
-        isPlaying = true
-        save()
-    }
-
-    /// A spotlight on a random target of the drill, preferring one in a house of `prefer`.
-    static func spotlight(_ d: Drill, level: SpotlightLevel, prefer kind: Geometry.HouseKind? = nil) -> Spotlight? {
+    /// A spotlight on a random target of the drill.
+    static func spotlight(_ d: Drill, level: SpotlightLevel) -> Spotlight? {
         let targets = d.targets()
-        let preferred = targets.indices.filter { i in kind.map { k in targets[i].houses.first.map { Geometry.kind($0) == k } ?? false } ?? true }
-        let pool = preferred.isEmpty ? Array(targets.indices) : preferred
-        guard let choice = pool.randomElement() else { return nil }
+        guard let choice = targets.indices.randomElement() else { return nil }
         return Spotlight.make(d.technique, level: level, targets: targets, pick: { _ in choice })
     }
 
-    /// A campaign level is done when solved without hints; either way its puzzle has been served.
+    /// A boss is done when solved without hints; either way its puzzle has been served.
     private func recordCampaignSolve(_ g: Game) {
-        guard let c = g.campaign, let ch = c.chapterInfo else { return }
+        guard let c = g.campaign, let ch = c.chapterInfo, c.step == .boss || c.step == .endless else { return }
         if let id = c.puzzleID { campaign.markUsed(ch, c.step, id: id) }
-        if g.hintsUsed == 0 && c.step != .endless {
-            if c.step == .boss && !campaign.isDone(ch, .boss) { Metrics.chapterFinished(ch.id) }
-            campaign.complete(ch, c.step)
+        if g.hintsUsed == 0 && c.step == .boss {
+            if !campaign.isDone(ch, .boss) { Metrics.chapterFinished(ch.id) }
+            campaign.complete(ch, .boss)
         }
     }
 
-    /// Scores a drill of a drill round once its move is found: clean means no hint, no wrong
-    /// entry and within the chapter's time limit.
+    /// Counts a tutorial puzzle or race drill once its move is found. A tutorial puzzle counts
+    /// unless it was the one on the player's own and needed a hint; a race drill adds its time,
+    /// with a penalty for each hint and wrong entry.
     func recordCampaignDrill(_ g: Game) {
-        if let c = g.campaign, case .lesson(let i) = c.step, let ch = c.chapterInfo, g.campaignDrillClean == nil {
-            g.campaignDrillClean = true
-            campaign.recordLesson(ch, i)
-            save()
+        guard let c = g.campaign, let ch = c.chapterInfo, g.campaignResult == nil else { return }
+        switch c.step {
+        case .tutorial(let i):
+            if let id = c.puzzleID { campaign.markUsed(ch, c.step, id: id) }
+            let counted = c.stage != .alone || g.hintsUsed == 0
+            if counted { campaign.recordTutorial(ch, i) }
+            g.campaignResult = .tutorial(counted: counted)
+        case .race:
+            let penalty = Double(g.hintsUsed) * CampaignProgress.hintPenalty + Double(g.mistakes) * CampaignProgress.mistakePenalty
+            let r = campaign.recordRaceDrill(ch, seconds: g.elapsed() + penalty)
+            g.campaignResult = .race(r.race, finished: r.finished, best: r.best, penalty: penalty)
+        default:
             return
         }
-        guard let c = g.campaign, c.step == .drills, let ch = c.chapterInfo, g.campaignDrillClean == nil else { return }
-        let clean = g.hintsUsed == 0 && g.mistakes == 0 && g.elapsed() <= CampaignProgress.drillTimeLimit(ch.lead.difficulty)
-        g.campaignDrillClean = clean
-        campaign.recordDrill(ch, clean: clean)
         save()
     }
 
@@ -341,7 +366,7 @@ final class GameStore {
     /// round still short, else the chapter's next unfinished step (the next chapter's first once this one is done).
     func nextCampaignStep(after g: Game) -> (chapter: CampaignChapter, step: CampaignStep)? {
         guard let c = g.campaign, let ch = c.chapterInfo else { return nil }
-        if c.step == .endless { return (ch, .endless) }
+        if c.step == .endless || c.step == .race { return (ch, c.step) }
         if !campaign.isDone(ch, c.step) { return (ch, c.step) }
         if !campaign.isComplete(ch) { return (ch, campaign.upNext(ch)) }
         let i = ch.index
@@ -441,7 +466,7 @@ final class GameStore {
             return
         }
         if let id = value(after: "-campaign"), let ch = CampaignChapter.named(id) {
-            let step = args.firstIndex(of: "-campaign").flatMap { $0 + 2 < args.count ? CampaignStep(key: args[$0 + 2]) : nil } ?? .spotlight(0)
+            let step = args.firstIndex(of: "-campaign").flatMap { $0 + 2 < args.count ? CampaignStep(key: args[$0 + 2]) : nil } ?? .tutorial(0)
             await playCampaign(ch, step)
             if let n = value(after: "-prefill").flatMap(Int.init) { game?.debugPrefill(leaving: n, wrong: false, ones: args.contains("-leaveOnes")) }
             if let level = value(after: "-hint").flatMap(Int.init) {

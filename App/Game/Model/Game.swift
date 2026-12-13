@@ -30,14 +30,16 @@ final class Game {
     private(set) var imported = false
     /// Set for a technique drill: a mid-solve position whose next move is the drill's technique.
     let drill: Drill?
-    /// Set for a campaign game (a level, or a drill of a chapter's drill round).
+    /// Set for a campaign game (a tutorial puzzle, a race drill, a boss or endless puzzle).
     let campaign: CampaignContext?
     var drillState: DrillState = .searching { didSet { traceSet("setDrillState", ["state": drillState.rawValue]) } }
-    /// In a campaign drill round: whether this drill counted (set once its move is found).
-    var campaignDrillClean: Bool?
+    /// In a campaign tutorial or race: what finding the move counted for (set once it's found).
+    var campaignResult: CampaignResult?
+    /// A guided tutorial puzzle's move (`TutorialStage.guided`), drawn on the board until it's found.
+    private(set) var guide: Step?
     /// Every instance of the drill's technique in the starting position, computed in the background.
     private(set) var drillTargets: [Step] = []
-    /// In a singles drill or lesson: the part of the board the question is about. Moves outside it
+    /// In a singles drill or tutorial: the part of the board the question is about. Moves outside it
     /// are ignored, and a move inside it that isn't the answer bounces back with `coach` feedback.
     let spotlight: Spotlight?
     /// The coaching card over the controls: a spotlight's intro, or why a move wasn't the answer.
@@ -234,6 +236,7 @@ final class Game {
             // Singles are cheap to find, and a spotlight needs its answers before the first tap.
             drillTargets = d.targets()
             prepareSpotlight()
+            prepareTutorial()
         }
         if tracking { if sp == nil { loadDrillTargets() }; startTracking() }
     }
@@ -254,7 +257,7 @@ final class Game {
         if let h = r.highlights, h.count == 81 { highlights = h }
         refreshAutoComplete()
         if let d = drill, drillState == .searching {
-            if spotlight != nil { drillTargets = d.targets(); prepareSpotlight() } else { loadDrillTargets() }
+            if spotlight != nil { drillTargets = d.targets(); prepareSpotlight(); prepareTutorial() } else { loadDrillTargets() }
         }
         startTracking()
     }
@@ -1041,6 +1044,7 @@ final class Game {
         guard let drill else { return }
         Task {
             drillTargets = await Task.detached(priority: .userInitiated) { drill.targets() }.value
+            prepareTutorial()
             checkDrill()
         }
     }
@@ -1061,16 +1065,21 @@ final class Game {
         guard drill != nil, drillState == .searching, drillFoundStep != nil else { return }
         drillState = .found
         coach = nil
+        guide = nil
         closeSegment(applied: false)
     }
 
     // MARK: Spotlight
 
-    /// A question of a campaign lesson round.
-    var isLesson: Bool {
-        if case .lesson = campaign?.step { return true }
+    /// A campaign tutorial puzzle.
+    var isTutorial: Bool {
+        if case .tutorial = campaign?.step { return true }
         return false
     }
+
+    /// The coaching card can show: during a spotlight question or a tutorial puzzle, until its
+    /// move is found.
+    var coaching: Bool { spotlightActive || (isTutorial && drill != nil && drillState == .searching) }
 
     /// The spotlight still limits moves: until its question is answered.
     var spotlightActive: Bool { spotlight != nil && drill != nil && drillState == .searching }
@@ -1087,6 +1096,26 @@ final class Game {
         if let c = sp.cell { selected = c }
         if let d = sp.digit, sp.cell == nil { armed = ArmedDigit(digit: d, mode: .value) }
         if let intro = sp.intro { coach = .intro(intro) }
+    }
+
+    /// A tutorial puzzle's help (`TutorialStage`): before the player's own, its pattern's digit
+    /// picked out on the pad (`Step.patternDigit`), armed as a value when the move places it and
+    /// as a note otherwise; on the guided one, the move drawn on the board and explained.
+    private func prepareTutorial() {
+        guard let stage = campaign?.stage, stage != .alone, isTutorial, drillState == .searching, let d = drill,
+              let target = spotlight == nil ? drillTargets.first : spotlightTargets.first else { return }
+        if stage == .guided { guide = target }
+        // A question names its own digit or cell (`prepareSpotlight`).
+        guard spotlight == nil else { return }
+        if stage == .guided { coach = .intro(target.explanation) }
+        guard armed == nil, selected == nil, let digit = target.patternDigit(in: d.board) else { return }
+        if target.placements.contains(where: { $0.digit == digit }) {
+            armed = ArmedDigit(digit: digit, mode: .value)
+        } else {
+            if Prefs.padLayout == .onePad && padMode == .digits { padMode = lastNoteMode }
+            armed = ArmedDigit(digit: digit, mode: Prefs.padLayout == .onePad
+                ? EntryInterpreter.onePad(padMode, Prefs.noteNotation) : EntryInterpreter.notes(Prefs.noteNotation))
+        }
     }
 
     private func answersSpotlight(_ d: Int, at c: Int) -> Bool {

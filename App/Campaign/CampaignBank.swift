@@ -2,8 +2,8 @@ import Foundation
 import SudokuCore
 
 /// The campaign's puzzles, bundled with the app (`Resources/Campaign.json`, picked by
-/// `sudokugen campaign-merge`). Each pool keeps the file's order: a step's own puzzle is at its
-/// `canonicalIndex`, the rest are alternates for retries.
+/// `sudokugen campaign-merge`). Each pool keeps the file's order: a tutorial plays its pool in order
+/// (simplest opening first), the rest are alternates for retries.
 enum CampaignBank {
     struct PoolKey: Hashable {
         var chapter: String

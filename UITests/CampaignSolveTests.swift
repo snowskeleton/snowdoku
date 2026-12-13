@@ -1,23 +1,31 @@
 import XCTest
 
-/// Solving campaign levels: a level counts only without hints, the boss finishes the chapter, and
-/// Continue picks up where the player left off. Split from `CampaignTests` so parallel runs balance.
+/// Playing campaign levels: a tutorial counts its puzzles as their moves are found, the boss counts
+/// only without hints and finishes the chapter, and Continue picks up where the player left off. Split from `CampaignTests` so parallel runs balance.
 final class CampaignSolveTests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
 
-    func testSolvingWithoutHintsOpensTheNextStep() {
+    /// The first tutorial puzzle is guided: the move is drawn and its digit armed. Finding it
+    /// counts one of four, and the next puzzle only picks out the digit.
+    func testTutorialCountsItsPuzzles() {
         let app = XCUIApplication.forTesting()
-        app.launchArguments = ["-padLayout", "twoPads", "-resetGames", "-campaignDone", "4", "-campaign", "pointing", "spotlight0", "-prefill", "1", "-leaveOnes"]
+        app.launchArguments = ["-padLayout", "twoPads", "-resetGames", "-resetCampaign", "-campaignDone", "4", "-campaign", "pointing", "tutorial0", "-hint", "4"]
         app.launch()
-        solveLastCell(app)
-        XCTAssertTrue(app.buttons["Next level"].exists)
-        app.buttons["Back"].tap()
-        XCTAssertTrue(continueSubtitle(app).contains("Pointing · Spotlight 2"), continueSubtitle(app))
+        XCTAssertTrue(app.staticTexts["Follow the Pointing"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons["Apply"].waitForExistence(timeout: 10))
+        app.buttons["Apply"].tap()
+        XCTAssertTrue(app.staticTexts["That's the Pointing!"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["1 of 4."].exists)
+        app.buttons["Next puzzle"].tap()
+        XCTAssertTrue(app.staticTexts["Find the Pointing"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.staticTexts["That's the Pointing!"].exists, "Next puzzle left the found one up")
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(continueSubtitle(app).contains("Pointing · Tutorial"), continueSubtitle(app))
     }
 
     func testAHintedSolveAsksForAnother() {
         let app = XCUIApplication.forTesting()
-        app.launchArguments = ["-padLayout", "twoPads", "-resetGames", "-campaignDone", "4", "-campaign", "pointing", "spotlight0", "-prefill", "1", "-leaveOnes"]
+        app.launchArguments = ["-padLayout", "twoPads", "-resetGames", "-campaignDone", "4", "-campaign", "pointing", "boss", "-prefill", "1", "-leaveOnes"]
         app.launch()
         XCTAssertTrue(app.buttons["Hint"].waitForExistence(timeout: 15))
         app.buttons["Hint"].tap()
@@ -29,7 +37,8 @@ final class CampaignSolveTests: XCTestCase {
         XCTAssertTrue(app.buttons["Try another"].exists)
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'with no hints'")).firstMatch.exists)
         app.buttons["Back"].tap()
-        XCTAssertTrue(continueSubtitle(app).contains("Pointing · Spotlight 1"), continueSubtitle(app))
+        // The boss isn't done, and the chapter's tutorial comes first.
+        XCTAssertTrue(continueSubtitle(app).contains("Pointing · Tutorial"), continueSubtitle(app))
     }
 
     func testBeatingTheBossOpensTheNextChapter() {

@@ -30,7 +30,8 @@ enum SavedGames {
         do { all = try JSONDecoder().decode([String: SavedGame].self, from: data) } catch {
             Metrics.report(SavedDataError(key, error)); return [:]
         }
-        let moved = rekeyed(all)
+        // Games of an older campaign's steps (`CampaignStep.retired`) are dropped.
+        let moved = rekeyed(all.filter { $0.value.record.campaign?.step != .retired })
         if Set(moved.keys) != Set(all.keys) { store(moved) }
         return moved
     }

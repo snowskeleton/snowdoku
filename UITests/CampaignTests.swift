@@ -16,9 +16,9 @@ final class CampaignTests: XCTestCase {
         XCTAssertTrue(first.waitForExistence(timeout: 5))
         first.tap()
         XCTAssertTrue(app.navigationBars["Full House"].waitForExistence(timeout: 5))
-        let firstSteps = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'First Steps'")).firstMatch
-        XCTAssertTrue(firstSteps.label.contains("Up next"), firstSteps.label)
-        for step in ["First Steps", "Less Help", "Spotlight 1", "Drills", "Boss", "Endless"] {
+        let tutorial = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Tutorial'")).firstMatch
+        XCTAssertTrue(tutorial.label.contains("Up next"), tutorial.label)
+        for step in ["Tutorial", "Race", "Boss", "Endless"] {
             let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", step)).firstMatch
             app.scroll(to: row)
             XCTAssertTrue(row.isEnabled, "\(step) is open")
@@ -42,7 +42,7 @@ final class CampaignTests: XCTestCase {
         XCTAssertFalse(app.buttons["Learn it step by step"].exists)
         XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Drill: find'")).firstMatch.exists,
                        "the lesson doesn't offer the technique page's practice buttons")
-        let play = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Play: First Steps'")).firstMatch
+        let play = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Play: Tutorial'")).firstMatch
         app.scroll(to: play)
         play.tap()
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Row '")).firstMatch.waitForExistence(timeout: 15))

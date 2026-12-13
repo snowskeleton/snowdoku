@@ -5,9 +5,10 @@ import SudokuCore
 /// The player's way through the campaign, shared by every window and saved in `UserDefaults`.
 ///
 /// Every chapter and step is open from the start, so a player can jump to any lesson; progress
-/// only marks what's done and suggests what's next (`upNext`). A puzzle step counts only when
-/// solved without hints; a hinted solve marks that puzzle used, so the next try serves a
-/// different one. Beating a chapter's boss finishes the chapter (the skip).
+/// only marks what's done and suggests what's next (`upNext`). A tutorial counts its puzzles as
+/// their moves are found; the boss counts only when solved without hints, and a hinted solve marks
+/// that puzzle used, so the next try serves a different one. Beating a chapter's boss finishes the
+/// chapter (the skip). The race is optional: it keeps a best time.
 @Observable @MainActor
 final class CampaignProgress {
     struct State: Codable {
@@ -15,28 +16,27 @@ final class CampaignProgress {
         var completed: Set<String> = []
         /// Puzzle ids already served, by pool ("chapter/kind/member").
         var used: [String: Set<String>] = [:]
-        /// Clean drills so far in each chapter's drill round.
-        var cleanDrills: [String: Int] = [:]
         /// Chapters finished by beating the boss before any other step (optional, so saves
         /// from before it was added still decode).
         var skipped: Set<String>? = nil
-        /// Questions answered in each lesson round ("chapter/lessonN").
-        var lessonAnswers: [String: Int]? = nil
+        /// Tutorial puzzles counted so far ("chapter/tutorialN").
+        var tutorialSolves: [String: Int]? = nil
+        /// Each chapter's race in progress, and its best finished time in seconds.
+        var races: [String: Race]? = nil
+        var bestRaces: [String: Double]? = nil
     }
 
-    /// Clean drills needed to finish a drill round.
-    nonisolated static let drillsNeeded = 5
-
-    /// Seconds a drill may take and still count, by the chapter's tier.
-    nonisolated static func drillTimeLimit(_ d: Difficulty) -> Double {
-        switch d {
-        case .beginner: 30
-        case .easy: 60
-        case .medium: 90
-        case .hard: 120
-        default: 180
-        }
+    /// A race in progress: drills found and the time so far, penalties included.
+    struct Race: Codable, Equatable {
+        var found = 0
+        var seconds = 0.0
     }
+
+    /// Drills in a race.
+    nonisolated static let raceLength = 10
+    /// Seconds a race adds for each hint and each wrong entry.
+    nonisolated static let hintPenalty = 30.0
+    nonisolated static let mistakePenalty = 10.0
 
     private(set) var state = State()
     private let defaults = UserDefaults.standard
@@ -45,6 +45,9 @@ final class CampaignProgress {
     init() {
         if let data = defaults.data(forKey: Self.key) {
             do { state = try JSONDecoder().decode(State.self, from: data) } catch { Metrics.report(SavedDataError(Self.key, error)) }
+            // Steps of the older campaign (spotlights, practice, drill rounds, lessons) start over;
+            // a beaten boss still finishes its chapter.
+            state.completed = state.completed.filter { $0.split(separator: "/").last.map { CampaignStep(key: String($0)) != nil } ?? false }
         }
         #if DEBUG
         let args = ProcessInfo.processInfo.arguments
@@ -85,16 +88,19 @@ final class CampaignProgress {
         return state.completed.contains { $0.hasPrefix(prefix) }
     }
 
+    /// The steps that count toward finishing a chapter: all but the race and endless.
+    static func counts(_ s: CampaignStep) -> Bool { s != .endless && s != .race }
+
     /// The step the chapter suggests next: the first one not done yet (endless once it's finished).
     /// Every step is open; this is only where the path points.
     func upNext(_ ch: CampaignChapter) -> CampaignStep {
-        isComplete(ch) ? .endless : ch.steps.first { $0 != .endless && !isDone(ch, $0) } ?? .boss
+        isComplete(ch) ? .endless : ch.steps.first { Self.counts($0) && !isDone(ch, $0) } ?? .boss
     }
 
-    /// Steps done out of the steps that count (everything but endless).
+    /// Steps done out of the steps that count.
     func fraction(_ ch: CampaignChapter) -> Double {
         if isComplete(ch) { return 1 }
-        let steps = ch.steps.filter { $0 != .endless }
+        let steps = ch.steps.filter(Self.counts)
         return Double(steps.filter { isDone(ch, $0) }.count) / Double(steps.count)
     }
 
@@ -110,30 +116,31 @@ final class CampaignProgress {
         return (ch, upNext(ch))
     }
 
-    func cleanDrills(_ ch: CampaignChapter) -> Int { state.cleanDrills[ch.id] ?? 0 }
+    /// Tutorial puzzles counted so far (`CampaignChapter.tutorialSolves` finish it).
+    func tutorialSolves(_ ch: CampaignChapter, _ i: Int) -> Int { state.tutorialSolves?[Self.key(ch, .tutorial(i))] ?? 0 }
 
-    /// Questions answered so far in a lesson round.
-    func lessonAnswers(_ ch: CampaignChapter, _ i: Int) -> Int { state.lessonAnswers?[Self.key(ch, .lesson(i))] ?? 0 }
+    /// The help the tutorial's next puzzle gives. Once it's done, replays are on the player's own.
+    func nextStage(_ ch: CampaignChapter, _ i: Int) -> TutorialStage { TutorialStage(solves: tutorialSolves(ch, i)) }
 
-    /// The spotlight level of the lesson round's next question (the last one again once it's done).
-    func nextLessonLevel(_ ch: CampaignChapter, _ i: Int) -> SpotlightLevel {
-        let levels = CampaignChapter.lessonLevels[i]
-        return levels[min(lessonAnswers(ch, i), levels.count - 1)]
-    }
+    /// The race in progress, if one has started, and the best finished time.
+    func race(_ ch: CampaignChapter) -> Race? { state.races?[ch.id] }
+    func bestRace(_ ch: CampaignChapter) -> Double? { state.bestRaces?[ch.id] }
 
     /// Finished by beating the boss without playing any of the chapter's other steps.
     func skippedChapter(_ ch: CampaignChapter) -> Bool { state.skipped?.contains(ch.id) ?? false }
 
     // MARK: Picking puzzles
 
-    /// The step's own puzzle the first time; afterwards one not served yet (random), and once
-    /// every puzzle in the pool has been served, any.
+    /// The step's own puzzle the first time (a tutorial's next one, in pool order: the simplest
+    /// first); afterwards one not served yet (random), and once every puzzle in the pool has been
+    /// served, any.
     func puzzle(_ ch: CampaignChapter, _ s: CampaignStep) -> CampaignPuzzle? {
         let pool = CampaignBank.pool(ch, s)
         guard !pool.isEmpty else { return nil }
         if s == .endless { return pool.randomElement() }
         let used = state.used[Self.poolKey(ch, s)] ?? []
-        let own = pool[min(ch.canonicalIndex(for: s), pool.count - 1)]
+        let index = if case .tutorial(let i) = s { tutorialSolves(ch, i) } else { 0 }
+        let own = pool[min(index, pool.count - 1)]
         if !used.contains(own.puzzle.string) { return own }
         return pool.filter { !used.contains($0.puzzle.string) }.randomElement() ?? pool.randomElement()
     }
@@ -146,7 +153,8 @@ final class CampaignProgress {
     }
 
     func complete(_ ch: CampaignChapter, _ s: CampaignStep) {
-        if s == .boss, !isComplete(ch), !ch.steps.contains(where: { $0 != .boss && isDone(ch, $0) }), cleanDrills(ch) == 0 {
+        let started = ch.family.indices.contains { tutorialSolves(ch, $0) > 0 }
+        if s == .boss, !isComplete(ch), !ch.steps.contains(where: { $0 != .boss && isDone(ch, $0) }), !started {
             state.skipped = (state.skipped ?? []).union([ch.id])
         }
         state.completed.insert(Self.key(ch, s))
@@ -154,24 +162,41 @@ final class CampaignProgress {
         GameCenter.shared.reportCampaign(self)
     }
 
-    /// Counts an answered question of a lesson round, which is done once every question is.
-    func recordLesson(_ ch: CampaignChapter, _ i: Int) {
-        let n = lessonAnswers(ch, i) + 1
-        state.lessonAnswers = (state.lessonAnswers ?? [:]).merging([Self.key(ch, .lesson(i)): n]) { $1 }
-        if n >= CampaignChapter.lessonLevels[i].count { state.completed.insert(Self.key(ch, .lesson(i))) }
+    /// Counts a tutorial puzzle whose move the player made, which is done once it has
+    /// `CampaignChapter.tutorialSolves`. The last, on the player's own, counts only without a hint.
+    func recordTutorial(_ ch: CampaignChapter, _ i: Int) {
+        let n = tutorialSolves(ch, i) + 1
+        state.tutorialSolves = (state.tutorialSolves ?? [:]).merging([Self.key(ch, .tutorial(i)): n]) { $1 }
+        let done = n >= CampaignChapter.tutorialSolves && !isDone(ch, .tutorial(i))
+        if done { state.completed.insert(Self.key(ch, .tutorial(i))) }
         save()
-        if n >= CampaignChapter.lessonLevels[i].count { GameCenter.shared.reportCampaign(self) }
+        if done { GameCenter.shared.reportCampaign(self) }
     }
 
-    /// Counts a drill of the chapter's round; returns the clean count so far.
-    @discardableResult
-    func recordDrill(_ ch: CampaignChapter, clean: Bool) -> Int {
-        guard clean else { return cleanDrills(ch) }
-        let n = cleanDrills(ch) + 1
-        state.cleanDrills[ch.id] = n
-        if n >= Self.drillsNeeded { state.completed.insert(Self.key(ch, .drills)) }
+    /// Starts a race over.
+    func startRace(_ ch: CampaignChapter) {
+        state.races = (state.races ?? [:]).merging([ch.id: Race()]) { $1 }
         save()
-        if n >= Self.drillsNeeded { GameCenter.shared.reportCampaign(self) }
-        return n
+    }
+
+    /// Counts a found drill of the chapter's race and its time; once the race has
+    /// `raceLength`, it's over: returns the finished race and whether it's a new best.
+    @discardableResult
+    func recordRaceDrill(_ ch: CampaignChapter, seconds: Double) -> (race: Race, finished: Bool, best: Bool) {
+        var r = race(ch) ?? Race()
+        r.found += 1
+        r.seconds += seconds
+        let finished = r.found >= Self.raceLength
+        var best = false
+        if finished {
+            best = bestRace(ch).map { r.seconds < $0 } ?? true
+            if best { state.bestRaces = (state.bestRaces ?? [:]).merging([ch.id: r.seconds]) { $1 } }
+            state.completed.insert(Self.key(ch, .race))
+            state.races?[ch.id] = nil
+        } else {
+            state.races = (state.races ?? [:]).merging([ch.id: r]) { $1 }
+        }
+        save()
+        return (r, finished, best)
     }
 }

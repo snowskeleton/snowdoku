@@ -27,11 +27,13 @@ struct CampaignStepRow: View {
     var upNext: Bool { !done && progress.upNext(chapter) == step }
 
     var detail: String {
-        if case .lesson(let i) = step, !done, progress.lessonAnswers(chapter, i) > 0 {
-            return "\(progress.lessonAnswers(chapter, i)) of \(CampaignChapter.lessonLevels[i].count) · \(chapter.subtitle(for: step))"
+        var parts: [String] = []
+        if case .tutorial(let i) = step, !done, progress.tutorialSolves(chapter, i) > 0 {
+            parts.append("\(progress.tutorialSolves(chapter, i)) of \(CampaignChapter.tutorialSolves)")
         }
-        if step == .drills && !done { return "\(progress.cleanDrills(chapter)) of \(CampaignProgress.drillsNeeded) · \(chapter.subtitle(for: step))" }
-        return upNext ? "Up next · \(chapter.subtitle(for: step))" : chapter.subtitle(for: step)
+        if step == .race, let best = progress.bestRace(chapter) { parts.append("Best \(formatTime(best))") }
+        if upNext { parts.append("Up next") }
+        return (parts + [chapter.subtitle(for: step)]).joined(separator: " · ")
     }
 
     @ViewBuilder var icon: some View {
@@ -40,8 +42,8 @@ struct CampaignStepRow: View {
         } else {
             switch step {
             case .boss: Image(systemName: "crown.fill").foregroundStyle(.orange)
-            case .drills: Image(systemName: "stopwatch").foregroundStyle(Color.accentColor)
-            case .lesson: Image(systemName: "graduationcap.fill").foregroundStyle(Color.accentColor)
+            case .race: Image(systemName: "stopwatch").foregroundStyle(Color.accentColor)
+            case .tutorial: Image(systemName: "graduationcap.fill").foregroundStyle(Color.accentColor)
             case .endless: Image(systemName: "infinity").foregroundStyle(Color.accentColor)
             default: Image(systemName: "play.circle.fill").foregroundStyle(Color.accentColor)
             }

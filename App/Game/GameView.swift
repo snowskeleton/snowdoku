@@ -43,10 +43,10 @@ struct GameView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         #if os(iOS)
-        // The banner ad, under everything (lessons and Snowdoku Plus have none). Its space is fixed, so nothing
+        // The banner ad, under everything (tutorials and Snowdoku Plus have none). Its space is fixed, so nothing
         // moves when an ad loads.
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            if Ads.isEnabled && !Plus.shared.isActive && !game.isLesson { AdBanner() }
+            if Ads.isEnabled && !Plus.shared.isActive && !game.isTutorial { AdBanner() }
         }
         #endif
         .onGeometryChange(for: Bool.self) { $0.size.width > $0.size.height * 1.15 } action: { isWide = $0 }
@@ -68,8 +68,8 @@ struct GameView: View {
             if s == .found {
                 store.recordCampaignDrill(game)
                 Metrics.drillFound(game)
-                // Lesson questions point at the answer's area, so their times say little about skill.
-                if !game.isLesson {
+                // Tutorials point at the answer until the last one, so their times say little about skill.
+                if !game.isTutorial || game.campaign?.stage == .alone {
                     if let t = game.drill?.technique { stats.recordDrill(t) }
                     Task { await stats.recordMoves(game) }
                 }

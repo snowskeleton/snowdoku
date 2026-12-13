@@ -25,18 +25,21 @@ final class DrillTests: XCTestCase {
         XCTAssertFalse(app.staticTexts["That's the Pointing!"].exists)
     }
 
-    /// A campaign drill round's "Next drill" serves another drill, not the one just made.
-    func testCampaignDrillRoundNextDrill() {
+    /// A race's "Next" serves another drill, not the one just made, and counts it.
+    func testCampaignRaceNext() {
         let app = XCUIApplication.forTesting()
-        app.launchArguments = ["-padLayout", "twoPads", "-resetGames", "-resetCampaign", "-campaign", "xWing", "drills", "-hint", "4"]
+        app.launchArguments = ["-padLayout", "twoPads", "-resetGames", "-resetCampaign", "-campaign", "xWing", "race", "-hint", "4"]
         app.launch()
         XCTAssertTrue(app.buttons["Apply"].waitForExistence(timeout: 10))
         app.buttons["Apply"].tap()
         XCTAssertTrue(app.staticTexts["That's the X-Wing!"].waitForExistence(timeout: 5))
+        let note = app.staticTexts["drillNote"]
+        XCTAssertTrue(note.label.hasPrefix("1 of 10 · "), note.label)
+        XCTAssertTrue(note.label.contains("(+30 s)"), "a hint costs 30 seconds: \(note.label)")
 
-        app.buttons["Next drill"].tap()
+        app.buttons["Next"].tap()
         XCTAssertTrue(app.staticTexts["Find the next move: X-Wing"].waitForExistence(timeout: 10))
-        XCTAssertFalse(app.staticTexts["That's the X-Wing!"].waitForExistence(timeout: 2), "Next drill left the finished drill up")
+        XCTAssertFalse(app.staticTexts["That's the X-Wing!"].waitForExistence(timeout: 2), "Next left the finished drill up")
         XCTAssertFalse(app.staticTexts["Found: X-Wing"].exists)
     }
 

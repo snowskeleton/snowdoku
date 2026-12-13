@@ -85,14 +85,9 @@ public struct CampaignChapter: Hashable, Sendable, Identifiable {
 
     public static let singles: Set<Technique> = [.fullHouse, .hiddenSingleBox, .hiddenSingleLine, .nakedSingle]
 
-    /// What a spotlight puzzle may need besides its technique, when it doesn't open clean: just
-    /// enough to place digits.
-    public var placementBasics: Set<Technique> { part == 1 ? [.fullHouse] : Self.singles }
-
-    /// Whether a spotlight of this technique opens with it, cleanly (`CampaignPuzzle.needsCleanTutorial`).
-    public static func opensClean(_ t: Technique) -> Bool {
-        !singles.contains(t) && !CampaignPuzzle.awaitingCleanSpotlights.contains(t)
-    }
+    /// Puzzles in a technique's tutorial: the first guided (the pattern drawn), the next two with
+    /// its digit picked out, the last on the player's own. Outside the singles each is a spotlight.
+    public static let tutorialSolves = 4
 
     /// Everything taught up to and including this chapter.
     public var cumulative: Set<Technique> {
@@ -105,10 +100,9 @@ public struct CampaignChapter: Hashable, Sendable, Identifiable {
     /// puzzle is dedicated to.
     public func allowed(_ kind: CampaignKind, member: Technique? = nil) -> Set<Technique> {
         switch kind {
-        // A spotlight that opens with its technique (`CampaignAnalysis.isCleanTutorial`) may
-        // need anything taught so far after that; the others, just enough to place digits.
-        case .spotlight:
-            Self.opensClean(member ?? lead) ? cumulative.union([member ?? lead]) : placementBasics.union([member ?? lead])
+        // A spotlight opens with its technique (`CampaignAnalysis.isCleanTutorial`); after that
+        // anything taught so far may follow.
+        case .spotlight: cumulative.union([member ?? lead])
         default: cumulative
         }
     }
@@ -123,11 +117,11 @@ public struct CampaignChapter: Hashable, Sendable, Identifiable {
     /// How many different earlier techniques a mixed puzzle must need.
     public var mixedVariety: Int { min(2, earlier.count) }
 
-    /// The kinds this chapter has. Mixed needs earlier techniques to mix in; a chapter with
-    /// nothing earlier at all (Full House) has no practice either, which would be its spotlight again.
+    /// The kinds this chapter has: spotlights for its tutorials, a boss and endless. The singles
+    /// chapters' tutorials ask questions about drills (`Spotlight`), so they have no spotlights.
+    /// (Context and mixed puzzles are no longer played; the miner can still make them.)
     public var kinds: [CampaignKind] {
-        if cumulative.count == 1 { return [.spotlight, .boss, .endless] }
-        return mixedVariety > 0 ? [.spotlight, .context, .mixed, .boss, .endless] : [.spotlight, .context, .boss, .endless]
+        Spotlight.supports(lead) ? [.boss, .endless] : [.spotlight, .boss, .endless]
     }
 
     /// Whether this chapter's puzzles of a kind keep to `CampaignKind.maxClues`. Puzzles solved
@@ -138,8 +132,7 @@ public struct CampaignChapter: Hashable, Sendable, Identifiable {
     /// spotlight opens with its technique (`CampaignAnalysis.isCleanTutorial`), so it only has to
     /// be more than routine; the others must need the family.
     public func withoutFocus(_ kind: CampaignKind, member: Technique? = nil) -> Set<Technique> {
-        kind == .spotlight && Self.opensClean(member ?? lead)
-            ? routine : allowed(kind, member: member).subtracting(focusTechniques(kind, member: member))
+        kind == .spotlight ? routine : allowed(kind, member: member).subtracting(focusTechniques(kind, member: member))
     }
 
     /// The family members a puzzle of this kind is about: one member for a spotlight, else all.
@@ -208,8 +201,8 @@ public struct CampaignAnalysis: Sendable {
 
     /// A spotlight teaches its technique cleanly: the very first move from the start is the
     /// technique, as the only instance of it on the board, with nothing simpler to do there. So
-    /// the hint shows the very pattern the player was meant to find. What comes after doesn't
-    /// matter. (For chain-style techniques, the only deduction: see `Technique.teachesDeductions`.)
+    /// the tutorial can show the very pattern the player is meant to find. What comes after doesn't
+    /// matter: the tutorial ends with that move. (For chain-style techniques, the only deduction: see `Technique.teachesDeductions`.)
     public var isCleanTutorial: Bool { opensWith != nil && instances == 1 && rivals.isEmpty }
 
     /// Solves `board` with `allowed` and splits the solve into segments that each end with a
@@ -311,19 +304,10 @@ public struct CampaignPuzzle: Hashable, Sendable {
         return Board(puzzle)
     }
 
-    /// Whether this puzzle has to teach cleanly (`CampaignAnalysis.isCleanTutorial`): a spotlight
-    /// past the singles, which starts mid-solve with notes right before its one use.
-    public var needsCleanTutorial: Bool {
-        guard kind == .spotlight, let member else { return false }
-        return CampaignChapter.opensClean(member)
-    }
-
-    /// Techniques no clean spotlight has been found for yet (Dec 2026: the bank, its drills, the
-    /// mined archive and the 718 Impossible puzzles). Every position that opens with one of these
-    /// needs a forcing net later, which the next chapter teaches. They keep their older
-    /// spotlights (singles plus the technique) until mining finds clean ones; then take them off this list.
-    public static let awaitingCleanSpotlights: Set<Technique> = [.cellForcingChain, .unitForcingChain, .forcingContradiction]
-
+    /// Whether this puzzle has to teach cleanly (`CampaignAnalysis.isCleanTutorial`): every
+    /// spotlight, which starts mid-solve with notes right before its move. The tutorial ends with
+    /// that move, so what comes after doesn't matter, not even whether the chapter's techniques finish it.
+    public var needsCleanTutorial: Bool { kind == .spotlight }
 
     /// Re-analyzes the puzzle from its start, for checking the bundled file.
     public func analysis() -> CampaignAnalysis? {

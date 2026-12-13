@@ -45,16 +45,17 @@ import Testing
             .appending(path: "../../../App/Resources/Campaign.json").standardized
         let puzzles = try JSONDecoder().decode([CampaignPuzzle].self, from: Data(contentsOf: url))
 
-        // Every chapter has a spotlight for every family member, a boss and endless. (Practice
-        // or mixed may be missing where the miner found none; the app skips those steps.)
+        // Every chapter has a boss and endless, and outside the singles enough spotlights for each
+        // family member's tutorial (`CampaignChapter.tutorialSolves`), with one to spare for a retry.
         let byChapter = Dictionary(grouping: puzzles, by: \.chapter)
         for ch in CampaignChapter.all {
             let list = byChapter[ch.id] ?? []
             for kind in [CampaignKind.boss, .endless] {
                 #expect(list.contains { $0.kind == kind }, "\(ch.id) has no \(kind.rawValue) puzzles")
             }
-            for m in ch.family {
-                #expect(list.contains { $0.kind == .spotlight && $0.member == m }, "\(ch.id) has no spotlight for \(m.rawValue)")
+            for m in ch.family where ch.kinds.contains(.spotlight) {
+                let n = list.filter { $0.kind == .spotlight && $0.member == m }.count
+                #expect(n > CampaignChapter.tutorialSolves, "\(ch.id) has \(n) spotlights for \(m.rawValue)")
             }
             let boss = list.filter { $0.kind == .boss }
             if let first = boss.first {
@@ -71,11 +72,16 @@ import Testing
             if ch.allowed(p.kind, member: p.member).contains(where: \.assumesUniqueness), !BruteForce.hasUniqueSolution(p.puzzle) {
                 return bad("not unique")
             }
-            guard let a = p.analysis(), a.solved else { return bad("no longer solvable with its techniques") }
-            if p.needsCleanTutorial && !a.isCleanTutorial {
-                bad("not a clean tutorial: opens with \(a.opensWith?.rawValue ?? "something else"), \(a.instances) instances, simpler \(a.rivals.map(\.rawValue).sorted())")
+            guard let a = p.analysis() else { return bad("no analysis") }
+            // A tutorial ends with its opening move; everything else is solved with its techniques.
+            if p.needsCleanTutorial {
+                if !a.isCleanTutorial {
+                    bad("not a clean tutorial: opens with \(a.opensWith?.rawValue ?? "something else"), \(a.instances) instances, simpler \(a.rivals.map(\.rawValue).sorted())")
+                }
+            } else if !a.solved {
+                return bad("no longer solvable with its techniques")
             }
-            if a.uses != p.uses || a.uses < 1 { bad("uses \(p.uses) → \(a.uses)") }
+            if a.uses != p.uses || (!p.needsCleanTutorial && a.uses < 1) { bad("uses \(p.uses) → \(a.uses)") }
             if Set(a.outside) != Set(p.outside) { bad("outside \(p.outside.map(\.rawValue)) → \(a.outside.map(\.rawValue).sorted())") }
             if a.totalScore != p.totalScore { bad("score \(p.totalScore) → \(a.totalScore)") }
             let without = ch.withoutFocus(p.kind, member: p.member)

@@ -73,7 +73,7 @@ struct GameInputArea: View {
 
     /// Taller than its anchor, so it overflows upward from the anchor's bottom edge.
     @ViewBuilder var coachPanel: some View {
-        if game.hint == nil && game.coach != nil && game.spotlightActive {
+        if game.hint == nil && game.coach != nil && game.coaching {
             CoachPanel(game: game)
                 .fixedSize(horizontal: false, vertical: true)
                 .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))

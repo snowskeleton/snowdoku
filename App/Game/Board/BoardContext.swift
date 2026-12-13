@@ -28,6 +28,11 @@ struct BoardContext {
     var hintMissing: Set<Candidate> = []
     /// Candidates a hint's pattern counts on that the board no longer has (`Highlight.Role.ghost`).
     var hintGhosts: Set<Candidate> = []
+    /// A chain's links, drawn as arrows (a guided tutorial's move; `Game.guide`).
+    var links: [ChainLink] = []
+    /// The hint overlay shows a guided tutorial's move (`Game.guide`), not a hint: the player is
+    /// meant to work with it, so the selection, the armed digit and the player's colors still show.
+    var fromGuide = false
     /// A spotlight question's cells (nil when no spotlight limits the board).
     var spotlight: CellSet?
     /// The digit a bounced move clashes with, and the house they share.
@@ -36,7 +41,7 @@ struct BoardContext {
     /// A hint is drawing on the board. Its colors then stand alone: the selection, peer and
     /// same-digit tints are suppressed so the two kinds of highlighting don't mix.
     var hintOnBoard: Bool {
-        !hintHouses.isEmpty || !hintRoles.isEmpty || !hintWrong.isEmpty || !hintMissing.isEmpty || !hintGhosts.isEmpty
+        !fromGuide && (!hintHouses.isEmpty || !hintRoles.isEmpty || !hintWrong.isEmpty || !hintMissing.isEmpty || !hintGhosts.isEmpty)
     }
 
     func isSelected(_ c: Int) -> Bool { multiSelection.isEmpty ? selected == c : multiSelection.contains(c) }
@@ -66,6 +71,17 @@ struct BoardContext {
             if let h = c.clashHouse { clashHouse = Geometry.houseSets[h] }
         }
 
+        if game.hint == nil, let g = game.guide, game.drillState == .searching {
+            // The move as a hint would draw it at its answer, but without its placements (the
+            // player makes them): the pattern, the candidates it removes, and its chain's links.
+            fromGuide = true
+            for hl in g.highlights where hl.role != .ghost { hintRoles[hl.cell, default: [:]][hl.digit] = hl.role }
+            hintGhosts = Set(g.highlights.filter { $0.role == .ghost }.map { Candidate($0.cell, $0.digit) })
+            // Only the candidates still to remove: one the player took out is done.
+            hintElims = Set(g.eliminations.filter { game.notes[$0.cell] & Mask.bit($0.digit) != 0 })
+            links = g.links
+            return
+        }
         guard let h = game.hint else { return }
         switch h.hint {
         case .solved: break

@@ -1,6 +1,6 @@
 import XCTest
 
-/// Spotlight questions (the singles lessons and drills): only the spotlit cells take input, a
+/// Spotlight questions (the singles tutorials and drills): only the spotlit cells take input, a
 /// wrong digit bounces back with the rule it breaks, and the answer completes the question.
 final class SpotlightLessonTests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
@@ -21,7 +21,7 @@ final class SpotlightLessonTests: XCTestCase {
     /// question, wrong digits bounce with their clash named, and the right one finishes it.
     func testNakedSingleQuestion() {
         let app = XCUIApplication.forTesting()
-        app.launchArguments = ["-padLayout", "twoPads", "-resetGames", "-resetCampaign", "-campaign", "nakedSingle", "lesson0"]
+        app.launchArguments = ["-padLayout", "twoPads", "-resetGames", "-resetCampaign", "-campaign", "nakedSingle", "tutorial0"]
         app.launch()
         XCTAssertTrue(app.staticTexts["Which digit fits in this cell?"].waitForExistence(timeout: 15))
         let focus = cells(app, "label ENDSWITH 'in focus'")
@@ -40,10 +40,10 @@ final class SpotlightLessonTests: XCTestCase {
         var bounced = 0
         for d in 1...9 {
             digit(app, d).tap()
-            if app.staticTexts["That's it!"].waitForExistence(timeout: 1) {
+            if app.staticTexts["That's the Naked Single!"].waitForExistence(timeout: 1) {
                 XCTAssertTrue(target.label.contains(", \(d)"), target.label)
                 XCTAssertGreaterThan(bounced, 0, "eight digits are wrong, and the right one wasn't 1 every time")
-                XCTAssertTrue(app.staticTexts["1 of 5."].exists)
+                XCTAssertTrue(app.staticTexts["1 of 4."].exists)
                 return
             }
             // Wrong: the board is unchanged, the cell still selected, and the clash is named.
@@ -60,7 +60,7 @@ final class SpotlightLessonTests: XCTestCase {
     /// "Where does the 5 go in this box?": the digit starts armed; only cells in the box take it.
     func testHiddenSingleBoxQuestion() {
         let app = XCUIApplication.forTesting()
-        app.launchArguments = ["-padLayout", "twoPads", "-resetGames", "-resetCampaign", "-campaign", "hiddenSingleBox", "lesson0"]
+        app.launchArguments = ["-padLayout", "twoPads", "-resetGames", "-resetCampaign", "-campaign", "hiddenSingleBox", "tutorial0"]
         app.launch()
         let prompt = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Where does the '")).firstMatch
         XCTAssertTrue(prompt.waitForExistence(timeout: 15))
@@ -78,13 +78,15 @@ final class SpotlightLessonTests: XCTestCase {
         for pos in positions {
             let cell = cells(app, "label BEGINSWITH '\(pos)'").firstMatch
             cell.tap()
-            if app.staticTexts["That's it!"].waitForExistence(timeout: 1) {
+            if app.staticTexts["That's the Hidden Single (Box)!"].waitForExistence(timeout: 1) {
                 XCTAssertTrue(cell.label.contains(", \(d)"), cell.label)
-                // "Next question" serves a new question, not the one just answered.
-                app.buttons["Next question"].tap()
-                XCTAssertTrue(prompt.waitForExistence(timeout: 10))
-                XCTAssertFalse(app.staticTexts["That's it!"].waitForExistence(timeout: 2), "Next question left the answered question up")
-                XCTAssertGreaterThan(cells(app, "label ENDSWITH 'empty, in focus'").count, 0, "the new question has cells to answer")
+                // "Next puzzle" serves a new question, with less help: one digit, anywhere.
+                app.buttons["Next puzzle"].tap()
+                let next = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Find a box with one spot for a '")).firstMatch
+                XCTAssertTrue(next.waitForExistence(timeout: 10))
+                XCTAssertFalse(app.staticTexts["That's the Hidden Single (Box)!"].waitForExistence(timeout: 2), "Next puzzle left the answered question up")
+                // It's about the whole board now, so no cell is singled out.
+                XCTAssertEqual(cells(app, "label ENDSWITH 'in focus'").count, 0, "a digit question lights the whole board")
                 return
             }
             XCTAssertTrue(cell.label.hasSuffix("empty, in focus"), "a wrong cell bounces: \(cell.label)")

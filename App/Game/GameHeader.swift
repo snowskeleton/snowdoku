@@ -6,6 +6,7 @@ struct GameHeader: View {
     let game: Game
     @AppStorage("showTimer") private var showTimer = true
     @AppStorage("mistakeMode") private var mistakeMode: MistakeMode = .conflicts
+    @Environment(CampaignProgress.self) private var progress
 
     var body: some View {
         HStack {
@@ -36,12 +37,12 @@ struct GameHeader: View {
                 Label("\(game.mistakes)", systemImage: "xmark.circle")
                     .foregroundStyle(game.mistakes > 0 ? .red : .secondary)
             }
-            if let limit = drillTimeLimit, game.drillState == .searching {
+            if let race = raceSoFar, game.drillState == .searching {
+                // The race's time: the drills found so far, penalties included, plus this one.
                 TimelineView(.periodic(from: .now, by: 1)) { ctx in
-                    let left = limit - game.elapsed(at: ctx.date)
-                    Text(left >= 0 ? formatTime(left) : "Over time")
+                    Text("\(race.found + 1)/\(CampaignProgress.raceLength) · \(formatTime(race.seconds + game.elapsed(at: ctx.date) + penalty))")
                         .monospacedDigit()
-                        .foregroundStyle(left >= 0 ? Color.secondary : Color.orange)
+                        .foregroundStyle(.secondary)
                 }
             } else if showTimer && game.drill == nil {
                 TimelineView(.periodic(from: .now, by: 1)) { ctx in
@@ -54,10 +55,15 @@ struct GameHeader: View {
         .font(.subheadline)
     }
 
-    /// In a campaign drill round, the time a drill may take and still count.
-    var drillTimeLimit: Double? {
-        guard let c = game.campaign, c.step == .drills, let ch = c.chapterInfo else { return nil }
-        return CampaignProgress.drillTimeLimit(ch.lead.difficulty)
+    /// In a race, the race so far (before this drill).
+    var raceSoFar: CampaignProgress.Race? {
+        guard let c = game.campaign, c.step == .race, let ch = c.chapterInfo else { return nil }
+        return progress.race(ch) ?? CampaignProgress.Race()
+    }
+
+    /// This drill's penalty so far.
+    var penalty: Double {
+        Double(game.hintsUsed) * CampaignProgress.hintPenalty + Double(game.mistakes) * CampaignProgress.mistakePenalty
     }
 
     /// The technique a campaign level is about (the chapter's name for a whole family).
@@ -67,6 +73,11 @@ struct GameHeader: View {
 
     func drillPrompt(_ d: Drill) -> String {
         guard game.drillState == .searching else { return "Found: \(d.technique.name)" }
-        return game.spotlight?.prompt ?? "Find the next move: \(d.technique.name)"
+        if let p = game.spotlight?.prompt { return p }
+        switch game.campaign?.stage {
+        case .guided: return "Follow the \(d.technique.name)"
+        case .digit: return "Find the \(d.technique.name)"
+        default: return "Find the next move: \(d.technique.name)"
+        }
     }
 }

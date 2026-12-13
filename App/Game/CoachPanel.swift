@@ -1,7 +1,7 @@
 import SwiftUI
 import SudokuCore
 
-/// Floats over the controls during a spotlight question: what the question practices, or why the
+/// Floats over the controls during a spotlight question or tutorial: what it practices, or why the
 /// last move wasn't the answer. Like the hint panel, it never moves the board.
 struct CoachPanel: View {
     let game: Game

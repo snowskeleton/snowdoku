@@ -1,8 +1,8 @@
 import SwiftUI
 import SudokuCore
 
-/// Floats over the controls once the player makes the drill's move. In a campaign drill round
-/// it also says whether the drill counted.
+/// Floats over the controls once the player makes the drill's move. In a campaign tutorial it
+/// says how far along the tutorial is; in a race, the race's time.
 struct DrillPanel: View {
     let game: Game
     @Environment(GameStore.self) private var store
@@ -11,22 +11,25 @@ struct DrillPanel: View {
     var body: some View {
         if let drill = game.drill {
             VStack(alignment: .leading, spacing: 10) {
-                Label(game.isLesson ? "That's it!" : "That's the \(drill.technique.name)!", systemImage: "checkmark.circle.fill")
+                Label("That's the \(drill.technique.name)!", systemImage: "checkmark.circle.fill")
                     .font(.headline)
                     .foregroundStyle(.green)
-                if let round = roundNote {
-                    Text(round).font(.subheadline.bold())
+                if let note {
+                    Text(note).font(.subheadline.bold())
+                        .accessibilityIdentifier("drillNote")
                 }
-                if let step = game.drillFoundStep {
+                if let step = game.drillFoundStep, game.campaign?.step != .race {
                     Text(step.explanation)
                         .font(.subheadline)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 HStack {
-                    Button("Keep solving", action: keepSolving)
-                        .buttonStyle(.bordered)
+                    if game.campaign?.step != .race {
+                        Button("Keep solving", action: keepSolving)
+                            .buttonStyle(.bordered)
+                    }
                     Spacer()
-                    Button(nextLabel, action: nextDrill)
+                    Button(nextLabel, action: next)
                         .buttonStyle(.borderedProminent)
                 }
             }
@@ -40,32 +43,40 @@ struct DrillPanel: View {
         }
     }
 
-    var chapter: CampaignChapter? { game.campaign?.step == .drills ? game.campaign?.chapterInfo : nil }
-    var roundDone: Bool { chapter.map { campaign.isDone($0, .drills) } ?? false }
-
-    /// The lesson round this question belongs to.
-    var lesson: (chapter: CampaignChapter, index: Int)? {
-        guard let c = game.campaign, case .lesson(let i) = c.step, let ch = c.chapterInfo else { return nil }
+    /// The tutorial this puzzle belongs to.
+    var tutorial: (chapter: CampaignChapter, index: Int)? {
+        guard let c = game.campaign, case .tutorial(let i) = c.step, let ch = c.chapterInfo else { return nil }
         return (ch, i)
     }
-    var lessonDone: Bool { lesson.map { campaign.isDone($0.chapter, .lesson($0.index)) } ?? false }
+    var tutorialDone: Bool { tutorial.map { campaign.isDone($0.chapter, .tutorial($0.index)) } ?? false }
 
-    var nextLabel: String {
-        if lesson != nil { return lessonDone ? "Continue" : "Next question" }
-        return roundDone ? "On to the boss" : "Next drill"
+    var raceFinished: Bool {
+        if case .race(_, let finished, _, _) = game.campaignResult { return finished }
+        return false
     }
 
-    var roundNote: String? {
-        if let (ch, i) = lesson {
-            let total = CampaignChapter.lessonLevels[i].count
-            return lessonDone ? "Lesson done!" : "\(min(campaign.lessonAnswers(ch, i), total)) of \(total)."
+    var nextLabel: String {
+        if tutorial != nil { return tutorialDone ? "Continue" : "Next puzzle" }
+        if game.campaign?.step == .race { return raceFinished ? "Race again" : "Next" }
+        return "Next drill"
+    }
+
+    var note: String? {
+        switch game.campaignResult {
+        case .tutorial(let counted):
+            guard let (ch, i) = tutorial else { return nil }
+            let total = CampaignChapter.tutorialSolves
+            if !counted { return "Doesn't count (a hint). Find one more on your own." }
+            return tutorialDone ? "Tutorial done!" : "\(min(campaign.tutorialSolves(ch, i), total)) of \(total)."
+        case .race(let r, let finished, let best, let penalty):
+            let extra = penalty > 0 ? " (+\(Int(penalty)) s)" : ""
+            if !finished { return "\(r.found) of \(CampaignProgress.raceLength) · \(formatTime(r.seconds))\(extra)" }
+            let ch = game.campaign?.chapterInfo
+            let bestText = best ? "New best!" : ch.flatMap(campaign.bestRace).map { "Best \(formatTime($0))." } ?? ""
+            return "Race done: \(formatTime(r.seconds))\(extra). \(bestText)"
+        case nil:
+            return nil
         }
-        guard let ch = chapter, let clean = game.campaignDrillClean else { return nil }
-        let count = "\(min(campaign.cleanDrills(ch), CampaignProgress.drillsNeeded)) of \(CampaignProgress.drillsNeeded)"
-        if roundDone { return "Drill round done (\(count))." }
-        if clean { return "Clean! \(count)." }
-        let why = game.hintsUsed > 0 ? "a hint" : game.mistakes > 0 ? "a wrong entry" : "too long"
-        return "Doesn't count (\(why)). \(count)."
     }
 
     func keepSolving() {
@@ -73,17 +84,19 @@ struct DrillPanel: View {
         store.save()
     }
 
-    func nextDrill() {
-        if let (ch, i) = lesson {
-            if lessonDone, let next = store.nextCampaignStep(after: game) {
+    func next() {
+        if let (ch, i) = tutorial {
+            if tutorialDone, let next = store.nextCampaignStep(after: game) {
                 Task { await store.playCampaign(next.chapter, next.step, fresh: true) }
             } else {
-                Task { await store.playCampaign(ch, .lesson(i), fresh: true) }
+                Task { await store.playCampaign(ch, .tutorial(i), fresh: true) }
             }
             return
         }
-        if let ch = chapter {
-            Task { await store.playCampaign(ch, roundDone ? .boss : .drills, fresh: true) }
+        if let c = game.campaign, c.step == .race, let ch = c.chapterInfo {
+            // "Race again" starts a new race; "Next" carries on with this one.
+            if raceFinished { campaign.startRace(ch) }
+            Task { await store.playCampaign(ch, .race, fresh: true) }
             return
         }
         guard let t = game.drill?.technique else { return }
