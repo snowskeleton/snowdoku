@@ -17,7 +17,7 @@ struct LicensesView: View {
             } header: {
                 Text("MIT License")
             } footer: {
-                Text("Handles the Snowdoku Plus subscription.")
+                Text("Handles in-app purchases.")
             }
             #endif
         }

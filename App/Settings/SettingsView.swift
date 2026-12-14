@@ -9,12 +9,14 @@ struct SettingsView: View {
     var body: some View {
         Form {
             #if os(iOS)
-            Section {
-                NavigationLink(value: SettingsRoute.plus) {
-                    Label("Snowdoku Plus", systemImage: "sparkles")
+            if Plus.isOffered {
+                Section {
+                    NavigationLink(value: SettingsRoute.plus) {
+                        Label("Snowdoku Plus", systemImage: "sparkles")
+                    }
+                } footer: {
+                    Text(Plus.shared.isActive ? Plus.thanks : "Play without ads.")
                 }
-            } footer: {
-                Text(Plus.shared.isActive ? Plus.thanks : "Play without ads.")
             }
             #endif
             PlayStylePicker()

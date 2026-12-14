@@ -1,14 +1,16 @@
 [
   {
     "version": "0.1",
-    "date": "2026-11-28",
-    "summary": "The first test version.",
+    "date": "2026-12-13",
+    "summary": "The first release.",
     "items": [
       "Free Play from Beginner to Impossible, with numbered levels inside each tier.",
       "A daily puzzle, the same for everyone each day.",
-      "A 30-chapter campaign that teaches techniques from singles to forcing nets, with lessons, drills, and a boss per chapter.",
-      "A technique library with a guide, a worked example, and drills for each technique.",
-      "Hints that go step by step from a nudge to the answer.",
+      "A 36-chapter campaign from singles to forcing nets. Each chapter has a lesson, a tutorial for each technique, a race and a boss.",
+      "A technique library with an example and drills for every technique.",
+      "Hints that go step by step, from a nudge to the answer.",
+      "Smart Entry: one button for notes and digits.",
+      "Import a puzzle from a photo or a screenshot.",
       "Statistics, and Game Center achievements and leaderboards."
     ]
   }

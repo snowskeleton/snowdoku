@@ -15,15 +15,21 @@ final class Plus {
     static let thanks: LocalizedStringKey = "Thank you for supporting Snowdoku :)"
     private static let activeKey = "plusActive"
 
+    /// Whether Snowdoku Plus is sold at all. Off for 0.1, the first App Store release: the subscriptions go to App
+    /// Review with the next version. While it's off, nothing in the app mentions Plus and RevenueCat never starts.
+    static let isOffered = false
+
     /// Subscribed. Remembered between launches, so the banner doesn't flash in before RevenueCat answers.
-    private(set) var isActive = UserDefaults.standard.bool(forKey: activeKey)
+    private(set) var isActive = Plus.isOffered && UserDefaults.standard.bool(forKey: activeKey)
     /// The plans on offer, once loaded: monthly, then yearly.
     private(set) var packages: [Package] = []
     /// The plans couldn't be loaded (offline, or the store has none).
     private(set) var loadFailed = false
 
-    /// Off in tests (unit and UI), so RevenueCat never touches the network or the test's state.
+    /// Off in tests (unit and UI), so RevenueCat never touches the network or the test's state, and while Plus
+    /// isn't offered.
     static let isEnabled: Bool = {
+        guard isOffered else { return false }
         let info = ProcessInfo.processInfo
         if info.environment["XCTestConfigurationFilePath"] != nil { return false }
         #if DEBUG
