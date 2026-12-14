@@ -13,7 +13,7 @@ The banner code is done (`App/Shared/Ads.swift`, `App/Game/AdBanner.swift`). Rel
 
 ## Mac App Store release
 
-0.1 shipped for iOS only (Dec 13, 2026). Mac build 22 was uploaded the same night, from the same code. Still to do: a macOS 0.1 version in App Store Connect (same listing text, minus the ad line: the Mac app has no ads; review notes without the ad prompts), and Mac screenshots (1440×900 or 2880×1800). Capturing them from a script needs the Screen Recording permission for Claude (`screencapture -l <window>` fails without it); then size the window from the app's saved frame and capture like `Design/screenshots/capture.sh`. It's reviewed as its own submission.
+0.1 shipped for iOS only (Dec 13, 2026). Mac build 22 was archived the same night but not uploaded: the export failed because Xcode's saved Apple ID sign-in had expired ("missing Xcode-Token"; sign in again in Xcode → Settings → Accounts). The archive is in `.build/release/Snowdoku-macOS.xcarchive`. Still to do: a macOS 0.1 version in App Store Connect (same listing text, minus the ad line: the Mac app has no ads; review notes without the ad prompts), and Mac screenshots (1440×900 or 2880×1800). Capturing them from a script needs the Screen Recording permission for Claude (`screencapture -l <window>` fails without it); then size the window from the app's saved frame and capture like `Design/screenshots/capture.sh`. It's reviewed as its own submission.
 
 ## Snowdoku Plus: next version (needs your RevenueCat and Apple accounts)
 
