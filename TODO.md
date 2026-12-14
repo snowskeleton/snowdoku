@@ -11,6 +11,10 @@ The banner code is done (`App/Shared/Ads.swift`, `App/Game/AdBanner.swift`). Rel
 - [x] **App Store Connect → App Privacy:** add the data Google collects (identifiers, usage data, coarse location, used for third-party advertising and tracking). The API can't edit these answers.
 - [ ] **Check on a real device** on a network without an ad-blocking DNS (the home network blocks Google's ad hosts).
 
+## App Store 0.1 (iOS)
+
+Submitted for review Dec 13, 2026, 22:46 EST: build 22, tagged `v0.1`, released automatically once approved. Watch for App Review's answer; after release, check AdMob's app-ads.txt verification.
+
 ## Mac App Store release
 
 0.1 shipped for iOS only (Dec 13, 2026). Mac build 22 was archived the same night but not uploaded: the export failed because Xcode's saved Apple ID sign-in had expired ("missing Xcode-Token"; sign in again in Xcode → Settings → Accounts). The archive is in `.build/release/Snowdoku-macOS.xcarchive`. Still to do: a macOS 0.1 version in App Store Connect (same listing text, minus the ad line: the Mac app has no ads; review notes without the ad prompts), and Mac screenshots (1440×900 or 2880×1800). Capturing them from a script needs the Screen Recording permission for Claude (`screencapture -l <window>` fails without it); then size the window from the app's saved frame and capture like `Design/screenshots/capture.sh`. It's reviewed as its own submission.
