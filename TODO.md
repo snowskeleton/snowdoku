@@ -11,6 +11,10 @@ The banner code is done (`App/Shared/Ads.swift`, `App/Game/AdBanner.swift`). Rel
 - [x] **App Store Connect → App Privacy:** add the data Google collects (identifiers, usage data, coarse location, used for third-party advertising and tracking). The API can't edit these answers.
 - [ ] **Check on a real device** on a network without an ad-blocking DNS (the home network blocks Google's ad hosts).
 
+## Mac App Store release
+
+0.1 shipped for iOS only (Dec 13, 2026). Mac build 22 was uploaded the same night, from the same code. Still to do: a macOS 0.1 version in App Store Connect (same listing text, minus the ad line: the Mac app has no ads; review notes without the ad prompts), and Mac screenshots (1440×900 or 2880×1800). Capturing them from a script needs the Screen Recording permission for Claude (`screencapture -l <window>` fails without it); then size the window from the app's saved frame and capture like `Design/screenshots/capture.sh`. It's reviewed as its own submission.
+
 ## Snowdoku Plus: next version (needs your RevenueCat and Apple accounts)
 
 **Hidden in 0.1** (Dec 13, 2026, the user's call, to release that night): `Plus.isOffered` is false, so there's no Settings row and RevenueCat never starts; the subscriptions weren't submitted. For the next version: set `isOffered` back to true, put back the privacy policy's Snowdoku Plus section (removed in the same commit), add the subscription sentence back to the App Store description and review notes, and tick both subscriptions on the version page before submitting (the API can't).
