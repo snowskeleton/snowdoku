@@ -11,7 +11,9 @@ The banner code is done (`App/Shared/Ads.swift`, `App/Game/AdBanner.swift`). Rel
 - [x] **App Store Connect → App Privacy:** add the data Google collects (identifiers, usage data, coarse location, used for third-party advertising and tracking). The API can't edit these answers.
 - [ ] **Check on a real device** on a network without an ad-blocking DNS (the home network blocks Google's ad hosts).
 
-## Snowdoku Plus: before release (needs your RevenueCat and Apple accounts)
+## Snowdoku Plus: next version (needs your RevenueCat and Apple accounts)
+
+**Hidden in 0.1** (Dec 13, 2026, the user's call, to release that night): `Plus.isOffered` is false, so there's no Settings row and RevenueCat never starts; the subscriptions weren't submitted. For the next version: set `isOffered` back to true, put back the privacy policy's Snowdoku Plus section (removed in the same commit), add the subscription sentence back to the App Store description and review notes, and tick both subscriptions on the version page before submitting (the API can't).
 
 The subscription code is done (`App/Shared/Plus.swift`, `App/Settings/PlusView.swift`). Set up Dec 7, 2026: App Store Connect group **Snowdoku Plus** with `net.snowskeleton.snowdoku.plus.monthly` ($2.00, id 6844351363) and `.yearly` ($20.00, id 6844351430), both Ready to Submit with a review screenshot; RevenueCat project **Snowdoku** (`proj36432561`), app `app69a5677833`, entitlement `plus`, offering `default` (`$rc_monthly`, `$rc_annual`). Claude's RevenueCat helper: `~/.claude/skills/revenuecat/rc` (developer key in `~/.revenuecat/secret_key`).
 
