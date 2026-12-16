@@ -6,13 +6,18 @@ the "New" lines of every earlier build in the same major version, newest first
 since they're stale. TestFlight allows 4000 characters, so the oldest builds
 are left out when it gets too long.
 
-A tag body looks like:
+A tag body looks like this (build_notes.py writes it from Notes/):
 
     New:
     - ...
 
     Please test:
     - ...
+
+    Internal:
+    - ...
+
+"Internal:" and everything after it stays in the tag; testers never see it.
 """
 import re
 import subprocess
@@ -32,7 +37,9 @@ def version_at(ref):
 
 
 def body(tag):
-    return git("tag", "-l", "--format=%(contents:body)", tag).strip()
+    """The tag's notes for testers: its body up to "Internal:"."""
+    text = git("tag", "-l", "--format=%(contents:body)", tag)
+    return re.split(r"^\s*internal\s*:\s*$", text, maxsplit=1, flags=re.M | re.I)[0].strip()
 
 
 def new_lines(text):

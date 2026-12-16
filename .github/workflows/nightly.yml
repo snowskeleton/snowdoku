@@ -1,12 +1,13 @@
 # Nightly TestFlight build of dev. If dev has commits since the newest build-<N>
-# tag and CI passed on them, Claude writes the What to Test notes
-# (.github/scripts/write_notes.py), this job tags dev's head build-<N+1> with
-# them and starts testflight.yml on that tag, which uploads it and gives it to
-# the external testers. Also runs by hand: Actions → Nightly → Run workflow.
+# tag and CI passed on them, this job merges the note files added since then
+# (Notes/, .github/scripts/build_notes.py) into the notes, tags dev's head
+# build-<N+1> with them and starts testflight.yml on that tag, which uploads it
+# and gives it to the external testers. Also runs by hand: Actions → Nightly →
+# Run workflow.
 #
 # This job never sees the App Store Connect key: that stays in the app-store
 # environment, which testflight.yml runs in and which takes only build-* tags.
-# ANTHROPIC_API_KEY is a repository secret used only here.
+# It uses no secrets at all.
 name: Nightly
 
 on:
@@ -52,15 +53,10 @@ jobs:
           echo "Building $build ($version) from $sha, changes since $last."
           { echo "last=$last"; echo "build=$build"; echo "version=$version"; } >> "$GITHUB_OUTPUT"
 
-      - name: Write the notes
+      - name: Merge the notes
         if: steps.check.outputs.skip != 'true'
-        env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
-          python3 -m venv "$RUNNER_TEMP/venv"
-          "$RUNNER_TEMP/venv/bin/pip" install --quiet anthropic==2.16.0
-          "$RUNNER_TEMP/venv/bin/python" .github/scripts/write_notes.py \
-            "${{ steps.check.outputs.last }}" "${{ steps.check.outputs.build }}" > "$RUNNER_TEMP/notes.txt"
+          python3 -I .github/scripts/build_notes.py "${{ steps.check.outputs.last }}" > "$RUNNER_TEMP/notes.txt"
           cat "$RUNNER_TEMP/notes.txt"
 
       - name: Tag and start the upload

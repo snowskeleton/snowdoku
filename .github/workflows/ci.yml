@@ -1,5 +1,11 @@
 # Builds and tests every pull request into dev or main, and every push to dev.
-# The rulesets on dev and main require both jobs to pass before a PR merges.
+# The ruleset on dev requires every job but "Changed paths" to pass before a PR
+# merges. A job skipped by its `if:` counts as passed, so a change that can't
+# affect a job skips it instead of waiting on it:
+# - Engine tests run only when the engine or the bundled data it checks changed.
+# - The app jobs skip changes to docs, notes, design files and engine tests.
+# - The photo import tests (ImageImportTests: Vision, slow on this runner) never
+#   run here. Run them locally after touching App/Import/ (see CLAUDE.md).
 #
 # No secrets: this workflow never touches the app-store environment.
 name: CI
@@ -21,8 +27,45 @@ env:
   DEVELOPER_DIR: /Applications/Xcode_27.2.app
 
 jobs:
+  # Which jobs a change needs: a PR's changes against its base, a push's against
+  # the last build tag (what the nightly build will hold, so a cancelled run
+  # can't let an engine change slip through untested). If this job fails, the
+  # others run anyway.
+  changes:
+    name: Changed paths
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      engine: ${{ steps.f.outputs.engine }}
+      app: ${{ steps.f.outputs.app }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - id: f
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          [[ "$GITHUB_EVENT_NAME" == pull_request ]] || BASE=$(git describe --tags --match 'build-*' --abbrev=0 HEAD 2>/dev/null || true)
+          if [[ -z "$BASE" ]] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            printf 'engine=true\napp=true\n' >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          files=$(git diff --name-only "$BASE"...HEAD)
+          echo "$files"
+          has() { grep -qE "$1" <<<"$files" && echo true || echo false; }
+          {
+            # The engine and the bundled data its tests check.
+            echo "engine=$(has '^(Engine/(Sources|Tests)/|Engine/Package|App/Resources/(Puzzles\.tsv|Campaign\.json|Drills\.json)$|\.github/workflows/ci\.yml$)')"
+            # Anything but docs, notes, design files, engine tests/tools/data and release scripts.
+            echo "app=$(grep -qvE '^(Design/|Notes/|Engine/(Tests|Tools|Scripts|Data)/|\.github/scripts/|.*\.md$)' <<<"$files" && echo true || echo false)"
+          } >> "$GITHUB_OUTPUT"
+
   engine:
     name: Engine tests
+    needs: changes
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.engine == 'true') }}
     runs-on: xcode-27
     timeout-minutes: 45
     steps:
@@ -34,27 +77,93 @@ jobs:
 
   app:
     name: App build and logic tests
+    needs: changes
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.app == 'true') }}
     runs-on: xcode-27
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Pick a simulator
+      # Same phone as local runs, on the newest iOS. Booting starts now, in the
+      # background, so it overlaps the build instead of following it.
+      - name: Boot a simulator
         run: |
           id=$(xcrun simctl list devices available -j | python3 -I -c '
-          import json, sys
+          import json, re, sys
           devices = json.load(sys.stdin)["devices"]
-          ios = sorted((k for k in devices if "iOS" in k), reverse=True)
-          print(next(d["udid"] for k in ios for d in devices[k] if d["name"].startswith("iPhone")))')
+          # Plain runtimes only (iOS-27-2, not device-specific ones like iOS-27-2-iPhone19-4), newest first.
+          ios = sorted((k for k in devices if re.search(r"\.iOS-\d+-\d+$", k)), key=lambda k: [int(n) for n in k.split("iOS-")[1].split("-")], reverse=True)
+          phones = [d for k in ios for d in devices[k] if d["name"].startswith("iPhone")]
+          print(next((d for d in phones if d["name"] == "iPhone 18 Pro"), phones[0])["udid"])')
           echo "SIM=$id" >> "$GITHUB_ENV"
+          nohup xcrun simctl bootstatus "$id" -b > "$RUNNER_TEMP/boot.log" 2>&1 &
+      - name: Build for testing (iOS)
+        run: |
+          xcodebuild build-for-testing -project Snowdoku.xcodeproj -scheme Snowdoku \
+            -destination "id=$SIM" -derivedDataPath "$RUNNER_TEMP/dd" -quiet
+      - name: Wait for the simulator
+        run: xcrun simctl bootstatus "$SIM" -b
       - name: Logic tests (iOS)
         run: |
-          xcodebuild test -project Snowdoku.xcodeproj -scheme Snowdoku \
+          xcodebuild test-without-building -project Snowdoku.xcodeproj -scheme Snowdoku \
             -destination "id=$SIM" -derivedDataPath "$RUNNER_TEMP/dd" \
-            -only-testing:SnowdokuTests -quiet
+            -only-testing:SnowdokuTests -skip-testing:SnowdokuTests/ImageImportTests \
+            -resultBundlePath "$RUNNER_TEMP/logic.xcresult" -quiet
+      - name: Slowest tests
+        if: ${{ !cancelled() }}
+        run: |
+          xcrun xcresulttool get test-results tests --path "$RUNNER_TEMP/logic.xcresult" | python3 -I -c '
+          import json, re, sys
+          out = []
+          def walk(n, path):
+              for c in n.get("children", []):
+                  if c.get("nodeType") == "Test Case":
+                      m = re.match(r"([\d.]+)s", c.get("duration", "") or "")
+                      out.append((c.get("durationInSeconds") or (float(m.group(1)) if m else 0), path + "/" + c["name"]))
+                  else:
+                      walk(c, path + "/" + c.get("name", ""))
+          for t in json.load(sys.stdin)["testNodes"]: walk(t, "")
+          for s, p in sorted(out, reverse=True)[:15]: print(f"{s:7.2f}s {p}")' || true
+
+  # Its own job so it runs beside the iOS one instead of after it.
+  macos:
+    name: App build (macOS)
+    needs: changes
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.app == 'true') }}
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Build (macOS)
         run: |
           xcodebuild build -project Snowdoku.xcodeproj -scheme Snowdoku \
-            -destination 'platform=macOS' -derivedDataPath "$RUNNER_TEMP/dd" -quiet \
+            -destination 'platform=macOS,arch=arm64' -derivedDataPath "$RUNNER_TEMP/dd" -quiet \
             CODE_SIGN_IDENTITY=- CODE_SIGN_ENTITLEMENTS=
+
+  # Every PR adds a note file (Notes/README.md); the nightly build's notes are
+  # merged from them.
+  notes:
+    name: Build notes
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - name: Check the PR's note files
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          files=$(git diff --name-only --diff-filter=A "$BASE"...HEAD -- 'Notes/*.md' | grep -v '^Notes/README\.md$' || true)
+          if [[ -z "$files" ]]; then
+            echo "::error::This PR adds no note file. Add Notes/<date>-<slug>.md (see Notes/README.md); an Internal: line is enough for work players can't see."
+            exit 1
+          fi
+          echo "$files"
+          python3 -I .github/scripts/build_notes.py --check $files
