@@ -8,6 +8,7 @@ struct SnowdokuApp: App {
     init() {
         Prefs.migrate()
         Metrics.start()
+        ReportAdmin.shared.start()
         #if os(iOS)
         Plus.shared.start()
         #endif

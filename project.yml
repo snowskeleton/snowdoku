@@ -50,6 +50,9 @@ targets:
       - package: RevenueCat
         destinationFilters: [iOS]
       - sdk: GameKit.framework
+    # Debug reads the report server's admin key from the gitignored Config/Secrets.xcconfig (ReportAdmin).
+    configFiles:
+      Debug: Config/Debug.xcconfig
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: net.snowskeleton.snowdoku

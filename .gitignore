@@ -4,3 +4,6 @@
 DerivedData/
 xcuserdata/
 /out/
+
+# The report server admin key for Debug builds (Config/Debug.xcconfig).
+Config/Secrets.xcconfig

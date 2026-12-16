@@ -45,6 +45,15 @@ struct SettingsView: View {
                     Label("About", systemImage: "info.circle")
                 }
             }
+            if ReportAdmin.shared.isAvailable {
+                Section {
+                    NavigationLink(value: SettingsRoute.reportData) {
+                        Label("Report Data", systemImage: "server.rack")
+                    }
+                } footer: {
+                    Text("Solve reports on the server. Only on your devices.")
+                }
+            }
         }
         .formStyle(.grouped)
         .navigationTitle("Settings")
@@ -54,6 +63,7 @@ struct SettingsView: View {
         .task {
             if ProcessInfo.processInfo.arguments.contains("-whatsNew") { showWhatsNew = true }
             if ProcessInfo.processInfo.arguments.contains("-smartEntryPage") { SettingsNavigation.shared.path = [.entry, .smartEntry] }
+            if ProcessInfo.processInfo.arguments.contains("-reportDataPage") { SettingsNavigation.shared.path = [.reportData] }
             #if os(iOS)
             if ProcessInfo.processInfo.arguments.contains("-plusPage") { SettingsNavigation.shared.path = [.plus] }
             #endif

@@ -5,6 +5,11 @@ import SudokuCore
 
 /// Solve-report uploads: batching, dropping what the server acknowledged, backoff, and the opt-out.
 @MainActor @Suite struct ReportUploaderTests {
+    /// Debug builds upload (the developer's own games, marked "debug"), but never from tests.
+    @Test func testsNeverUpload() {
+        #expect(!ReportUploader.buildSends)
+    }
+
     /// Records each batch; answers with `acknowledge` (all by default) or throws while `failing`.
     @MainActor final class FakeTransport: ReportTransport {
         var batches: [[SolveReport]] = []

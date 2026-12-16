@@ -1,6 +1,5 @@
 import Aptabase
 import Foundation
-import StoreKit
 import SudokuCore
 
 /// Anonymous usage metrics, sent to our self-hosted Aptabase (metrics.lyonslabs.net). Aptabase keeps
@@ -16,8 +15,8 @@ enum Metrics {
     private static let host = "https://metrics.lyonslabs.net"
     static let disabledKey = "isAnalyticsDisabled"
 
-    /// Whether this build sends at all: release builds, outside tests. Solve reports
-    /// (`ReportUploader`) follow it too.
+    /// Whether this build sends at all: release builds, outside tests. (Solve reports have their own
+    /// rule, `ReportUploader.buildSends`: Debug builds send those too.)
     static let buildSends: Bool = {
         let env = ProcessInfo.processInfo.environment
         if env["XCTestConfigurationFilePath"] != nil || env["SNOWDOKU_NO_ANIMATIONS"] != nil { return false }
@@ -46,7 +45,7 @@ enum Metrics {
         #endif
         started = true
         Task {
-            track("app_started", ["channel": await channel()])
+            track("app_started", ["channel": await BuildChannel.resolve()])
             settingsSnapshot()
         }
     }
@@ -75,26 +74,6 @@ enum Metrics {
         UserDefaults.standard.set(disabled, forKey: disabledKey)
         if !disabled { track("analytics_enabled") }
     }
-
-    /// TestFlight, the App Store, or a debug build.
-    private static func channel() async -> String {
-        #if DEBUG
-        return "debug"
-        #else
-        if let result = try? await AppTransaction.shared {
-            switch result {
-            case .verified(let t), .unverified(let t, _): return t.environment == .production ? "app_store" : "testflight"
-            }
-        }
-        // AppTransaction can fail (it did on a TestFlight build 18). The receipt's file name still
-        // tells them apart: TestFlight installs get a sandbox receipt.
-        return receiptName.map { $0 == "sandboxReceipt" ? "testflight" : "app_store" } ?? "unknown"
-        #endif
-    }
-
-    /// The App Store receipt's file name ("receipt" or "sandboxReceipt"). The API is deprecated
-    /// but still filled in, and it's only a fallback.
-    private static var receiptName: String? { Bundle.main.appStoreReceiptURL?.lastPathComponent }
 
     // MARK: Games
 

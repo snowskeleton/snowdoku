@@ -10,6 +10,7 @@ enum SettingsRoute: Hashable {
     case autoComplete
     case analytics
     case about
+    case reportData
     #if os(iOS)
     case plus
     #endif
@@ -23,6 +24,7 @@ enum SettingsRoute: Hashable {
         case .autoComplete: AutoCompleteSettingsView()
         case .analytics: AnalyticsSettingsView()
         case .about: AboutView()
+        case .reportData: ReportDataView()
         #if os(iOS)
         case .plus: PlusView()
         #endif

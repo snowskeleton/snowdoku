@@ -7,13 +7,25 @@ import UIKit
 /// app goes to the background and at launch, and drops the ones the server acknowledged. After a
 /// failure it waits (a minute, doubling up to six hours) before trying again.
 ///
-/// Same rules as `Metrics`: Debug builds never upload (except with `-sendMetrics`), tests never do,
-/// and when the player turns off Settings → Analytics the queue is emptied and nothing more is
-/// queued.
+/// Every build uploads, Debug included (the developer plays Debug builds and wants those reports;
+/// they're marked `channel: "debug"`), except tests, UI tests and the simulator (`buildSends`). When
+/// the player turns off Settings → Analytics the queue is emptied and nothing more is queued.
 @MainActor
 final class ReportUploader {
     static let shared = ReportUploader(queue: ReportQueue(), transport: HTTPReportTransport(),
-                                       buildSends: Metrics.buildSends, playerAllows: { Metrics.playerAllows })
+                                       buildSends: buildSends, playerAllows: { Metrics.playerAllows })
+
+    /// Not in tests or UI tests (their games aren't real), nor on the simulator unless launched with
+    /// `-sendReports` (to try uploading).
+    static let buildSends: Bool = {
+        let env = ProcessInfo.processInfo.environment
+        if env["XCTestConfigurationFilePath"] != nil || env["SNOWDOKU_NO_ANIMATIONS"] != nil { return false }
+        #if targetEnvironment(simulator)
+        return ProcessInfo.processInfo.arguments.contains("-sendReports")
+        #else
+        return true
+        #endif
+    }()
 
     static let batchSize = 50
     static let firstRetry: TimeInterval = 60

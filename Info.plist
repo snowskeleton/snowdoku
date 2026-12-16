@@ -8,6 +8,9 @@
 	<string>$(REVENUECAT_API_KEY)</string>
 	<key>SnowdokuBannerUnitID</key>
 	<string>$(AD_BANNER_UNIT_ID)</string>
+	<!-- Debug builds only (Config/Debug.xcconfig): the report server's admin key. Empty in Release. -->
+	<key>SnowdokuReportAdminToken</key>
+	<string>$(SNOWDOKU_REPORT_ADMIN_TOKEN)</string>
 	<key>SKAdNetworkItems</key>
 	<array>
 		<dict>
