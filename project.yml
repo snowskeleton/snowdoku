@@ -60,6 +60,7 @@ targets:
         # Game Center. Edit the files directly (both of them); Debug adds the move log's exception.
         CODE_SIGN_ENTITLEMENTS: Snowdoku.entitlements
         MARKETING_VERSION: "0.2"
+        # Local builds only: TestFlight builds get N from their build-<N> tag (testflight.yml).
         CURRENT_PROJECT_VERSION: "23"
         SWIFT_VERSION: "6.0"
         GENERATE_INFOPLIST_FILE: YES
