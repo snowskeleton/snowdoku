@@ -6,8 +6,8 @@
 #   only in that environment's secrets, so nothing else can read it. A ruleset
 #   keeps build-* and v* tags from being moved or deleted.
 # - Read-only GITHUB_TOKEN, third-party actions pinned by commit SHA.
-# - The tag must point at a commit on main, and N must match
-#   CURRENT_PROJECT_VERSION in project.yml.
+# - The tag must point at a commit on dev (nightly builds) or main (hotfixes),
+#   and N must match CURRENT_PROJECT_VERSION in project.yml.
 # - Archiving makes a development certificate on every fresh runner; the run
 #   revokes those (revoke-dev-certs.sh) so they never reach the account's limit.
 name: TestFlight
@@ -43,7 +43,8 @@ jobs:
           [[ "$build" =~ ^[0-9]+$ ]] || { echo "::error::tag $GITHUB_REF_NAME is not build-<number>"; exit 1; }
           version=$(sed -nE 's/^ *CURRENT_PROJECT_VERSION: *"?([0-9]+)"?.*/\1/p' project.yml | head -1)
           [[ "$build" == "$version" ]] || { echo "::error::tag says build $build, project.yml says $version"; exit 1; }
-          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::$GITHUB_REF_NAME is not on main"; exit 1; }
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/dev || git merge-base --is-ancestor "$GITHUB_SHA" origin/main \
+            || { echo "::error::$GITHUB_REF_NAME is on neither dev nor main"; exit 1; }
           echo "build=$build" >> "$GITHUB_OUTPUT"
           # What to Test: this tag's body, then earlier builds of the same major version.
           git fetch --quiet --force --tags origin

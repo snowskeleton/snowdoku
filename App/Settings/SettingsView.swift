@@ -1,10 +1,14 @@
 import SwiftUI
 import SudokuCore
 
-/// Settings: Snowdoku Plus (iOS), the play style preset, a page per category, and the rest.
+/// Settings: Snowdoku Plus (iOS), the play style preset, a page per category, the TestFlight beta
+/// link (hidden in TestFlight builds), and the rest.
 struct SettingsView: View {
     @AppStorage("showTimer") private var showTimer = true
     @State private var showWhatsNew = false
+
+    /// The public TestFlight link of the "All Users - External" group.
+    static let testFlightURL = URL(string: "https://testflight.apple.com/join/yGquwMmc")!
 
     var body: some View {
         Form {
@@ -36,6 +40,15 @@ struct SettingsView: View {
             }
             Section("Display") {
                 Toggle("Show timer", isOn: $showTimer)
+            }
+            if BuildChannel.current != "testflight" {
+                Section {
+                    Link(destination: Self.testFlightURL) {
+                        Label("Join the Beta", systemImage: "testtube.2")
+                    }
+                } footer: {
+                    Text("Get each night's build through TestFlight and try new features first.")
+                }
             }
             Section {
                 NavigationLink(value: SettingsRoute.analytics) {

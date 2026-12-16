@@ -1,0 +1,60 @@
+# Builds and tests every pull request into dev or main, and every push to dev.
+# The rulesets on dev and main require both jobs to pass before a PR merges.
+#
+# No secrets: this workflow never touches the app-store environment.
+name: CI
+
+on:
+  pull_request:
+    branches: [dev, main]
+  push:
+    branches: [dev]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DEVELOPER_DIR: /Applications/Xcode_27.2.app
+
+jobs:
+  engine:
+    name: Engine tests
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: swift test
+        run: swift test -c release --package-path Engine
+
+  app:
+    name: App build and logic tests
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Pick a simulator
+        run: |
+          id=$(xcrun simctl list devices available -j | python3 -I -c '
+          import json, sys
+          devices = json.load(sys.stdin)["devices"]
+          ios = sorted((k for k in devices if "iOS" in k), reverse=True)
+          print(next(d["udid"] for k in ios for d in devices[k] if d["name"].startswith("iPhone")))')
+          echo "SIM=$id" >> "$GITHUB_ENV"
+      - name: Logic tests (iOS)
+        run: |
+          xcodebuild test -project Snowdoku.xcodeproj -scheme Snowdoku \
+            -destination "id=$SIM" -derivedDataPath "$RUNNER_TEMP/dd" \
+            -only-testing:SnowdokuTests -quiet
+      - name: Build (macOS)
+        run: |
+          xcodebuild build -project Snowdoku.xcodeproj -scheme Snowdoku \
+            -destination 'platform=macOS' -derivedDataPath "$RUNNER_TEMP/dd" -quiet \
+            CODE_SIGN_IDENTITY=- CODE_SIGN_ENTITLEMENTS=
