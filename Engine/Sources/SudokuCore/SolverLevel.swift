@@ -45,6 +45,8 @@ public struct SolverLevel: Codable, Equatable, Sendable {
             case .fullHouse: 3
             case .hiddenSingleBox: 5
             case .nakedSingle, .hiddenSingleLine: 8
+            case .pairSingleBox: 10
+            case .pairSingleLine: 12
             default:
                 switch technique.level.tier {
                 case .beginner, .easy: 20

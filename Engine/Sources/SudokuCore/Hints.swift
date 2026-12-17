@@ -37,13 +37,20 @@ public enum HintEngine {
     ///   - everNoted: every note each cell has had since it last held a digit, so a missing answer
     ///     the player never noted (unfinished notes) isn't mistaken for one they removed. Nil
     ///     counts every missing answer as removed.
+    ///   - ruledOut: the notes the player took out of each cell (`Journal.ruledOut`). Snyder mode
+    ///     reads these, not the notes, as the player's eliminations.
+    ///   - method: how the player solves. With full notes, the player's notes are their candidates,
+    ///     and a cell missing its answer means unfinished notes. With Snyder, notes are read as box
+    ///     marks (`snyderCandidates`): a note never written is only not looked at yet, and only a
+    ///     move outside the Snyder toolkit asks for full notes, in the box it needs.
     ///   - level: the puzzle's level (`Rating.techniqueLevel`): the hint is the move the solver
     ///     would make with that level's techniques, in its solve order, and goes beyond the level
     ///     only if nothing within it applies (the player's own notes can make that happen).
     ///   - near: the selected cell, if any: when the next technique applies in several places,
     ///     the hint shows the one closest to it.
-    public static func hint(values: [UInt8], notes: [DigitMask]?, everNoted: [DigitMask]? = nil, givens: CellSet, solution: Grid,
-                            solver: HumanSolver = HumanSolver(), level: Level = .beginner1, near: Int? = nil) -> Hint {
+    public static func hint(values: [UInt8], notes: [DigitMask]?, everNoted: [DigitMask]? = nil, ruledOut: [DigitMask]? = nil,
+                            givens: CellSet, solution: Grid, solver: HumanSolver = HumanSolver(), method: SolvingMethod = .fullNotes,
+                            level: Level = .beginner1, near: Int? = nil) -> Hint {
         let wrong = (0..<81).filter { values[$0] != 0 && Int(values[$0]) != solution[$0] }
         if !wrong.isEmpty { return .wrongValues(wrong) }
         if !values.contains(0) { return .solved }
@@ -58,19 +65,100 @@ public enum HintEngine {
             let missing = (0..<81).filter { values[$0] == 0 && notes[$0] != 0 && notes[$0] & Mask.bit(solution[$0]) == 0 }
             let removed = missing.filter { c in everNoted.map { $0[c] & Mask.bit(solution[c]) != 0 } ?? true }
             if !removed.isEmpty { return .missingCandidates(removed.map { Candidate($0, solution[$0]) }) }
-            if !missing.isEmpty, let everNoted {
-                return .unfinishedNotes(UnfinishedNotes(cells: missing, notes: notes, everNoted: everNoted,
-                                                        candidates: board.candidates, near: near))
+            switch method {
+            case .fullNotes:
+                if !missing.isEmpty, let everNoted {
+                    return .unfinishedNotes(UnfinishedNotes(cells: missing, notes: notes, everNoted: everNoted,
+                                                            candidates: board.candidates, near: near))
+                }
+                // Respect the player's eliminations: intersect computed candidates with their notes.
+                let merged = (0..<81).map { notes[$0] == 0 ? board.candidates[$0] : board.candidates[$0] & notes[$0] }
+                board = Board(values: values, candidates: merged, givens: givens)
+            case .snyder:
+                // A box's marks that leave out where its copy really goes: that note is needed.
+                let unmarked = snyderMissing(values: values, notes: notes, solution: solution)
+                if !unmarked.isEmpty { return .missingCandidates(unmarked) }
+                let read = snyderCandidates(values: values, notes: notes, ruledOut: ruledOut)
+                // Never an answer: a removed one was caught above.
+                let kept = (0..<81).map { c in read[c] | (board.candidates[c] & Mask.bit(solution[c])) }
+                board = Board(values: values, candidates: kept, givens: givens)
             }
-            // Respect the player's eliminations: intersect computed candidates with their notes.
-            let merged = (0..<81).map { notes[$0] == 0 ? board.candidates[$0] : board.candidates[$0] & notes[$0] }
-            board = Board(values: values, candidates: merged, givens: givens)
         }
-        if let s = solver.nextStep(board, level: level) { return instances(of: s, board, solver: solver, near: near) }
+        if let s = solver.nextStep(board, level: level) {
+            if method == .snyder, let notes, !SolvingMethod.snyderToolkit.contains(s.technique),
+               let full = UnfinishedNotes(needing: s, notes: notes, candidates: board.candidates) {
+                return .unfinishedNotes(full)
+            }
+            return instances(of: s, board, solver: solver, near: near)
+        }
         let c = board.emptyCells.min { board.candidates[$0].nonzeroBitCount < board.candidates[$1].nonzeroBitCount }!
         return .step(Step(.bruteForce, placements: [Candidate(c, solution[c])], houses: Geometry.housesOfCell[c],
                           highlights: [Highlight(c, solution[c], .pattern)],
                           explanation: "No technique works here. \(Geometry.cellName(c)) is \(solution[c])."), instances: 1)
+    }
+
+    /// The candidates a Snyder player's notes say, read as box marks. A digit noted in some cells
+    /// of a box means the box's copy is in one of them: it's out of the box's other cells. Two
+    /// digits noted in exactly the same two cells of a box (and nowhere else in it) lock those
+    /// cells: no other digit goes there. A digit with no note in a box is open wherever the board
+    /// allows. On top of the board's candidates, less what the player took out (`ruledOut`).
+    public static func snyderCandidates(values: [UInt8], notes: [DigitMask], ruledOut: [DigitMask]?) -> [DigitMask] {
+        var cand = Board(Grid(cells: values)).candidates
+        if let ruledOut { for c in 0..<81 { cand[c] &= ~ruledOut[c] } }
+        for h in 18..<27 {
+            let cells = Geometry.houses[h].filter { values[$0] == 0 }
+            var marked: [Int: [Int]] = [:]
+            for d in 1...9 {
+                let bit = Mask.bit(d)
+                let noted = cells.filter { notes[$0] & bit != 0 }
+                guard !noted.isEmpty else { continue }
+                for c in cells where !noted.contains(c) { cand[c] &= ~bit }
+                marked[d] = noted
+            }
+            for (d, a) in marked where a.count == 2 {
+                for (e, b) in marked where e > d && b == a {
+                    for c in a { cand[c] &= Mask.bit(d) | Mask.bit(e) }
+                }
+            }
+        }
+        return cand
+    }
+
+    /// Snyder marks that leave out the cell where their digit really goes in the box.
+    static func snyderMissing(values: [UInt8], notes: [DigitMask], solution: Grid) -> [Candidate] {
+        var missing: [Candidate] = []
+        for h in 18..<27 {
+            for d in 1...9 {
+                let bit = Mask.bit(d)
+                let cells = Geometry.houses[h].filter { values[$0] == 0 }
+                guard cells.contains(where: { notes[$0] & bit != 0 }),
+                      let answer = cells.first(where: { solution[$0] == d }), notes[answer] & bit == 0 else { continue }
+                missing.append(Candidate(answer, d))
+            }
+        }
+        return missing
+    }
+
+    /// What applying `step` writes, for a Snyder player: an elimination on a cell where the digit
+    /// isn't noted can't be removed, so it's kept the Snyder way, as marks: the digit is noted in
+    /// every spot it has left in that box. (Read back as marks, `snyderCandidates`, they rule the
+    /// eliminated cells out.) Notes already there stay; the eliminations of noted digits are
+    /// removed as usual.
+    public static func snyderMarks(for step: Step, values: [UInt8], notes: [DigitMask], ruledOut: [DigitMask]?) -> [Candidate] {
+        let read = snyderCandidates(values: values, notes: notes, ruledOut: ruledOut)
+        let unnoted = step.eliminations.filter { notes[$0.cell] & Mask.bit($0.digit) == 0 }
+        var add: [Candidate] = []
+        var done = Set<[Int]>()
+        for e in unnoted {
+            let box = 18 + Geometry.boxOf[e.cell]
+            guard done.insert([box, e.digit]).inserted else { continue }
+            let gone = Set(step.eliminations.filter { $0.digit == e.digit }.map(\.cell))
+            for c in Geometry.houses[box] where values[c] == 0 && read[c] & Mask.bit(e.digit) != 0 && !gone.contains(c)
+                && notes[c] & Mask.bit(e.digit) == 0 {
+                add.append(Candidate(c, e.digit))
+            }
+        }
+        return add
     }
 
     /// Counts the distinct instances of `step`'s technique and picks the one nearest `near`.
@@ -159,8 +247,11 @@ public struct UnfinishedNotes: Sendable, Equatable {
     /// The notes to add in that box: for each of its unfinished cells, every digit no placed digit
     /// rules out that the cell has never had (the player's own eliminations stay out).
     public let additions: [Candidate]
+    /// Snyder mode: the box marks have run out, and the next move needs full notes in this box.
+    public let afterPairs: Bool
 
     init(cells: [Int], notes: [DigitMask], everNoted: [DigitMask], candidates: [DigitMask], near: Int?) {
+        afterPairs = false
         self.cells = cells
         func distance(_ c: Int) -> Int {
             guard let near else { return 0 }
@@ -179,8 +270,27 @@ public struct UnfinishedNotes: Sendable, Equatable {
         }
     }
 
+    /// Snyder mode's switch to full notes: the next move is `step`, outside the Snyder toolkit, and
+    /// some cell of its pattern isn't noted in full. Points at the box with the most such cells (the
+    /// one nearest the top left on a tie), and adds every candidate missing there. Nil when every
+    /// cell the step needs is already noted in full.
+    init?(needing step: Step, notes: [DigitMask], candidates: [DigitMask]) {
+        // The pattern's cells, not the targets: a note never written needs no removing.
+        let involved = Set(step.highlights.filter { $0.digit != 0 }.map(\.cell))
+        let short = involved.filter { candidates[$0] & ~notes[$0] != 0 }.sorted()
+        guard !short.isEmpty else { return nil }
+        let byBox = Dictionary(grouping: short) { Geometry.boxOf[$0] }
+        let box = byBox.keys.min { (byBox[$0]!.count, -$0) > (byBox[$1]!.count, -$1) }!
+        afterPairs = true
+        self.box = 18 + box
+        cells = Geometry.houses[18 + box].filter { candidates[$0] & ~notes[$0] != 0 }
+        cell = byBox[box]!.first!
+        additions = cells.flatMap { c in (1...9).filter { candidates[c] & ~notes[c] & Mask.bit($0) != 0 }.map { Candidate(c, $0) } }
+    }
+
     /// Text for a hint level. There's no technique to name, so `.technique` reads like `.nudge`.
     public func hintText(_ level: HintLevel) -> String {
+        if afterPairs { return afterPairsText(level) }
         switch level {
         case .nudge, .technique:
             let some = cells.count == 1 ? "A cell is" : "Some cells are"
@@ -195,6 +305,23 @@ public struct UnfinishedNotes: Sendable, Equatable {
                 "\(Geometry.cellName(c)) needs \(Self.list(byCell[c]!.map { String($0.digit) }))"
             }
             return "Box \(box - 17) is missing notes: \(Self.list(list))."
+        }
+    }
+
+    private func afterPairsText(_ level: HintLevel) -> String {
+        switch level {
+        case .nudge, .technique:
+            return "Pairs won't get further here. It's time to note every digit that fits."
+        case .region:
+            return "Note every digit that fits in \(Geometry.houseName(box))."
+        case .pattern:
+            return "Start with \(Geometry.cellName(cell)). It needs all its notes."
+        case .answer:
+            let byCell = Dictionary(grouping: additions, by: \.cell)
+            let list = byCell.keys.sorted().map { c in
+                "\(Geometry.cellName(c)) needs \(Self.list(byCell[c]!.map { String($0.digit) }))"
+            }
+            return "Box \(box - 17) needs full notes: \(Self.list(list))."
         }
     }
 

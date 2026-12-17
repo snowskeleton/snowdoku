@@ -182,6 +182,7 @@ enum Metrics {
         }
         func flag(_ key: String, _ standard: Bool) -> String { (d.object(forKey: key) == nil ? standard : d.bool(forKey: key)) ? "on" : "off" }
         p["padLayout"] = d.string(forKey: "padLayout") ?? PadLayout.standard.rawValue
+        p["solvingMethod"] = d.string(forKey: "solvingMethod") ?? SolvingMethod.standard.rawValue
         p["dragNotes"] = flag("dragNotes", true)
         p["showTimer"] = flag("showTimer", true)
         p["shiftClickNotes"] = flag("shiftClickNotes", true)

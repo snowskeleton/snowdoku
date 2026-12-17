@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from select_impossible import fingerprint, is_transform
 
 TIERS = ["beginner", "easy", "medium", "hard", "expert", "master", "impossible"]
-MAX_SCORE = {"beginner": 440, "easy": 750, "medium": 1050, "hard": 1600, "expert": 3200}  # Difficulty.maxScore
+MAX_SCORE = {"beginner": 500, "easy": 790, "medium": 1100, "hard": 1625, "expert": 3225}  # Difficulty.maxScore
 
 def level_of(parts):
     level, total = parts[-1], int(parts[2])

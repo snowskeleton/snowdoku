@@ -1,4 +1,5 @@
 import SwiftUI
+import SudokuCore
 
 /// Settings → Entry: how digits and notes go in. Smart Entry, the pad, notes, touch, typo protection
 /// and, with a pointer, Shift-click. Each setting has its own section, so its explanation sits right
@@ -7,6 +8,7 @@ struct EntrySettingsView: View {
     @AppStorage("padLayout") private var padLayout: PadLayout = .standard
     @AppStorage("smartEntry") private var smartEntry = true
     @AppStorage("noteNotation") private var noteNotation: NoteNotation = .standard
+    @AppStorage("solvingMethod") private var solvingMethod: SolvingMethod = .standard
     @AppStorage("autoRemoveNotes") private var autoRemoveNotes = true
     @AppStorage("dragNotes") private var dragNotes = true
     @AppStorage("smartEntrySkipsClashes") private var skipsClashes = true
@@ -45,11 +47,18 @@ struct EntrySettingsView: View {
             }
 
             Section {
-                Picker("Note style", selection: $noteNotation) {
-                    ForEach(NoteNotation.allCases) { Text($0.label).tag($0) }
+                Picker("Solving method", selection: $solvingMethod) {
+                    ForEach(SolvingMethod.allCases) { Text($0.label).tag($0) }
                 }
             } header: {
                 Text("Notes")
+            } footer: {
+                Text(solvingMethod.footer)
+            }
+            Section {
+                Picker("Note style", selection: $noteNotation) {
+                    ForEach(NoteNotation.allCases) { Text($0.label).tag($0) }
+                }
             } footer: {
                 Text(noteNotation == .auto
                      ? "Up to 3 notes sit in the middle. 4 or more go in a grid."

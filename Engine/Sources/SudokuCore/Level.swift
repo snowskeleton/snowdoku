@@ -11,7 +11,7 @@
 ///
 /// Raw values are stable identifiers (stored in puzzle banks and saved games).
 public enum Level: String, CaseIterable, Comparable, Codable, Sendable {
-    case beginner1, beginner2
+    case beginner1, beginner2, beginner3
     case easy1, easy2, easy3
     case medium1, medium2, medium3, medium4
     case hard1, hard2, hard3, hard4
@@ -37,7 +37,7 @@ public enum Level: String, CaseIterable, Comparable, Codable, Sendable {
     /// The headline tier the level belongs to.
     public var tier: Difficulty {
         switch self {
-        case .beginner1, .beginner2: .beginner
+        case .beginner1, .beginner2, .beginner3: .beginner
         case .easy1, .easy2, .easy3: .easy
         case .medium1, .medium2, .medium3, .medium4: .medium
         case .hard1, .hard2, .hard3, .hard4: .hard
@@ -61,6 +61,7 @@ public enum Level: String, CaseIterable, Comparable, Codable, Sendable {
         switch self {
         case .beginner1: [.fullHouse, .hiddenSingleBox]
         case .beginner2: [.nakedSingle, .hiddenSingleLine]
+        case .beginner3: [.pairSingleBox, .pairSingleLine]
         case .easy1: [.pointing, .claiming]
         case .easy2: [.lockedPair, .nakedPair, .hiddenPair]
         case .easy3: [.lockedTriple, .nakedTriple, .hiddenTriple]

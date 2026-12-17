@@ -33,6 +33,7 @@ public struct CampaignChapter: Hashable, Sendable, Identifiable {
         .init("hiddenSingleBox", "Hidden Single in a Box", part: 1, [.hiddenSingleBox]),
         .init("nakedSingle", "Naked Single", part: 1, [.nakedSingle]),
         .init("hiddenSingleLine", "Hidden Single in a Line", part: 1, [.hiddenSingleLine]),
+        .init("pairSingle", "Pair Singles", part: 1, [.pairSingleBox, .pairSingleLine]),
 
         .init("pointing", "Pointing", part: 2, [.pointing]),
         .init("claiming", "Claiming", part: 2, [.claiming]),
@@ -83,7 +84,9 @@ public struct CampaignChapter: Hashable, Sendable, Identifiable {
 
     public static func named(_ id: String) -> CampaignChapter? { all.first { $0.id == id } }
 
-    public static let singles: Set<Technique> = [.fullHouse, .hiddenSingleBox, .hiddenSingleLine, .nakedSingle]
+    /// The singles: every move that places a digit by scanning, the Pair Singles included.
+    public static let singles: Set<Technique> = [.fullHouse, .hiddenSingleBox, .hiddenSingleLine, .nakedSingle,
+                                                 .pairSingleBox, .pairSingleLine]
 
     /// Puzzles in a technique's tutorial: the first guided (the pattern drawn), the next two with
     /// its digit picked out, the last on the player's own. Outside the singles each is a spotlight.

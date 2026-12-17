@@ -89,17 +89,17 @@ final class HintPanelTests: XCTestCase {
         app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", s)).firstMatch
     }
 
-    /// Notes the player hasn't finished (r1c3's answer, 4, never noted) aren't "removed": the hint
+    /// With full notes, notes the player hasn't finished (r1c3's answer, 4, never noted) aren't "removed": the hint
     /// says notes are missing, narrows to the box, then the cell, then adds what the box lacks.
     func testUnfinishedNotesAreNotCalledRemoved() {
-        let app = launch(["-noteNotation", "manual"])
+        let app = launch(["-noteNotation", "manual", "-solvingMethod", "fullNotes"])
         XCTAssertTrue(cell(app, 1, 3).waitForExistence(timeout: 10))
         cell(app, 1, 3).tap()
         app.buttons["Note 1"].tap()
         XCTAssertEqual(cell(app, 1, 3).label, "Row 1, column 3, notes 1")
         app.buttons["Hint"].firstMatch.tap()
         XCTAssertTrue(text(app, containing: "missing notes they need").waitForExistence(timeout: 5), "the hint says notes are unfinished")
-        XCTAssertFalse(text(app, containing: "you need: ").exists)
+        XCTAssertFalse(text(app, containing: "you need is missing: ").exists)
         app.buttons["Show more"].tap()
         XCTAssertTrue(text(app, containing: "Look at box 1.").waitForExistence(timeout: 5))
         app.buttons["Show more"].tap()
@@ -113,7 +113,7 @@ final class HintPanelTests: XCTestCase {
     /// A noted answer the player then removed still gets "Restore notes".
     func testRemovedAnswerStillGetsRestore() {
         // Removing the 4 leaves one note, which Smart Entry would enter.
-        let app = launch(["-noteNotation", "manual", "-smartEntry", "NO"])
+        let app = launch(["-noteNotation", "manual", "-smartEntry", "NO", "-solvingMethod", "fullNotes"])
         XCTAssertTrue(cell(app, 1, 3).waitForExistence(timeout: 10))
         cell(app, 1, 3).tap()
         app.buttons["Note 1"].tap()
@@ -121,7 +121,7 @@ final class HintPanelTests: XCTestCase {
         app.buttons["Note 4"].tap()
         XCTAssertEqual(cell(app, 1, 3).label, "Row 1, column 3, notes 1")
         app.buttons["Hint"].firstMatch.tap()
-        XCTAssertTrue(text(app, containing: "you need: ").waitForExistence(timeout: 5))
+        XCTAssertTrue(text(app, containing: "you need is missing: ").waitForExistence(timeout: 5))
         app.buttons["Restore notes"].tap()
         XCTAssertEqual(cell(app, 1, 3).label, "Row 1, column 3, notes 1 4")
     }

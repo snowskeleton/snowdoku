@@ -46,7 +46,7 @@ public enum TechniqueCategory: Int, CaseIterable, Codable, Sendable {
 extension Technique {
     public var category: TechniqueCategory {
         switch self {
-        case .fullHouse, .hiddenSingleBox, .hiddenSingleLine, .nakedSingle: .singles
+        case .fullHouse, .hiddenSingleBox, .hiddenSingleLine, .nakedSingle, .pairSingleBox, .pairSingleLine: .singles
         case .pointing, .claiming, .lockedPair, .lockedTriple: .intersections
         case .nakedPair, .hiddenPair, .nakedTriple, .hiddenTriple, .nakedQuad, .hiddenQuad: .subsets
         case .xWing, .swordfish, .jellyfish: .basicFish
