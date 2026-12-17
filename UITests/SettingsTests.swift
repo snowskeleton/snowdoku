@@ -19,6 +19,11 @@ final class SettingsTests: XCTestCase {
         XCTAssertTrue(app.navigationBars[page].waitForExistence(timeout: 5))
     }
 
+    /// A row whose label starts with `text`, whatever kind of element the picker shows as.
+    func labeled(_ text: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", text)).firstMatch
+    }
+
     func back() {
         app.navigationBars.buttons["BackButton"].tap()
     }
@@ -35,8 +40,8 @@ final class SettingsTests: XCTestCase {
         XCTAssertTrue(app.buttons["Smart Entry"].isSelected)
         XCTAssertEqual(app.scroll(to: app.switches["Hint"]).value as? String, "1", "every key shows by default")
         // In page order, each scrolled to: the Number pad and Keys sections push the rest down.
-        XCTAssertTrue(app.scroll(to: app.buttons["Solving method"]).exists)
-        XCTAssertTrue(app.scroll(to: app.buttons["Note style"]).exists)
+        XCTAssertTrue(app.scroll(to: labeled("Solving method")).exists)
+        XCTAssertTrue(app.scroll(to: labeled("Note style")).exists)
         XCTAssertTrue(app.scroll(to: app.switches["Remove notes when placing a digit"]).exists)
         XCTAssertTrue(app.scroll(to: app.switches["Skip notes that break a rule"]).exists, "under Drag to add notes, which is on")
         app.switches["Drag to add notes"].switches.firstMatch.tap()
