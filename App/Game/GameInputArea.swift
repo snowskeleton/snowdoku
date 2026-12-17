@@ -1,12 +1,15 @@
 import SwiftUI
 
-/// Controls and pads. The hint panel, drill result and Finish pill float over them so nothing moves when they
-/// appear. The hint panel is anchored to the bottom of the screen and grows upward. A spotlight's coach card
+/// Controls and pads. The hint panel, guide card, drill result and Finish pill float over them so nothing moves
+/// when they appear. The hint panel and the guide card are anchored to the bottom of the screen and grow upward
+/// (the guide card no higher than the controls and pads, so the board stays clear). A spotlight's coach card
 /// sits on the controls row (or just above the one pad), clear of the pads.
 struct GameInputArea: View {
     @Bindable var game: Game
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("padLayout") private var padLayout: PadLayout = .standard
+    /// The controls and pads' height: the most the guide card may cover.
+    @State private var height = 0.0
 
     var body: some View {
         VStack(spacing: 12) {
@@ -47,6 +50,14 @@ struct GameInputArea: View {
                     .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
             }
         }
+        .onGeometryChange(for: Double.self) { $0.size.height } action: { height = $0 }
+        .overlay(alignment: .bottom) {
+            // Guided mode: the move and why, over the pads (the guide arms the digits).
+            if game.hint == nil && game.guidedMove != nil && !game.guideCardHidden {
+                GuidePanel(game: game, maxHeight: height)
+                    .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+            }
+        }
         .overlay(alignment: .bottom) {
             if game.drillState == .found && game.drill != nil && game.hint == nil && !game.isComplete {
                 DrillPanel(game: game)
@@ -69,6 +80,8 @@ struct GameInputArea: View {
         .animation(.spring(duration: 0.3), value: game.canAutoComplete)
         .animation(.spring(duration: 0.3), value: game.drillState)
         .animation(.spring(duration: 0.3), value: game.coach)
+        .animation(.spring(duration: 0.3), value: game.guided)
+        .animation(.spring(duration: 0.3), value: game.guideCardHidden)
     }
 
     /// Taller than its anchor, so it overflows upward from the anchor's bottom edge.

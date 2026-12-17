@@ -115,6 +115,7 @@ struct DigitPads: View {
                 .disabled(!game.canRedo)
         default:
             ActionKey(title: "Hint", systemImage: "lightbulb", height: height) { withAnimation { game.requestHint() } }
+                .disabled(game.guided)
         }
     }
 

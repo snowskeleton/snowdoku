@@ -44,6 +44,11 @@ struct BoardView: View {
                 GridLines(boxesOnly: true)
                     .stroke(Color.primary.opacity(0.85), lineWidth: 2)
                 if !ctx.links.isEmpty { LinkArrows(links: ctx.links, cell: cell) }
+                // Guided mode: the next gesture, acted out. A new gesture is a new finger.
+                if game.hint == nil, let path = game.guidedGestures.first {
+                    GuideFinger(path: path, hold: game.guidedHold, cell: cell)
+                        .id(path.map(String.init).joined(separator: ",") + (game.guidedHold ? "h" : "") + "\(game.guidedMove?.digit ?? 0)")
+                }
                 #if DEBUG
                 if showTapTargets, adaptiveTaps, game.armed != nil {
                     TapTargetOverlay(cell: cell) { touchTarget(at: $0, cell: cell) }

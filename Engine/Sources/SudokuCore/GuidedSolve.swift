@@ -1,0 +1,478 @@
+import Foundation
+
+/// One thing for the player to do next in a guided solve: its digit, the cells, and why. The
+/// player makes every entry. The guide only points.
+public struct GuideMove: Sendable, Equatable {
+    public enum Kind: Sendable, Equatable {
+        /// Place `digit` in the cell.
+        case place
+        /// Note `digit` in each cell.
+        case addNotes
+        /// Take `digit`'s note out of each cell.
+        case removeNotes
+        /// The cell holds `digit`, which is wrong: enter it again to take it out.
+        case clear
+    }
+
+    /// Where the move comes from, in the order the guide works.
+    public enum Stage: String, Sendable {
+        /// A wrong digit to take out, or a needed note to put back.
+        case fix
+        /// A digit's only spot in a box, row or column.
+        case single
+        /// A digit's two spots in a box (or three on one line), noted.
+        case pair
+        /// Every spot of a digit noted, once singles and pairs run out.
+        case fullNotes
+        /// A technique, found as a hint finds it, once every candidate is noted.
+        case technique
+    }
+
+    public var kind: Kind
+    public var stage: Stage
+    public var digit: Int
+    /// The cells still to change, in the order to change them.
+    public var cells: [Int]
+    /// The technique, at the technique stage.
+    public var technique: Technique?
+    /// Why: the reasoning behind the move, for the player to read.
+    public var text: String
+    /// What to draw: the cells and notes the reasoning uses.
+    public var highlights: [Highlight]
+    /// Houses to tint: the one a single or pair is in.
+    public var houses: [Int]
+    /// A chain's links.
+    public var links: [ChainLink]
+
+    public init(_ kind: Kind, _ stage: Stage, digit: Int, cells: [Int], technique: Technique? = nil, text: String,
+                highlights: [Highlight] = [], houses: [Int] = [], links: [ChainLink] = []) {
+        self.kind = kind; self.stage = stage; self.digit = digit; self.cells = cells; self.technique = technique
+        self.text = text; self.highlights = highlights; self.houses = houses; self.links = links
+    }
+
+    /// Whether the move writes notes (a drag), rather than a digit.
+    public var isNotes: Bool { kind == .addNotes || kind == .removeNotes }
+}
+
+/// A guided solve: the app walks the player through the puzzle the way a Snyder solver plays it,
+/// and the player makes every entry (issue #14). The guide works in this order:
+///
+/// 1. **Fixes.** A wrong digit comes out, and a note the answer needs goes back in.
+/// 2. **One digit at a time**, the most placed first. For that digit: every single it has (a box,
+///    row or column with one spot left for it), then its marks (the digit noted in a box where it
+///    has two spots, or three on one line). A box's marks rule the digit out of the rest of their
+///    line, so they can open new singles of the same digit, which come next. A single of another
+///    digit waits for that digit's turn, as it would for a player scanning one digit at a time.
+/// 3. **Round after round** of the digits, until a whole round finds nothing.
+/// 4. **Full notes**, one digit at a time across the whole board.
+/// 5. **Techniques**, in the full-notes order, as a hint finds them (`HintEngine`).
+///
+/// The guide reads the board as a Snyder player does (`HintEngine.snyderCandidates`): a digit
+/// noted in a box can only be in its noted cells there, and noted cells all on one line rule it out
+/// of the rest of that line. It counts only notes on the board, so the reasons for each move are
+/// there for the player to see. Its state (the round, the notes being written) isn't part of the
+/// board: a new guide reads a board as it finds it.
+public struct GuidedSolve: Sendable {
+    /// The digits of the current round, most placed first.
+    public private(set) var round: [Int] = []
+    /// The digit of the round being worked on (an index into `round`).
+    public private(set) var position = 0
+    /// Notes being written (a box's marks, a digit's full notes). Half of them on the board would
+    /// read as marks they aren't, so they're finished before anything else is read.
+    public private(set) var pending: GuideMove?
+    /// The technique step being carried out: placements and removals take several gestures.
+    private var step: Step?
+
+    public init() {}
+
+    /// The board the guide reads. `values`, `notes`, `ruledOut` and `everNoted` are the journal's.
+    public struct Position: Sendable {
+        public var values: [UInt8]
+        public var notes: [DigitMask]
+        public var ruledOut: [DigitMask]
+        public var everNoted: [DigitMask]
+        public var givens: CellSet
+        public var solution: Grid
+        public init(values: [UInt8], notes: [DigitMask], ruledOut: [DigitMask], everNoted: [DigitMask], givens: CellSet, solution: Grid) {
+            self.values = values; self.notes = notes; self.ruledOut = ruledOut; self.everNoted = everNoted
+            self.givens = givens; self.solution = solution
+        }
+    }
+
+    /// The next move, or nil when the puzzle is solved. `solver` and `level` are the hint's: they
+    /// find the techniques once every candidate is noted.
+    public mutating func next(_ p: Position, solver: HumanSolver = HumanSolver(method: .fullNotes), level: Level = .beginner1) -> GuideMove? {
+        let values = p.values, notes = p.notes
+        guard values.contains(0) else { pending = nil; step = nil; return nil }
+
+        // 1. Fixes: a wrong digit, then the notes being written, then a needed note that's gone.
+        if let c = (0..<81).first(where: { values[$0] != 0 && Int(values[$0]) != p.solution[$0] }) {
+            let d = Int(values[c])
+            return GuideMove(.clear, .fix, digit: d, cells: [c], text: "\(Geometry.cellName(c)) isn't \(d). Take it out.")
+        }
+        if var m = pending {
+            m.cells = m.cells.filter { c in
+                values[c] == 0 && notes[c] & Mask.bit(m.digit) == 0 && BoardRules.candidates(at: c, values) & Mask.bit(m.digit) != 0
+            }
+            if !m.cells.isEmpty { pending = m; return m }
+            pending = nil
+        }
+        if let m = Self.missingAnswer(p) { return m }
+
+        // The technique being carried out, until it's done.
+        if let s = step, let rest = s.unfinished(values: values, notes: notes) {
+            step = rest
+            if let m = Self.move(for: rest, notes: notes) { return m }
+        }
+        step = nil
+
+        let cand = Self.candidates(values: values, notes: notes, ruledOut: p.ruledOut)
+
+        // 2–3. One digit at a time, round after round.
+        if round.isEmpty || position >= round.count { newRound(values) }
+        for i in position..<round.count {
+            if let m = Self.work(round[i], p, cand) { position = i; return remember(m) }
+        }
+        newRound(values)
+        for i in round.indices {
+            if let m = Self.work(round[i], p, cand) { position = i; return remember(m) }
+        }
+
+        // 4. Full notes, one digit at a time.
+        for d in Self.order(values) {
+            let cells = (0..<81).filter { values[$0] == 0 && cand[$0] & Mask.bit(d) != 0 && notes[$0] & Mask.bit(d) == 0 }
+            guard !cells.isEmpty else { continue }
+            let text = "Singles and pairs are done. Note every spot left for \(d)."
+            return remember(GuideMove(.addNotes, .fullNotes, digit: d, cells: cells, text: text))
+        }
+
+        // 5. Techniques, as the hint finds them.
+        let hint = HintEngine.hint(values: values, notes: notes, everNoted: p.everNoted, ruledOut: p.ruledOut, givens: p.givens,
+                                   solution: p.solution, solver: solver, method: .fullNotes, level: level)
+        switch hint {
+        case .solved, .wrongValues:
+            return nil
+        case .step(let s, _):
+            step = s
+            return Self.move(for: s, notes: notes)
+        case .missingCandidates(let cs):
+            let d = cs[0].digit
+            let cells = cs.filter { $0.digit == d }.map(\.cell)
+            return GuideMove(.addNotes, .fix, digit: d, cells: cells,
+                             text: "\(d) can still go in \(Self.list(cells.map(Geometry.cellName))). Put the note back.")
+        case .unfinishedNotes(let u):
+            let d = u.additions[0].digit
+            return GuideMove(.addNotes, .fix, digit: d, cells: u.additions.filter { $0.digit == d }.map(\.cell),
+                             text: u.hintText(.answer), houses: [u.box])
+        case .clashingNotes(let c):
+            let d = c.note.digit
+            return GuideMove(.removeNotes, .fix, digit: d, cells: c.notes.filter { $0.digit == d }.map(\.cell),
+                             text: c.hintText(.answer), highlights: [Highlight(c.placed, 0, .secondary)])
+        }
+    }
+
+    /// Notes are written in full before the board is read again (`pending`).
+    private mutating func remember(_ m: GuideMove) -> GuideMove {
+        if m.kind == .addNotes { pending = m }
+        return m
+    }
+
+    private mutating func newRound(_ values: [UInt8]) {
+        round = Self.order(values)
+        position = 0
+    }
+
+    /// The digits not yet all placed, the most placed first (the lower digit on a tie).
+    static func order(_ values: [UInt8]) -> [Int] {
+        var placed = [Int](repeating: 0, count: 10)
+        for v in values where v != 0 { placed[Int(v)] += 1 }
+        return (1...9).filter { placed[$0] < 9 }.sorted { (placed[$0], -$0) > (placed[$1], -$1) }
+    }
+
+    // MARK: Reading the board
+
+    /// What each cell can hold, read the Snyder way: the board, less what the player ruled out, less
+    /// what box marks and locks rule out (`HintEngine.snyderCandidates`), less what marks on one
+    /// line rule out of the rest of the line. A box's notes of a digit that are all on one row or
+    /// column put the box's copy on that line, so no other cell of the line can hold it.
+    public static func candidates(values: [UInt8], notes: [DigitMask], ruledOut: [DigitMask]) -> [DigitMask] {
+        var cand = HintEngine.snyderCandidates(values: values, notes: notes, ruledOut: ruledOut)
+        var changed = true
+        while changed {
+            changed = false
+            for box in 0..<9 {
+                for d in 1...9 {
+                    let bit = Mask.bit(d)
+                    let marks = Geometry.houses[18 + box].filter { values[$0] == 0 && notes[$0] & bit != 0 && cand[$0] & bit != 0 }
+                    guard marks.count >= 2 else { continue }
+                    for line in aligned(marks) {
+                        for x in Geometry.houses[line] where Geometry.boxOf[x] != box && cand[x] & bit != 0 {
+                            cand[x] &= ~bit
+                            changed = true
+                        }
+                    }
+                }
+            }
+        }
+        return cand
+    }
+
+    /// The row and column (house indexes) every one of `cells` is on, if any.
+    static func aligned(_ cells: [Int]) -> [Int] {
+        guard let f = cells.first else { return [] }
+        var lines: [Int] = []
+        if cells.allSatisfy({ Geometry.rowOf[$0] == Geometry.rowOf[f] }) { lines.append(Geometry.rowOf[f]) }
+        if cells.allSatisfy({ Geometry.colOf[$0] == Geometry.colOf[f] }) { lines.append(9 + Geometry.colOf[f]) }
+        return lines
+    }
+
+    /// Where `d` can go in house `h` (empty cells only).
+    static func spots(_ d: Int, _ h: Int, _ values: [UInt8], _ cand: [DigitMask]) -> [Int] {
+        Geometry.houses[h].filter { values[$0] == 0 && cand[$0] & Mask.bit(d) != 0 }
+    }
+
+    static func placed(_ d: Int, in h: Int, _ values: [UInt8]) -> Bool {
+        Geometry.houses[h].contains { values[$0] == UInt8(d) }
+    }
+
+    /// A note the answer needs that the board lacks: one the player took out, or a box's marks
+    /// that leave out where the digit really goes.
+    static func missingAnswer(_ p: Position) -> GuideMove? {
+        var missing = HintEngine.snyderMissing(values: p.values, notes: p.notes, solution: p.solution)
+        for c in 0..<81 where p.values[c] == 0 {
+            let bit = Mask.bit(p.solution[c])
+            if p.ruledOut[c] & bit != 0 && p.notes[c] & bit == 0 { missing.append(Candidate(c, p.solution[c])) }
+        }
+        guard let first = missing.first else { return nil }
+        let d = first.digit
+        let cells = Array(Set(missing.filter { $0.digit == d }.map(\.cell))).sorted()
+        return GuideMove(.addNotes, .fix, digit: d, cells: cells,
+                         text: "\(d) can still go in \(list(cells.map(Geometry.cellName))). Note it there.")
+    }
+
+    // MARK: One digit's work
+
+    /// The next thing to do for digit `d`: a single, else a box's marks to write or tidy.
+    static func work(_ d: Int, _ p: Position, _ cand: [DigitMask]) -> GuideMove? {
+        single(d, p, cand) ?? marks(d, p, cand)
+    }
+
+    /// A box, row or column where `d` has one spot left. Boxes first, as a player scans them.
+    static func single(_ d: Int, _ p: Position, _ cand: [DigitMask]) -> GuideMove? {
+        for h in Array(18..<27) + Array(0..<18) where !placed(d, in: h, p.values) {
+            let s = spots(d, h, p.values, cand)
+            guard s.count == 1, let c = s.first else { continue }
+            let others = Geometry.houses[h].filter { $0 != c && p.values[$0] == 0 }
+            let why = Reasons(d, p, cand, others, in: h)
+            let text = "\(Geometry.cellName(c)) is the only spot left for \(d) in \(Geometry.houseName(h))." + why.text
+            return GuideMove(.place, .single, digit: d, cells: [c], text: text, highlights: why.highlights, houses: [h])
+        }
+        return nil
+    }
+
+    /// A box where `d`'s notes don't match its spots: two spots (or three on one line) and no
+    /// notes yet, or notes in cells it can no longer go.
+    static func marks(_ d: Int, _ p: Position, _ cand: [DigitMask]) -> GuideMove? {
+        let bit = Mask.bit(d)
+        for box in 18..<27 where !placed(d, in: box, p.values) {
+            let s = spots(d, box, p.values, cand)
+            let noted = Geometry.houses[box].filter { p.values[$0] == 0 && p.notes[$0] & bit != 0 }
+            if noted.isEmpty {
+                let lines = aligned(s)
+                if s.count == 2 || (s.count == 3 && !lines.isEmpty) {
+                    let others = Geometry.houses[box].filter { !s.contains($0) && p.values[$0] == 0 }
+                    let why = Reasons(d, p, cand, others, in: box)
+                    let line = s.count == 3 ? ", all in \(Geometry.houseName(lines[0]))" : ""
+                    let text = "\(d) has \(s.count == 2 ? "two" : "three") spots left in \(Geometry.houseName(box))\(line)." + why.text
+                    return GuideMove(.addNotes, .pair, digit: d, cells: s, text: text, highlights: why.highlights, houses: [box])
+                }
+                // A row or column whose spots for d are all in this box (two or three of them):
+                // the box's d is one of them, so they're its marks.
+                let crossing = Set(s.map { Geometry.rowOf[$0] }).union(s.map { 9 + Geometry.colOf[$0] })
+                for line in crossing.sorted() where !placed(d, in: line, p.values) {
+                    let ls = spots(d, line, p.values, cand)
+                    guard (2...3).contains(ls.count), ls.allSatisfy({ 18 + Geometry.boxOf[$0] == box }) else { continue }
+                    let others = Geometry.houses[line].filter { !ls.contains($0) && p.values[$0] == 0 }
+                    let why = Reasons(d, p, cand, others, in: line)
+                    let n = ls.count == 2 ? "two" : "three"
+                    let text = "\(d) has \(n) spots left in \(Geometry.houseName(line)), all in \(Geometry.houseName(box))."
+                        + " So \(Geometry.houseName(box))'s \(d) is one of them." + why.text
+                    return GuideMove(.addNotes, .pair, digit: d, cells: ls, text: text, highlights: why.highlights, houses: [line, box])
+                }
+                continue
+            }
+            let stale = noted.filter { !s.contains($0) }
+            guard let first = stale.first else { continue }
+            // One reason per move: the cells it covers share it.
+            let why = Reasons(d, p, cand, [first], in: nil)
+            let same = stale.filter { Reasons(d, p, cand, [$0], in: nil).reasons == why.reasons }
+            let text = "\(d) can't go in \(list(same.map(Geometry.cellName))) any more." + why.text
+            return GuideMove(.removeNotes, .pair, digit: d, cells: same, text: text, highlights: why.highlights, houses: [box])
+        }
+        return nil
+    }
+
+    // MARK: Techniques
+
+    /// The next part of a technique step: a placement, else the removals of one digit.
+    static func move(for s: Step, notes: [DigitMask]) -> GuideMove? {
+        let text = s.explanation
+        if let pl = s.placements.first {
+            return GuideMove(.place, .technique, digit: pl.digit, cells: [pl.cell], technique: s.technique, text: text,
+                             highlights: s.highlights, houses: s.houses, links: s.links)
+        }
+        let removable = s.eliminations.filter { notes[$0.cell] & Mask.bit($0.digit) != 0 }
+        guard let first = removable.first else { return nil }
+        let cells = removable.filter { $0.digit == first.digit }.map(\.cell)
+        return GuideMove(.removeNotes, .technique, digit: first.digit, cells: cells, technique: s.technique, text: text,
+                         highlights: s.highlights, houses: s.houses, links: s.links)
+    }
+
+    static func list(_ items: [String]) -> String {
+        items.count < 3 ? items.joined(separator: " and ") : items.dropLast().joined(separator: ", ") + ", and " + items.last!
+    }
+
+    // MARK: Gestures
+
+    /// How to carry out `move` the way a player would: one tap for a digit, and for notes, drags,
+    /// each a list of the cells it passes through in order (a one-cell drag is a tap). A drag
+    /// changes every cell it crosses, so it joins two cells only when the straight line between
+    /// them crosses no other cell the drag would change: an empty cell without the note when
+    /// adding (unless a placed digit rules it out and `skipsClashes` skips those), or with the note
+    /// when removing. Without `drags`, every cell is a tap.
+    public static func gestures(_ move: GuideMove, values: [UInt8], notes: [DigitMask], skipsClashes: Bool, drags: Bool = true) -> [[Int]] {
+        guard move.isNotes, drags else { return move.cells.map { [$0] } }
+        let bit = Mask.bit(move.digit)
+        let adding = move.kind == .addNotes
+        let targets = Set(move.cells)
+        func harmless(_ x: Int) -> Bool {
+            if targets.contains(x) || values[x] != 0 { return true }
+            if adding { return notes[x] & bit != 0 || (skipsClashes && BoardRules.candidates(at: x, values) & bit == 0) }
+            return notes[x] & bit == 0
+        }
+        var left = move.cells
+        var out: [[Int]] = []
+        while !left.isEmpty {
+            var path = [left.removeFirst()]
+            while true {
+                let from = path.last!
+                let next = left.filter { to in crossed(from, to).allSatisfy(harmless) }
+                    .min { distance(from, $0) < distance(from, $1) }
+                guard let to = next else { break }
+                // Targets the line crosses on the way are done too.
+                let crossing = crossed(from, to)
+                left.removeAll { crossing.contains($0) }
+                path.append(to)
+            }
+            out.append(path)
+        }
+        return out
+    }
+
+    public static func distance(_ a: Int, _ b: Int) -> Double {
+        hypot(Double(Geometry.rowOf[a] - Geometry.rowOf[b]), Double(Geometry.colOf[a] - Geometry.colOf[b]))
+    }
+
+    /// Every cell a finger drawing a straight line from the center of `a` to the center of `b`
+    /// touches, with a fifth of a cell's wobble either side.
+    public static func crossed(_ a: Int, _ b: Int) -> Set<Int> {
+        let ax = Double(Geometry.colOf[a]) + 0.5, ay = Double(Geometry.rowOf[a]) + 0.5
+        let bx = Double(Geometry.colOf[b]) + 0.5, by = Double(Geometry.rowOf[b]) + 0.5
+        let n = max(1, Int((hypot(bx - ax, by - ay) * 16).rounded(.up)))
+        let w = 0.2
+        var out = Set<Int>()
+        for i in 0...n {
+            let t = Double(i) / Double(n)
+            let x = ax + (bx - ax) * t, y = ay + (by - ay) * t
+            for (dx, dy) in [(0.0, 0.0), (w, 0), (-w, 0), (0, w), (0, -w)] {
+                let col = Int((x + dx).rounded(.down)), row = Int((y + dy).rounded(.down))
+                if (0..<9).contains(col), (0..<9).contains(row) { out.insert(row * 9 + col) }
+            }
+        }
+        return out
+    }
+}
+
+/// Why `d` can't go in some cells, as a Snyder player sees it: a placed copy in the cell's row,
+/// column or box, a box's marks elsewhere, marks on one line in another box, a lock, or the
+/// player's own elimination. Turned into the highlights to draw and a sentence for each reason
+/// the board doesn't show by itself.
+struct Reasons {
+    enum Reason: Hashable {
+        case placed(cell: Int, house: Int)
+        case boxMarks(box: Int)
+        case lineMarks(box: Int, line: Int)
+        case lock(cells: [Int], digits: [Int])
+        case ruledOut
+    }
+
+    let reasons: [Reason]
+    let highlights: [Highlight]
+    let text: String
+
+    /// `house`: the house being scanned, whose own copy of `d` isn't a reason.
+    init(_ d: Int, _ p: GuidedSolve.Position, _ cand: [DigitMask], _ cells: [Int], in house: Int?) {
+        var found: [Reason] = []
+        for x in cells {
+            guard let r = Self.reason(d, x, p, cand, skipping: house), !found.contains(r) else { continue }
+            found.append(r)
+        }
+        reasons = found
+        var hl: [Highlight] = []
+        var sentences: [String] = []
+        let bit = Mask.bit(d)
+        func marked(_ box: Int) -> [Int] {
+            Geometry.houses[18 + box].filter { p.values[$0] == 0 && p.notes[$0] & bit != 0 && cand[$0] & bit != 0 }
+        }
+        for r in found {
+            switch r {
+            case .placed(let c, let h):
+                hl.append(Highlight(c, 0, .secondary))
+                if cells.count == 1 && house == nil {
+                    sentences.append("\(Self.capitalized(Geometry.houseName(h))) already has a \(d) in \(Geometry.cellName(c)).")
+                }
+            case .boxMarks(let box):
+                hl += marked(box).map { Highlight($0, d, .secondary) }
+                sentences.append("The \(d) in box \(box + 1) is in one of its noted cells.")
+            case .lineMarks(let box, let line):
+                hl += marked(box).map { Highlight($0, d, .secondary) }
+                sentences.append("The \(d)s noted in box \(box + 1) are all in \(Geometry.houseName(line)).")
+            case .lock(let lc, let digits):
+                for c in lc { for e in digits { hl.append(Highlight(c, e, .secondary)) } }
+                sentences.append("\(GuidedSolve.list(lc.map(Geometry.cellName))) hold \(digits[0]) and \(digits[1]).")
+            case .ruledOut:
+                break
+            }
+        }
+        highlights = hl
+        text = sentences.isEmpty ? "" : " " + sentences.prefix(2).joined(separator: " ")
+    }
+
+    static func capitalized(_ s: String) -> String { s.prefix(1).uppercased() + s.dropFirst() }
+
+    static func reason(_ d: Int, _ x: Int, _ p: GuidedSolve.Position, _ cand: [DigitMask], skipping house: Int?) -> Reason? {
+        let bit = Mask.bit(d)
+        for h in Geometry.housesOfCell[x] where h != house {
+            if let c = Geometry.houses[h].first(where: { p.values[$0] == UInt8(d) }) { return .placed(cell: c, house: h) }
+        }
+        if p.ruledOut[x] & bit != 0 { return .ruledOut }
+        let box = Geometry.boxOf[x]
+        let own = Geometry.houses[18 + box].filter { p.values[$0] == 0 && p.notes[$0] & bit != 0 }
+        if !own.isEmpty && !own.contains(x) { return .boxMarks(box: box) }
+        for b in 0..<9 where b != box {
+            let marks = Geometry.houses[18 + b].filter { p.values[$0] == 0 && p.notes[$0] & bit != 0 && cand[$0] & bit != 0 }
+            guard marks.count >= 2 else { continue }
+            for line in GuidedSolve.aligned(marks) where Geometry.houseSets[line].contains(x) {
+                return .lineMarks(box: b, line: line)
+            }
+        }
+        // A lock: two other digits noted in exactly the same two cells of the box, one of them x.
+        let cellsOf = (1...9).map { e in Geometry.houses[18 + box].filter { p.values[$0] == 0 && p.notes[$0] & Mask.bit(e) != 0 } }
+        for e in 1..<9 where e != d && cellsOf[e - 1].count == 2 && cellsOf[e - 1].contains(x) {
+            for f in (e + 1)...9 where f != d && cellsOf[f - 1] == cellsOf[e - 1] {
+                return .lock(cells: cellsOf[e - 1], digits: [e, f])
+            }
+        }
+        return nil
+    }
+}
