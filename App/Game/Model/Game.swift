@@ -57,6 +57,8 @@ final class Game {
     private(set) var guidedMove: GuideMove?
     /// The taps and drags that carry it out (`GuidedSolve.gestures`), with the player's settings.
     private(set) var guidedGestures: [[Int]] = []
+    /// Counts the guide's moves: a move part done is still the same one, so its drawing stays put.
+    private(set) var guidedMoveCount = 0
     /// The move places a digit on the smart pad that Smart Entry can't prove: a tap would only add
     /// the note, so the player holds the cell instead.
     private(set) var guidedHold = false
@@ -1222,8 +1224,15 @@ final class Game {
             guidedHold = false
             return
         }
-        guidedMove = m
-        guidedGestures = GuidedSolve.gestures(m, values: values, notes: notes, skipsClashes: rules.skipClashingNotes, drags: Prefs.dragNotes)
+        // A move part done keeps its gestures, less the cells done, and its drawing.
+        if let old = guidedMove, m.continues(old) {
+            guidedMove = m
+            guidedGestures = GuidedSolve.trim(guidedGestures, to: m.cells)
+        } else {
+            guidedMove = m
+            guidedMoveCount += 1
+            guidedGestures = GuidedSolve.gestures(m, values: values, notes: notes, skipsClashes: rules.skipClashingNotes, drags: Prefs.dragNotes)
+        }
         guidedHold = m.kind == .place && usesSmartPad
             && !SmartEntry.isProven(m.digit, at: m.cells[0], values: values, notes: notes, ruledOut: journal.ruledOut,
                                     declined: journal.declined, logic: rules.smartLogic)

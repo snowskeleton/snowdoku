@@ -142,6 +142,47 @@ import Testing
         }
     }
 
+    /// Each ray starts at its cause (a placed copy of the digit, or cells noting it), runs along its
+    /// row or column, and crosses only empty cells. A single's rays cross every other cell in its house.
+    @Test func raysPointFromTheirCause() throws {
+        for b in try Self.sample().filter({ $0.level <= .hard1 }) {
+            guard case .unique(let solution) = BruteForce.analyze(b.puzzle) else { continue }
+            var p = Player(b.puzzle, solution: solution)
+            var moves = 0
+            while let m = p.next(level: b.rating.techniqueLevel), moves < 400 {
+                moves += 1
+                let values = p.position.values, notes = p.position.notes, d = m.digit
+                for r in m.rays {
+                    #expect(!r.crossed.isEmpty)
+                    if r.from.isEmpty {
+                        // The player's own eliminations.
+                        #expect(r.line == nil && r.crossed.allSatisfy { p.position.ruledOut[$0] & Mask.bit(d) != 0 }, "\(m.text): \(r)")
+                        continue
+                    }
+                    let placed = r.from.count == 1 && values[r.from[0]] == UInt8(d)
+                    if !placed {
+                        // Marks or a lock: noted cells in one box.
+                        #expect(r.from.allSatisfy { values[$0] == 0 && notes[$0] != 0 }, "\(m.text): \(r)")
+                        #expect(Set(r.from.map { Geometry.boxOf[$0] }).count == 1, "\(m.text): \(r)")
+                    }
+                    #expect(r.crossed.allSatisfy { values[$0] == 0 }, "\(m.text): \(r)")
+                    if let line = r.line {
+                        #expect(line < 18)
+                        #expect((r.from + r.crossed).allSatisfy { Geometry.houseSets[line].contains($0) }, "\(m.text): \(r)")
+                    } else if placed {
+                        #expect(r.crossed.allSatisfy { Geometry.boxOf[$0] == Geometry.boxOf[r.from[0]] }, "\(m.text): \(r)")
+                    }
+                }
+                if m.stage == .single, let h = m.houses.first {
+                    let others = Set(Geometry.houses[h].filter { values[$0] == 0 && $0 != m.cells[0] })
+                    let miss = others.subtracting(m.rays.flatMap(\.crossed))
+                    #expect(miss.isEmpty, "\(m.text) leaves out \(miss.map(Geometry.cellName))")
+                }
+                p.perform(m)
+            }
+        }
+    }
+
     static func cand(_ p: Player) -> [DigitMask] {
         GuidedSolve.candidates(values: p.journal.values, notes: p.journal.notes, ruledOut: p.journal.ruledOut)
     }
@@ -162,6 +203,36 @@ import Testing
     }
 
     /// A wrong digit comes out first.
+    /// Taking notes out one at a time: the guide stays on the move until every one is out, even
+    /// when an early removal opens up something else, and the move only loses the cells done.
+    @Test func removalsAreFinishedFirst() throws {
+        var checked = 0
+        for b in try Self.sample().filter({ $0.level <= .hard1 }) {
+            guard case .unique(let solution) = BruteForce.analyze(b.puzzle) else { continue }
+            var p = Player(b.puzzle, solution: solution)
+            var moves = 0
+            while let m = p.next(level: b.rating.techniqueLevel), moves < 400 {
+                moves += 1
+                guard m.kind == .removeNotes, m.cells.count >= 2 else { p.perform(m); continue }
+                var left = m.cells
+                while left.count > 1 {
+                    p.run(.toggleNote(digit: m.digit, cell: left.removeFirst(), kind: .grid, confirms: false))
+                    let rest = p.next(level: b.rating.techniqueLevel)
+                    #expect(rest.map { $0.continues(m) && $0.cells == left } == true, "\(m.text): then \(rest?.text ?? "nothing")")
+                }
+                p.perform(p.next(level: b.rating.techniqueLevel)!)
+                checked += 1
+            }
+        }
+        #expect(checked > 0)
+    }
+
+    @Test func trimKeepsTheCellsLeft() {
+        #expect(GuidedSolve.trim([[1, 2, 3], [7]], to: [2, 3, 7]) == [[2, 3], [7]])
+        #expect(GuidedSolve.trim([[1, 2, 3], [7]], to: [1, 3]) == [[1, 2, 3]])
+        #expect(GuidedSolve.trim([[1, 2, 3], [7]], to: [7]) == [[7]])
+    }
+
     @Test func wrongDigitIsCleared() throws {
         let b = try Self.sample().first { $0.level == .easy1 }!
         guard case .unique(let solution) = BruteForce.analyze(b.puzzle) else { return }

@@ -76,6 +76,33 @@ import SudokuCore
         #expect(counts[m.digit - 1] == counts.max())
     }
 
+    /// Tapping a pair's cells one at a time: the guide stays on the same move (its drawing doesn't
+    /// restart) and only the cells done drop out of its gestures.
+    @Test func aMovePartDoneStaysPut() {
+        let game = Self.game(Self.easy, settings: ["dragNotes": false])
+        game.setGuided(true)
+        while let m = game.guidedMove, !(m.kind == .addNotes && m.cells.count >= 2) { Self.step(game) }
+        let m = game.guidedMove!
+        let count = game.guidedMoveCount
+        game.tapCell(m.cells[0])
+        #expect(game.guidedMoveCount == count)
+        #expect(game.guidedMove?.cells == Array(m.cells.dropFirst()))
+        #expect(game.guidedGestures == m.cells.dropFirst().map { [$0] })
+        #expect(game.guidedMove?.rays == m.rays)
+    }
+
+    /// A single's reasons reach the board as rays, crossing off every other cell in its house.
+    @Test func singlesDrawTheirRays() {
+        let game = Self.game(Self.easy)
+        game.setGuided(true)
+        let m = game.guidedMove!
+        #expect(m.stage == .single)
+        let ctx = BoardContext(game: game, mistakeMode: .conflicts, highlightSame: true, highlightPeers: true)
+        #expect(ctx.rays == m.rays && !ctx.rays.isEmpty)
+        let others = Set(Geometry.houses[m.houses[0]].filter { game.value($0) == 0 && $0 != m.cells[0] })
+        #expect(Set(ctx.rays.flatMap(\.crossed)) == others)
+    }
+
     @Test func noHintsWhileGuided() {
         let game = Self.game(Self.easy)
         game.setGuided(true)

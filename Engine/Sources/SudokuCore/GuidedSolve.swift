@@ -43,15 +43,43 @@ public struct GuideMove: Sendable, Equatable {
     public var houses: [Int]
     /// A chain's links.
     public var links: [ChainLink]
+    /// Where each cell the reasoning rules out gets ruled out from: a single's or pair's reasons, one
+    /// ray per reason (`GuideRay`).
+    public var rays: [GuideRay]
 
     public init(_ kind: Kind, _ stage: Stage, digit: Int, cells: [Int], technique: Technique? = nil, text: String,
-                highlights: [Highlight] = [], houses: [Int] = [], links: [ChainLink] = []) {
+                highlights: [Highlight] = [], houses: [Int] = [], links: [ChainLink] = [], rays: [GuideRay] = []) {
         self.kind = kind; self.stage = stage; self.digit = digit; self.cells = cells; self.technique = technique
-        self.text = text; self.highlights = highlights; self.houses = houses; self.links = links
+        self.text = text; self.highlights = highlights; self.houses = houses; self.links = links; self.rays = rays
     }
 
     /// Whether the move writes notes (a drag), rather than a digit.
     public var isNotes: Bool { kind == .addNotes || kind == .removeNotes }
+
+    /// Whether this is `old` still being made: the same move, with some of its cells done.
+    public func continues(_ old: GuideMove) -> Bool {
+        kind == old.kind && stage == old.stage && digit == old.digit && text == old.text && Set(cells).isSubset(of: old.cells)
+    }
+}
+
+/// One reason a guided move's digit can't go in some cells, drawn as a line from what causes it
+/// across the cells it rules out.
+public struct GuideRay: Sendable, Equatable {
+    /// The cause: a placed copy of the digit, or the cells holding a box's marks or a lock. Empty when
+    /// the player ruled the cells out themselves.
+    public var from: [Int]
+    /// The row or column (0–17) the line runs along, from `from` to the farthest of `crossed`. Nil
+    /// when the cause sees the cells through their box: they're crossed off with no line.
+    public var line: Int?
+    /// The cells it rules out.
+    public var crossed: [Int]
+    /// For a lock, its two digits, whose notes in `from` are the cause. Empty otherwise: the cause
+    /// is the move's own digit.
+    public var digits: [Int]
+
+    public init(from: [Int], line: Int?, crossed: [Int], digits: [Int] = []) {
+        self.from = from; self.line = line; self.crossed = crossed; self.digits = digits
+    }
 }
 
 /// A guided solve: the app walks the player through the puzzle the way a Snyder solver plays it,
@@ -105,14 +133,19 @@ public struct GuidedSolve: Sendable {
         let values = p.values, notes = p.notes
         guard values.contains(0) else { pending = nil; step = nil; return nil }
 
-        // 1. Fixes: a wrong digit, then the notes being written, then a needed note that's gone.
+        // 1. Fixes: a wrong digit, then the notes being written or taken out (a move's cells are
+        //    finished before the board is read again), then a needed note that's gone.
         if let c = (0..<81).first(where: { values[$0] != 0 && Int(values[$0]) != p.solution[$0] }) {
             let d = Int(values[c])
             return GuideMove(.clear, .fix, digit: d, cells: [c], text: "\(Geometry.cellName(c)) isn't \(d). Take it out.")
         }
         if var m = pending {
+            let bit = Mask.bit(m.digit)
             m.cells = m.cells.filter { c in
-                values[c] == 0 && notes[c] & Mask.bit(m.digit) == 0 && BoardRules.candidates(at: c, values) & Mask.bit(m.digit) != 0
+                guard values[c] == 0 else { return false }
+                return m.kind == .addNotes
+                    ? notes[c] & bit == 0 && BoardRules.candidates(at: c, values) & bit != 0
+                    : notes[c] & bit != 0 && p.solution[c] != m.digit
             }
             if !m.cells.isEmpty { pending = m; return m }
             pending = nil
@@ -122,7 +155,7 @@ public struct GuidedSolve: Sendable {
         // The technique being carried out, until it's done.
         if let s = step, let rest = s.unfinished(values: values, notes: notes) {
             step = rest
-            if let m = Self.move(for: rest, notes: notes) { return m }
+            if let m = Self.move(for: rest, notes: notes) { return remember(m) }
         }
         step = nil
 
@@ -154,7 +187,7 @@ public struct GuidedSolve: Sendable {
             return nil
         case .step(let s, _):
             step = s
-            return Self.move(for: s, notes: notes)
+            return Self.move(for: s, notes: notes).map { remember($0) }
         case .missingCandidates(let cs):
             let d = cs[0].digit
             let cells = cs.filter { $0.digit == d }.map(\.cell)
@@ -166,14 +199,31 @@ public struct GuidedSolve: Sendable {
                              text: u.hintText(.answer), houses: [u.box])
         case .clashingNotes(let c):
             let d = c.note.digit
-            return GuideMove(.removeNotes, .fix, digit: d, cells: c.notes.filter { $0.digit == d }.map(\.cell),
-                             text: c.hintText(.answer), highlights: [Highlight(c.placed, 0, .secondary)])
+            let cells = c.notes.filter { $0.digit == d }.map(\.cell)
+            return GuideMove(.removeNotes, .fix, digit: d, cells: cells, text: c.hintText(.answer),
+                             rays: Self.clashRays(d, cells, values))
         }
     }
 
-    /// Notes are written in full before the board is read again (`pending`).
+    /// For notes of `d` that clash with a placed `d`: a ray from each placed copy across the notes it sees.
+    static func clashRays(_ d: Int, _ cells: [Int], _ values: [UInt8]) -> [GuideRay] {
+        var rays: [GuideRay] = []
+        for x in cells {
+            guard let h = Geometry.housesOfCell[x].first(where: { h in Geometry.houses[h].contains { values[$0] == UInt8(d) } }),
+                  let c = Geometry.houses[h].first(where: { values[$0] == UInt8(d) }) else { continue }
+            let line = h < 18 ? h : nil
+            if let i = rays.firstIndex(where: { $0.from == [c] && $0.line == line }) {
+                rays[i].crossed.append(x)
+            } else {
+                rays.append(GuideRay(from: [c], line: line, crossed: [x]))
+            }
+        }
+        return rays
+    }
+
+    /// Notes are written or taken out in full before the board is read again (`pending`).
     private mutating func remember(_ m: GuideMove) -> GuideMove {
-        if m.kind == .addNotes { pending = m }
+        if m.isNotes { pending = m }
         return m
     }
 
@@ -265,7 +315,7 @@ public struct GuidedSolve: Sendable {
             let others = Geometry.houses[h].filter { $0 != c && p.values[$0] == 0 }
             let why = Reasons(d, p, cand, others, in: h)
             let text = "\(Geometry.cellName(c)) is the only spot left for \(d) in \(Geometry.houseName(h))." + why.text
-            return GuideMove(.place, .single, digit: d, cells: [c], text: text, highlights: why.highlights, houses: [h])
+            return GuideMove(.place, .single, digit: d, cells: [c], text: text, houses: [h], rays: why.rays)
         }
         return nil
     }
@@ -284,7 +334,7 @@ public struct GuidedSolve: Sendable {
                     let why = Reasons(d, p, cand, others, in: box)
                     let line = s.count == 3 ? ", all in \(Geometry.houseName(lines[0]))" : ""
                     let text = "\(d) has \(s.count == 2 ? "two" : "three") spots left in \(Geometry.houseName(box))\(line)." + why.text
-                    return GuideMove(.addNotes, .pair, digit: d, cells: s, text: text, highlights: why.highlights, houses: [box])
+                    return GuideMove(.addNotes, .pair, digit: d, cells: s, text: text, houses: [box], rays: why.rays)
                 }
                 // A row or column whose spots for d are all in this box (two or three of them):
                 // the box's d is one of them, so they're its marks.
@@ -297,7 +347,7 @@ public struct GuidedSolve: Sendable {
                     let n = ls.count == 2 ? "two" : "three"
                     let text = "\(d) has \(n) spots left in \(Geometry.houseName(line)), all in \(Geometry.houseName(box))."
                         + " So \(Geometry.houseName(box))'s \(d) is one of them." + why.text
-                    return GuideMove(.addNotes, .pair, digit: d, cells: ls, text: text, highlights: why.highlights, houses: [line, box])
+                    return GuideMove(.addNotes, .pair, digit: d, cells: ls, text: text, houses: [line, box], rays: why.rays)
                 }
                 continue
             }
@@ -307,7 +357,8 @@ public struct GuidedSolve: Sendable {
             let why = Reasons(d, p, cand, [first], in: nil)
             let same = stale.filter { Reasons(d, p, cand, [$0], in: nil).reasons == why.reasons }
             let text = "\(d) can't go in \(list(same.map(Geometry.cellName))) any more." + why.text
-            return GuideMove(.removeNotes, .pair, digit: d, cells: same, text: text, highlights: why.highlights, houses: [box])
+            let rays = Reasons(d, p, cand, same, in: nil).rays
+            return GuideMove(.removeNotes, .pair, digit: d, cells: same, text: text, houses: [box], rays: rays)
         }
         return nil
     }
@@ -333,6 +384,16 @@ public struct GuidedSolve: Sendable {
     }
 
     // MARK: Gestures
+
+    /// A move's gestures once some of its cells are done: each path loses the done cells at its
+    /// ends (a stroke must start on a cell it changes) and keeps the ones it passes through.
+    public static func trim(_ gestures: [[Int]], to cells: [Int]) -> [[Int]] {
+        let left = Set(cells)
+        return gestures.compactMap { path in
+            guard let a = path.firstIndex(where: left.contains), let b = path.lastIndex(where: left.contains) else { return nil }
+            return Array(path[a...b])
+        }
+    }
 
     /// How to carry out `move` the way a player would: one tap for a digit, and for notes, drags,
     /// each a list of the cells it passes through in order (a one-cell drag is a tap). A drag
@@ -395,7 +456,7 @@ public struct GuidedSolve: Sendable {
 
 /// Why `d` can't go in some cells, as a Snyder player sees it: a placed copy in the cell's row,
 /// column or box, a box's marks elsewhere, marks on one line in another box, a lock, or the
-/// player's own elimination. Turned into the highlights to draw and a sentence for each reason
+/// player's own elimination. Turned into the rays to draw and a sentence for each reason
 /// the board doesn't show by itself.
 struct Reasons {
     enum Reason: Hashable {
@@ -407,18 +468,21 @@ struct Reasons {
     }
 
     let reasons: [Reason]
-    let highlights: [Highlight]
+    /// One per reason, across the cells it covers.
+    let rays: [GuideRay]
     let text: String
 
     /// `house`: the house being scanned, whose own copy of `d` isn't a reason.
     init(_ d: Int, _ p: GuidedSolve.Position, _ cand: [DigitMask], _ cells: [Int], in house: Int?) {
         var found: [Reason] = []
+        var covers: [Reason: [Int]] = [:]
         for x in cells {
-            guard let r = Self.reason(d, x, p, cand, skipping: house), !found.contains(r) else { continue }
-            found.append(r)
+            guard let r = Self.reason(d, x, p, cand, skipping: house) else { continue }
+            if covers[r] == nil { found.append(r) }
+            covers[r, default: []].append(x)
         }
         reasons = found
-        var hl: [Highlight] = []
+        var rs: [GuideRay] = []
         var sentences: [String] = []
         let bit = Mask.bit(d)
         func marked(_ box: Int) -> [Int] {
@@ -427,24 +491,24 @@ struct Reasons {
         for r in found {
             switch r {
             case .placed(let c, let h):
-                hl.append(Highlight(c, 0, .secondary))
+                rs.append(GuideRay(from: [c], line: h < 18 ? h : nil, crossed: covers[r] ?? []))
                 if cells.count == 1 && house == nil {
                     sentences.append("\(Self.capitalized(Geometry.houseName(h))) already has a \(d) in \(Geometry.cellName(c)).")
                 }
             case .boxMarks(let box):
-                hl += marked(box).map { Highlight($0, d, .secondary) }
+                rs.append(GuideRay(from: marked(box), line: nil, crossed: covers[r] ?? []))
                 sentences.append("The \(d) in box \(box + 1) is in one of its noted cells.")
             case .lineMarks(let box, let line):
-                hl += marked(box).map { Highlight($0, d, .secondary) }
+                rs.append(GuideRay(from: marked(box).filter { Geometry.houseSets[line].contains($0) }, line: line, crossed: covers[r] ?? []))
                 sentences.append("The \(d)s noted in box \(box + 1) are all in \(Geometry.houseName(line)).")
             case .lock(let lc, let digits):
-                for c in lc { for e in digits { hl.append(Highlight(c, e, .secondary)) } }
+                rs.append(GuideRay(from: lc, line: nil, crossed: covers[r] ?? [], digits: digits))
                 sentences.append("\(GuidedSolve.list(lc.map(Geometry.cellName))) hold \(digits[0]) and \(digits[1]).")
             case .ruledOut:
-                break
+                rs.append(GuideRay(from: [], line: nil, crossed: covers[r] ?? []))
             }
         }
-        highlights = hl
+        rays = rs
         text = sentences.isEmpty ? "" : " " + sentences.prefix(2).joined(separator: " ")
     }
 
@@ -455,7 +519,6 @@ struct Reasons {
         for h in Geometry.housesOfCell[x] where h != house {
             if let c = Geometry.houses[h].first(where: { p.values[$0] == UInt8(d) }) { return .placed(cell: c, house: h) }
         }
-        if p.ruledOut[x] & bit != 0 { return .ruledOut }
         let box = Geometry.boxOf[x]
         let own = Geometry.houses[18 + box].filter { p.values[$0] == 0 && p.notes[$0] & bit != 0 }
         if !own.isEmpty && !own.contains(x) { return .boxMarks(box: box) }
@@ -473,6 +536,8 @@ struct Reasons {
                 return .lock(cells: cellsOf[e - 1], digits: [e, f])
             }
         }
+        // Last: the player took it out themselves, for a reason the board no longer shows.
+        if p.ruledOut[x] & bit != 0 { return .ruledOut }
         return nil
     }
 }

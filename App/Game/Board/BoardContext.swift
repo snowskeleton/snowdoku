@@ -30,6 +30,10 @@ struct BoardContext {
     var hintGhosts: Set<Candidate> = []
     /// A chain's links, drawn as arrows (a guided tutorial's move; `Game.guide`).
     var links: [ChainLink] = []
+    /// Guided mode's reasons, drawn as lines crossing cells off (`GuideRays`).
+    var rays: [GuideRay] = []
+    /// The notes those rays start from, drawn in their ray's color.
+    var rayNotes: [Candidate: Color] = [:]
     /// The hint overlay shows a guided tutorial's move (`Game.guide`) or guided mode's next move
     /// (`Game.guidedMove`), not a hint: the player is meant to work with it, so the selection, the
     /// armed digit and the player's colors still show.
@@ -73,7 +77,7 @@ struct BoardContext {
         }
 
         if game.hint == nil, let m = game.guidedMove {
-            // Guided mode: the house, the reasons, and the move's cells (the digit to place in
+            // Guided mode: the house, the reasons (rays, or a technique's highlights), and the move's cells (the digit to place in
             // green, the notes to add in green, the ones to take out struck through in red).
             fromGuide = true
             for h in m.houses { hintHouses |= Geometry.houseSets[h] }
@@ -87,6 +91,8 @@ struct BoardContext {
             case .clear: hintWrong = Set(m.cells)
             }
             links = m.links
+            rays = m.rays
+            rayNotes = GuideRays.sourceNotes(m.rays, digit: m.digit, values: values)
             return
         }
         if game.hint == nil, let g = game.guide, game.drillState == .searching {
