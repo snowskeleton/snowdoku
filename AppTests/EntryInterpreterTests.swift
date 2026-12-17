@@ -8,7 +8,7 @@ struct EntryInterpreterTests {
     typealias Ctx = EntryInterpreter.Context
 
     func mode(_ s: KeySource, _ layout: PadLayout, _ pad: PadMode = .digits, smart: Bool = false, _ n: NoteNotation = .manual) -> EntryMode {
-        EntryInterpreter.mode(for: s, in: Ctx(layout: layout, padMode: pad, smartPad: smart, notation: n))
+        EntryInterpreter.mode(for: s, in: Ctx(style: EntryStyle(smartEntry: smart, layout: layout), padMode: pad, notation: n))
     }
 
     @Test func twoPads() {

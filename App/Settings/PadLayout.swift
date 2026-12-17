@@ -1,10 +1,11 @@
 import Foundation
 
-/// How the digit pads are laid out.
+/// The pad used without Smart Entry (`EntryStyle`, which turns this and `smartEntry` into the
+/// Entry page's one Number pad choice). Kept while Smart Entry is on, and used in drills, which have none.
 enum PadLayout: String, CaseIterable, Identifiable {
-    /// A pad for values and a pad for notes, side by side.
+    /// A pad for values and a pad for notes (`EntryStyle.twoPads`).
     case twoPads
-    /// One pad, with a Digits / Notes / Center switch choosing what it enters.
+    /// One pad, with a Digits / Notes / Center switch choosing what it enters (`EntryStyle.modeSwitch`).
     case onePad
 
     /// The layout for players who never picked one: the `@AppStorage("padLayout")`
@@ -14,10 +15,4 @@ enum PadLayout: String, CaseIterable, Identifiable {
     static let standard: PadLayout = .onePad
 
     var id: String { rawValue }
-    var label: String {
-        switch self {
-        case .twoPads: "Two pads"
-        case .onePad: "One pad"
-        }
-    }
 }

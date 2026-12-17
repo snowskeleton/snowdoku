@@ -141,9 +141,9 @@ struct RootView: View {
         #endif
     }
 
-    /// The introduction's Customize button: open Settings → Entry → Smart Entry.
+    /// The introduction's Customize button: open Settings → Entry, where the number pad is picked.
     func customizeSmartEntry() {
-        settingsNav.path = [.entry, .smartEntry]
+        settingsNav.path = [.entry]
         #if os(iOS)
         tab = .settings
         #else

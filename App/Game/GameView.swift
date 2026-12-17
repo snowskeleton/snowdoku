@@ -109,7 +109,7 @@ struct GameView: View {
     /// What a number key enters (`EntryInterpreter`), from this view's settings.
     func keyMode(shift: Bool) -> EntryMode {
         EntryInterpreter.mode(for: .keyboard(shift: shift),
-                              in: .init(layout: padLayout, padMode: game.padMode, smartPad: game.usesSmartPad(smartEntry), notation: notation))
+                              in: .init(style: game.entryStyle(smartEntry: smartEntry, layout: padLayout), padMode: game.padMode, notation: notation))
     }
 
     /// Shifted number-row symbols (US layout) map to small digits.
@@ -140,7 +140,7 @@ struct GameView: View {
         default:
             switch press.characters.lowercased() {
             case "h": showHint()
-            case "n" where padLayout == .onePad && !game.usesSmartPad(smartEntry): game.choosePadMode(game.padMode.next(notation))
+            case "n" where game.entryStyle(smartEntry: smartEntry, layout: padLayout) == .modeSwitch: game.choosePadMode(game.padMode.next(notation))
             case "z" where press.modifiers.contains(.command): press.modifiers.contains(.shift) ? game.redo() : game.undo()
             case "u": game.undo()
             default: return .ignored

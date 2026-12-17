@@ -1,6 +1,7 @@
 import XCTest
 
-/// The one-pad layout: a single set of digits with a Digits / Notes / Center switch.
+/// The control panel: the mode switch (a single set of digits with a Digits / Notes / Center switch),
+/// and keys the player hides.
 final class PadLayoutTests: XCTestCase {
     var app: XCUIApplication!
 
@@ -107,5 +108,20 @@ final class PadLayoutTests: XCTestCase {
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "center notes"; shot.lifetime = .keepAlways
         add(shot)
+    }
+
+    /// Every number pad has the same actions in the same place; a hidden key leaves the panel.
+    func testHiddenKeysLeaveThePanel() {
+        for layout in ["onePad", "twoPads"] {
+            app.terminate()
+            app.launchArguments = ["-puzzle", BoardInputTests.puzzle, "-padLayout", layout, "-panelShows.hint", "NO", "-panelShows.highlight", "NO"]
+            app.launch()
+            XCTAssertTrue(app.buttons["Undo"].waitForExistence(timeout: 10), layout)
+            XCTAssertTrue(app.buttons["Redo"].exists && app.buttons["Game menu"].exists, layout)
+            XCTAssertFalse(app.buttons["Hint"].exists, "\(layout): Hint hidden")
+            XCTAssertFalse(app.buttons["Highlight"].exists, "\(layout): highlighter hidden")
+            XCTAssertFalse(app.buttons["Erase"].exists, "\(layout): no Erase in any pad")
+            XCTAssertGreaterThan(app.buttons["Redo"].frame.minY, app.buttons["Undo"].frame.minY - 1, layout)
+        }
     }
 }

@@ -1,31 +1,14 @@
 import SwiftUI
 
-/// Controls and pads. The hint panel, drill result and Finish pill float over them so nothing moves when they
+/// The control panel, with the hint panel, drill result and Finish pill floating over it so nothing moves when they
 /// appear. The hint panel is anchored to the bottom of the screen and grows upward. A spotlight's coach card
-/// sits on the controls row (or just above the one pad), clear of the pads.
+/// sits just above the keys.
 struct GameInputArea: View {
     @Bindable var game: Game
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @AppStorage("padLayout") private var padLayout: PadLayout = .standard
 
     var body: some View {
-        VStack(spacing: 12) {
-            // One pad carries its own Undo / Redo / Hint keys; the highlighter and the menu sit above it.
-            if padLayout == .twoPads {
-                ControlsView(game: game)
-                    .overlay(alignment: .bottom) { coachPanel }
-            } else {
-                OnePadToolbar(game: game)
-            }
-            DigitPads(game: game)
-                .overlay(alignment: .top) {
-                    if padLayout == .onePad {
-                        // A zero-height anchor on the pad's top edge; the panel's bottom sits just above it.
-                        Color.clear.frame(height: 0)
-                            .overlay(alignment: .bottom) { coachPanel.padding(.bottom, 8) }
-                    }
-                }
-        }
+        ControlPanel(game: game) { coachPanel }
         // Under a hint every control is locked, and a tap anywhere on them closes the hint, so a
         // stray tap meant for the hint's close button never undoes a move.
         .disabled(game.hint != nil)
@@ -61,7 +44,7 @@ struct GameInputArea: View {
                     .buttonBorderShape(.capsule)
                     .controlSize(.large)
                     .shadow(color: .black.opacity(0.2), radius: 8, y: 3)
-                    // Float just above the controls row, never over the buttons.
+                    // Float just above the bar, never over the buttons.
                     .offset(y: -54)
                     .transition(reduceMotion ? .opacity : .scale.combined(with: .opacity))
             }

@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Settings → Entry → Smart Entry: the toggle, what it may use to rule digits out, and looping
-/// examples of what it does.
+/// Settings → Entry → Smart Entry: what it may use to rule digits out, and looping examples of
+/// what it does. Turning it on or off is the Entry page's Number pad choice.
 struct SmartEntryView: View {
     @AppStorage("smartEntry") private var smartEntry = true
 
@@ -9,8 +9,6 @@ struct SmartEntryView: View {
         ScrollViewReader { proxy in
             Form {
                 Section {
-                    Toggle("Smart Entry", isOn: $smartEntry)
-                } footer: {
                     Text(SmartEntryExamples.summary)
                 }
                 Section {
