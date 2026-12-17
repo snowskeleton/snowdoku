@@ -512,7 +512,7 @@ case "merge-drills":
     let checked = Locked<[Technique: [(drill: Drill, complexity: Int, cells: Int)]]>([:])
     let relabeled = Locked(0), rivaled = Locked(0)
     let threads = Int(option("--threads", in: args) ?? "") ?? 4
-    func check(_ i: Int) {
+    @Sendable func check(_ i: Int) {
         var d = all[i]
         let solver = HumanSolver()
         guard var s = solver.nextStep(d.board, level: d.technique.level) else { return }
@@ -1038,7 +1038,7 @@ case "tutorial-audit":
     let threads = Int(option("--threads", in: args) ?? "") ?? 4
     let spotlights = campaign.filter { $0.kind == .spotlight }
     let bad = Locked<[String: (total: Int, bad: Int, rivals: [Technique: Int])]>([:])
-    func record(_ key: String, _ rivals: Set<Technique>, _ line: String) {
+    @Sendable func record(_ key: String, _ rivals: Set<Technique>, _ line: String) {
         bad.with { b in
             var e = b[key] ?? (0, 0, [:])
             e.total += 1

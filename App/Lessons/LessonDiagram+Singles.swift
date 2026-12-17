@@ -110,6 +110,64 @@ extension LessonDiagram {
         return d
     }
 
+    /// A Pair Single: `target` (a box or a line) needs `digit`, and its last open cells but one are
+    /// ruled out by copies of the digit, by `filled` cells, and by a **pair**: the digit's two spots
+    /// in another box (`pair`, noted), on one line that crosses the house. The box's copy is on that
+    /// line, so the rest of the line can't have it. The builder works out which copies explain the
+    /// pair box's other cells and the house's, using as few as it can, and checks that the pair
+    /// really holds the box's copy.
+    static func pairSingle(_ target: [Int], digit: Int, pair: [Int], filled: [Int], arrows: Bool = true) -> LessonDiagram {
+        var d = LessonDiagram()
+        let answer = Self.find(digit, in: target)
+        let pairBox = Self.boxOf(pair[0])
+        let pairCells = Self.box(pairBox)
+        assert(pair.contains(Self.find(digit, in: pairCells)), "the pair must hold its box's copy")
+        let line = pair[0] / 9 == pair[1] / 9 ? Self.row(pair[0] / 9) : Self.col(pair[0] % 9)
+        let blocked = Set(target).intersection(line).subtracting(pairCells).subtracting(filled)
+        assert(!blocked.isEmpty && !blocked.contains(answer), "the pair must block a cell of the house")
+        // Rows, columns and boxes whose copy of the digit can be shown: none of them may pass
+        // through the answer or the pair, which stay open.
+        let keep = Set(pair + [answer])
+        let houses = (0..<9).map(Self.row) + (0..<9).map(Self.col) + (0..<9).map(Self.box)
+        let usable = houses.filter { keep.isDisjoint(with: $0) }
+        let openTarget = Set(target).subtracting(filled).subtracting([answer]).subtracting(blocked)
+        let openPair = Set(pairCells).subtracting(filled).subtracting(pair)
+        let cover = Self.smallestCover(openTarget.union(openPair), lines: usable)
+
+        // Every band the picture uses, at full width.
+        let used = target + pairCells + cover.map { Self.find(digit, in: $0) }
+        let rows = used.map { $0 / 9 }
+        d.rows = rows.min()! / 3 * 3...rows.max()! / 3 * 3 + 2
+
+        d.tint(target, .house)
+        d.tint(pairCells, .house2)
+        d.show(filled)
+        for c in pair {
+            d.notes[c] = [digit]
+            d.marks[c] = [digit: .key]
+        }
+        for house in cover {
+            let source = Self.find(digit, in: house)
+            let ruled = openTarget.union(openPair).intersection(house)
+            d.show([source])
+            d.rings.insert(source)
+            if arrows {
+                d.crossed.formUnion(ruled)
+                d.tint(ruled, .ruledOut)
+                d.arrows.append(Arrow(from: source, to: Self.farthest(from: source, in: ruled)))
+            }
+        }
+        if arrows {
+            d.crossed.formUnion(blocked)
+            d.tint(blocked, .ruledOut)
+            let end = Self.farthest(from: pair[0], in: blocked)
+            let start = pair.min { abs($0 / 9 - end / 9) + abs($0 % 9 - end % 9) < abs($1 / 9 - end / 9) + abs($1 % 9 - end % 9) }!
+            d.arrows.append(Arrow(from: start, to: end))
+        }
+        d.ask(answer)
+        return d
+    }
+
     /// The fewest lines (tried smallest sets first) that together cover every cell.
     static func smallestCover(_ cells: Set<Int>, lines: [[Int]]) -> [[Int]] {
         let useful = lines.filter { !cells.isDisjoint(with: $0) }

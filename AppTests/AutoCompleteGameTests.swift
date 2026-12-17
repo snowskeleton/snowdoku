@@ -8,7 +8,7 @@ import SudokuCore
 /// half a second to the clock.
 @MainActor @Suite(.serialized) struct AutoCompleteGameTests {
     /// An Easy 1 puzzle from the bank (auto-complete is offered only above Beginner).
-    static let puzzle = "12.......3...7......72.893..12.8......39....8.986..1............5...6..4..63.2.8."
+    static let puzzle = "....9..........392..1....7.4..8.91..8.5.......93.61..5.....8...25.3....6.4....5.."
 
     func game(autoRemove: Bool) -> Game {
         UserDefaults.standard.setVolatileDomain(["smartEntry": false, "autoRemoveNotes": autoRemove, "delayMistakes": false,

@@ -17,6 +17,7 @@ enum Prefs {
     /// fit (`TapTargeting`). Read by `BoardView` through `@AppStorage`.
     static var adaptiveTaps: Bool { bool("adaptiveTaps", true) }
     /// The note kind for the notes pad, Shift and Fill.
+    static var solvingMethod: SolvingMethod { SolvingMethod(rawValue: UserDefaults.standard.string(forKey: "solvingMethod") ?? "") ?? .standard }
     static var noteNotation: NoteNotation { NoteNotation(rawValue: UserDefaults.standard.string(forKey: "noteNotation") ?? "") ?? .standard }
     /// A value can't be typed over another value; the player clears the cell first.
     static var protectValues: Bool { bool("protectValues", true) }

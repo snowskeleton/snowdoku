@@ -1164,8 +1164,10 @@ final class Game {
         if spotlightActive, let target = spotlightTargets.first {
             result = .step(target, instances: 1)
         } else {
-            result = HintEngine.hint(values: values, notes: notes, everNoted: journal.everNoted, givens: givens, solution: solution,
-                                     solver: solver, level: techniqueLevel ?? .beginner1, near: selected)
+            let method = hintMethod
+            result = HintEngine.hint(values: values, notes: notes, everNoted: journal.everNoted, ruledOut: journal.ruledOut,
+                                     givens: givens, solution: solution, solver: hintSolver(method), method: method,
+                                     level: techniqueLevel ?? .beginner1, near: selected)
         }
         journal.noteHint(at: elapsed())
         breakFirstRun()
@@ -1218,6 +1220,11 @@ final class Game {
         case .clashingNotes(let c):
             for x in c.notes { e.removeNote(x.digit, at: x.cell) }
         case .step(let s, _):
+            // A Snyder player keeps an elimination on a cell without the note as marks: the digit's
+            // spots left in that box (`HintEngine.snyderMarks`).
+            if hintMethod == .snyder {
+                HintEngine.snyderMarks(for: s, values: values, notes: notes, ruledOut: journal.ruledOut).forEach(addNote)
+            }
             for x in s.eliminations { e.removeNote(x.digit, at: x.cell) }
             for p in s.placements { e.place(p.digit, at: p.cell); selected = p.cell }
         }
@@ -1235,6 +1242,18 @@ extension Game {
     /// The solver behind move tracking and hints: in a campaign game, only the techniques the
     /// level may need, so hints never point past what the chapter has taught.
     var solver: HumanSolver { campaign.map { HumanSolver(allowing: $0.allowed) } ?? Game.bottleneckSolver }
+
+    /// How hints read this game's notes: the player's solving method (Settings → Entry), except in a
+    /// game that starts with notes on the board (drills, tutorials). Those notes are the position's
+    /// candidates, so hints read them as full notes.
+    var hintMethod: SolvingMethod {
+        journal.start.contains { $0.notes != 0 } ? .fullNotes : Prefs.solvingMethod
+    }
+
+    /// The solver hints use: `solver`'s techniques, in `method`'s order.
+    func hintSolver(_ method: SolvingMethod) -> HumanSolver {
+        campaign.map { HumanSolver(allowing: $0.allowed, method: method) } ?? HumanSolver(method: method)
+    }
 
     /// Moves so far whose bottleneck was one of the campaign level's techniques.
     var focusUses: Int {

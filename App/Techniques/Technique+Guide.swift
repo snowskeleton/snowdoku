@@ -30,6 +30,19 @@ extension Technique {
                 "With notes filled in, a naked single is a cell with a single note. Without notes, you find one by counting the distinct digits a cell can see.",
                 "**How to spot it:** cells at the crossing of a crowded row, a crowded column, and a crowded box are the best candidates.",
             ]
+        case .pairSingleBox:
+            [
+                "This is the heart of the Snyder method. When a digit has only two spots left in a box, note it in both. If the two spots sit on one row or column, the box's copy of the digit lands on that line, so the rest of the line, in the other boxes, can't have it.",
+                "That pair works like a placed digit when you scan the next box. Add its blocked line to the rows and columns the placed copies rule out. When only one cell of the box is left for the digit, it goes there.",
+                "Two digits noted on the same two cells of a box work too: those cells hold those two digits, so no other digit can go there.",
+                "**How to spot it:** when a box has no plain hidden single, look along its band and stack for pairs of the digit you're scanning. A pair on one line blocks that line.",
+            ]
+        case .pairSingleLine:
+            [
+                "The same idea as a Pair Single in a box, used on a row or column. A digit's pair in a box, sitting on one column, blocks that column everywhere outside the box. Each blocked cell of the row you're scanning is one less spot for the digit.",
+                "When the placed copies and the pairs leave the row only one cell for the digit, it goes there.",
+                "**How to spot it:** pick a row or column missing only a few digits. For each one, check the columns (or rows) that cross its empty cells for placed copies and for pairs.",
+            ]
 
         // MARK: Intersections
         case .pointing:

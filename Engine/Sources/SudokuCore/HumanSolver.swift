@@ -9,13 +9,30 @@ public struct HumanSolver: Sendable {
     /// The strategies in solve order.
     public let strategies: [any Strategy]
 
-    /// Every strategy the engine knows, in solve order. Not the teaching order (`Technique.rank`):
-    /// as in HoDoKu's default order, quads, basic fish, Remote Pair and BUG+1 come before the
-    /// single-digit patterns and wings, and finned fish only after the wings and the uniqueness family, so a plain X-Wing is
-    /// always found before a finned one. Levels still gate everything (see the type's comment).
-    public static let allStrategies: [any Strategy] = [
-        // Singles, then box/line intersections and subsets.
+    /// Every strategy the engine knows, in solve order: the Snyder method's (`SolvingMethod.snyder`),
+    /// which rates puzzles and is the default for hints. Not the teaching order (`Technique.rank`).
+    /// Singles come box first, then the Pair Singles (a hidden single found with box marks), and
+    /// naked singles last, so a placement the box marks allow comes before any move that needs full
+    /// notes. After the singles, as in HoDoKu's default order, quads, basic fish, Remote Pair and
+    /// BUG+1 come before the single-digit patterns and wings, and finned fish only after the wings
+    /// and the uniqueness family, so a plain X-Wing is always found before a finned one. Levels still
+    /// gate everything (see the type's comment).
+    public static let allStrategies: [any Strategy] = snyderSingles + afterSingles
+
+    /// The full-notes order (`SolvingMethod.fullNotes`): the same strategies, with the singles in the
+    /// order a player with every candidate noted sees them (naked singles first).
+    public static let fullNotesStrategies: [any Strategy] = [
         FullHouse(), NakedSingle(), HiddenSingle(inBox: true), HiddenSingle(inBox: false),
+        PairSingle(inBox: true), PairSingle(inBox: false),
+    ] + afterSingles
+
+    static let snyderSingles: [any Strategy] = [
+        FullHouse(), HiddenSingle(inBox: true), PairSingle(inBox: true),
+        HiddenSingle(inBox: false), PairSingle(inBox: false), NakedSingle(),
+    ]
+
+    static let afterSingles: [any Strategy] = [
+        // Box/line intersections and subsets.
         Pointing(), Claiming(), LockedSubset(size: 2), NakedSubset(size: 2), LockedSubset(size: 3),
         HiddenSubset(size: 2), NakedSubset(size: 3), HiddenSubset(size: 3),
         NakedSubset(size: 4), HiddenSubset(size: 4),
@@ -48,9 +65,21 @@ public struct HumanSolver: Sendable {
         self.strategies = strategies
     }
 
+    /// A solver in `method`'s order.
+    public init(method: SolvingMethod) {
+        strategies = Self.strategies(for: method)
+    }
+
     /// A solver restricted to a subset of techniques (e.g. a campaign chapter's).
-    public init(allowing techniques: Set<Technique>) {
-        strategies = HumanSolver.allStrategies.filter { techniques.contains($0.technique) }
+    public init(allowing techniques: Set<Technique>, method: SolvingMethod = .snyder) {
+        strategies = Self.strategies(for: method).filter { techniques.contains($0.technique) }
+    }
+
+    public static func strategies(for method: SolvingMethod) -> [any Strategy] {
+        switch method {
+        case .snyder: allStrategies
+        case .fullNotes: fullNotesStrategies
+        }
     }
 
     /// The next move from `board` for a player who knows `level`'s techniques: the first step, in

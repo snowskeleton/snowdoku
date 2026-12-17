@@ -29,8 +29,8 @@ import Testing
         }
     }
 
-    /// At the exact level, a wrong digit in the spotlight always breaks a visible rule (singles
-    /// positions have no hidden eliminations), so the feedback can point at the clash.
+    /// At the exact level, a wrong digit in the spotlight always breaks a visible rule or (Pair
+    /// Singles) is ruled out by a pair, so the feedback can point at the clash or the pair.
     @Test func exactWrongAnswersShowTheirConflict() throws {
         for d in Self.drills {
             let solution = try #require(BruteForce.solution(d.puzzle))
@@ -41,6 +41,14 @@ import Testing
                 let digits = s.digit.map { [$0] } ?? Array(1...9)
                 for digit in digits where !(c == answer.cell && digit == answer.digit) && solution[c] != digit {
                     let f = SpotlightFeedback.judge(digit: digit, at: c, board: b, solution: solution, asked: d.technique)
+                    if case let .blocked(dd, box, cells, line, locked) = f {
+                        // Pair Singles: a mark elsewhere on the cell's line, or a lock on the cell itself.
+                        #expect([.pairSingleBox, .pairSingleLine].contains(d.technique) && dd == digit)
+                        if let line { #expect(!cells.contains(c) && Geometry.houseSets[line].contains(c)) }
+                        else { #expect(cells.contains(c) && !locked.contains(digit)) }
+                        #expect(cells.allSatisfy { Geometry.boxOf[$0] == box })
+                        continue
+                    }
                     guard case let .conflict(dd, h, seen) = f else {
                         Issue.record("\(d.technique): \(digit) at \(Geometry.cellName(c)) gave \(f)"); continue
                     }

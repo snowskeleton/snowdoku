@@ -9,7 +9,7 @@ final class CampaignSolveTests: XCTestCase {
     /// counts one of four, and the next puzzle only picks out the digit.
     func testTutorialCountsItsPuzzles() {
         let app = XCUIApplication.forTesting()
-        app.launchArguments = ["-padLayout", "twoPads", "-resetGames", "-resetCampaign", "-campaignDone", "4", "-campaign", "pointing", "tutorial0", "-hint", "4"]
+        app.launchArguments = ["-padLayout", "twoPads", "-resetGames", "-resetCampaign", "-campaignDone", "5", "-campaign", "pointing", "tutorial0", "-hint", "4"]
         app.launch()
         XCTAssertTrue(app.staticTexts["Follow the Pointing"].waitForExistence(timeout: 15))
         XCTAssertTrue(app.buttons["Apply"].waitForExistence(timeout: 10))
@@ -25,7 +25,7 @@ final class CampaignSolveTests: XCTestCase {
 
     func testAHintedSolveAsksForAnother() {
         let app = XCUIApplication.forTesting()
-        app.launchArguments = ["-padLayout", "twoPads", "-resetGames", "-campaignDone", "4", "-campaign", "pointing", "boss", "-prefill", "1", "-leaveOnes"]
+        app.launchArguments = ["-padLayout", "twoPads", "-resetGames", "-campaignDone", "5", "-campaign", "pointing", "boss", "-prefill", "1", "-leaveOnes"]
         app.launch()
         XCTAssertTrue(app.buttons["Hint"].waitForExistence(timeout: 15))
         app.buttons["Hint"].tap()
@@ -43,7 +43,7 @@ final class CampaignSolveTests: XCTestCase {
 
     func testBeatingTheBossOpensTheNextChapter() {
         let app = XCUIApplication.forTesting()
-        app.launchArguments = ["-padLayout", "twoPads", "-resetGames", "-campaignDone", "4", "-campaign", "pointing", "boss", "-prefill", "1", "-leaveOnes"]
+        app.launchArguments = ["-padLayout", "twoPads", "-resetGames", "-campaignDone", "5", "-campaign", "pointing", "boss", "-prefill", "1", "-leaveOnes"]
         app.launch()
         solveLastCell(app)
         XCTAssertTrue(app.staticTexts["Chapter complete!"].exists)

@@ -22,7 +22,7 @@ public struct Census: Sendable {
 
     public init() {}
 
-    static let singles: Set<Technique> = [.fullHouse, .nakedSingle, .hiddenSingleBox, .hiddenSingleLine]
+    static let singles: Set<Technique> = CampaignChapter.singles
 
     /// The techniques a census probes: everything but the singles, forcing chains and nets, and
     /// trial and error, easiest first.

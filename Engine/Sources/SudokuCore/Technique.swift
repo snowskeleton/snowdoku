@@ -22,14 +22,15 @@ public enum Difficulty: Int, Comparable, CaseIterable, Codable, Sendable {
     /// tier; above it, the puzzle is rated one tier harder. Set near the 98th percentile of random
     /// puzzles at each tier, around the median of the next tier, so a long, grinding solve
     /// counts as harder even when no single step is. Master is never bumped: Impossible means
-    /// forcing chains.
+    /// forcing chains. Re-tuned for the Snyder solve order (Pair Singles, naked singles last) on
+    /// 10,500 random puzzles, so each tier bumps the same share of them as before.
     public var maxScore: Int? {
         switch self {
-        case .beginner: 440
-        case .easy: 750
-        case .medium: 1050
-        case .hard: 1600
-        case .expert: 3200
+        case .beginner: 500
+        case .easy: 790
+        case .medium: 1100
+        case .hard: 1625
+        case .expert: 3225
         case .master, .impossible: nil
         }
     }
@@ -39,6 +40,8 @@ public enum Difficulty: Int, Comparable, CaseIterable, Codable, Sendable {
 public enum Technique: String, CaseIterable, Codable, Sendable {
     // Singles
     case fullHouse, hiddenSingleBox, hiddenSingleLine, nakedSingle
+    // Snyder: hidden singles found with box marks
+    case pairSingleBox, pairSingleLine
     // Intersections & subsets
     case pointing, claiming
     case lockedPair, lockedTriple, nakedPair, hiddenPair, nakedTriple, hiddenTriple, nakedQuad, hiddenQuad
@@ -71,6 +74,8 @@ public enum Technique: String, CaseIterable, Codable, Sendable {
         case .hiddenSingleBox: "Hidden Single (Box)"
         case .hiddenSingleLine: "Hidden Single (Line)"
         case .nakedSingle: "Naked Single"
+        case .pairSingleBox: "Pair Single (Box)"
+        case .pairSingleLine: "Pair Single (Line)"
         case .pointing: "Pointing"
         case .claiming: "Claiming"
         case .lockedPair: "Locked Pair"
@@ -144,6 +149,8 @@ public enum Technique: String, CaseIterable, Codable, Sendable {
         case .hiddenSingleBox: 8
         case .hiddenSingleLine: 12
         case .nakedSingle: 6
+        case .pairSingleBox: 15
+        case .pairSingleLine: 20
         case .pointing: 30
         case .claiming: 35
         case .lockedPair: 37
@@ -239,6 +246,8 @@ extension Technique {
         case .hiddenSingleBox: "A digit that fits in only one cell of a box."
         case .hiddenSingleLine: "A digit that fits in only one cell of a row or column."
         case .nakedSingle: "A cell where only one digit fits."
+        case .pairSingleBox: "A digit's pair in one box blocks its line in the other boxes. When that leaves the digit one spot in a box, it goes there."
+        case .pairSingleLine: "Pairs in boxes block cells of a row or column. When that leaves a digit one spot in the line, it goes there."
         case .pointing: "A digit stuck in one row or column of a box can't go elsewhere in that line."
         case .claiming: "A digit stuck in one box of a row or column can't go elsewhere in that box."
         case .lockedPair: "A naked pair in a box and a line at once. Clear both digits from both."

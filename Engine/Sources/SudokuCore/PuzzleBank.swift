@@ -57,12 +57,12 @@ extension Daily {
     /// daily that lands on that level from then on, and players on different app versions would
     /// get different puzzles.
     public static let poolSize: [Level: Int] = [
-        .beginner1: 250, .beginner2: 481,
-        .easy1: 323, .easy2: 250, .easy3: 250,
-        .medium1: 359, .medium2: 250, .medium3: 250, .medium4: 250,
-        .hard1: 328, .hard2: 252, .hard3: 249, .hard4: 250,
-        .expert1: 248, .expert2: 250, .expert3: 367, .expert4: 251,
-        .master1: 477, .master2: 250, .master3: 250,
+        .beginner1: 250, .beginner2: 481, .beginner3: 572,
+        .easy1: 520, .easy2: 520, .easy3: 520,
+        .medium1: 532, .medium2: 520, .medium3: 250, .medium4: 520,
+        .hard1: 525, .hard2: 520, .hard3: 520, .hard4: 520,
+        .expert1: 527, .expert2: 250, .expert3: 367, .expert4: 251,
+        .master1: 521, .master2: 250, .master3: 250,
     ]
 
     /// Today's pick from a whole tier of the bank (its puzzles in bank order, any mix of levels):
