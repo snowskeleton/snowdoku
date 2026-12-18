@@ -227,6 +227,32 @@ import Testing
         #expect(checked > 0)
     }
 
+    /// A row or column's spots are noted as a box's marks only once no box can be read on its own:
+    /// a player scans boxes first, and box marks found first often explain the box by itself.
+    @Test func boxesAreReadBeforeLines() throws {
+        var checked = 0
+        for b in try Self.sample().filter({ $0.level <= .hard1 }) {
+            guard case .unique(let solution) = BruteForce.analyze(b.puzzle) else { continue }
+            var p = Player(b.puzzle, solution: solution)
+            var moves = 0
+            while let m = p.next(level: b.rating.techniqueLevel), moves < 400 {
+                moves += 1
+                if m.stage == .pair, m.kind == .addNotes, m.houses.count == 2 {
+                    checked += 1
+                    let j = p.journal, bit = Mask.bit(m.digit)
+                    let cand = GuidedSolve.candidates(values: j.values, notes: j.notes, ruledOut: j.ruledOut)
+                    for box in 18..<27 where !GuidedSolve.placed(m.digit, in: box, j.values)
+                        && !Geometry.houses[box].contains(where: { j.values[$0] == 0 && j.notes[$0] & bit != 0 }) {
+                        let s = GuidedSolve.spots(m.digit, box, j.values, cand)
+                        #expect(s.count != 2 && !(s.count == 3 && !GuidedSolve.aligned(s).isEmpty), "\(m.text): box \(box - 17) first")
+                    }
+                }
+                p.perform(m)
+            }
+        }
+        #expect(checked > 0)
+    }
+
     @Test func trimKeepsTheCellsLeft() {
         #expect(GuidedSolve.trim([[1, 2, 3], [7]], to: [2, 3, 7]) == [[2, 3], [7]])
         #expect(GuidedSolve.trim([[1, 2, 3], [7]], to: [1, 3]) == [[1, 2, 3]])

@@ -77,10 +77,10 @@ struct BoardContext {
         }
 
         if game.hint == nil, let m = game.guidedMove {
-            // Guided mode: the house, the reasons (rays, or a technique's highlights), and the move's cells (the digit to place in
-            // green, the notes to add in green, the ones to take out struck through in red).
+            // Guided mode: the reasons (rays, or a technique's highlights) and the move's cells (the digit to place in green,
+            // the notes to add in green, the ones to take out struck through in red). No house tint: a player learns to spot
+            // a box with one cell left, and a lit-up box hides that.
             fromGuide = true
-            for h in m.houses { hintHouses |= Geometry.houseSets[h] }
             for hl in m.highlights where hl.role != .ghost { hintRoles[hl.cell, default: [:]][hl.digit] = hl.role }
             hintGhosts = Set(m.highlights.filter { $0.role == .ghost }.map { Candidate($0.cell, $0.digit) })
             let cands = m.cells.map { Candidate($0, m.digit) }

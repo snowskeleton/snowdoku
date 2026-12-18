@@ -72,8 +72,7 @@ struct CellView: View {
             if ctx.highlightSame && v == ctx.highlightDigit { return .accentColor.opacity(t.sameDigit) }
             if ctx.highlightNotes && v == 0 && game.notes[cell] & Mask.bit(ctx.highlightDigit) != 0 { return .accentColor.opacity(t.noteDigit) }
         }
-        // Under the guide's rays the house only frames them.
-        if ctx.hintHouses.contains(cell) { return .yellow.opacity(ctx.rays.isEmpty ? t.hintHouse : t.guideHouse) }
+        if ctx.hintHouses.contains(cell) { return .yellow.opacity(t.hintHouse) }
         if ctx.clashHouse.contains(cell) { return .red.opacity(t.conflict) }
         if let sp = ctx.spotlight { return sp.contains(cell) ? .yellow.opacity(t.hintHouse) : .gray.opacity(t.outside) }
         if ctx.highlightPeers && ctx.peers.contains(cell) { return .accentColor.opacity(t.peer) }

@@ -39,7 +39,7 @@ public struct GuideMove: Sendable, Equatable {
     public var text: String
     /// What to draw: the cells and notes the reasoning uses.
     public var highlights: [Highlight]
-    /// Houses to tint: the one a single or pair is in.
+    /// The house a single or pair is in (not drawn: a lit-up box hides the one-cell-left pattern).
     public var houses: [Int]
     /// A chain's links.
     public var links: [ChainLink]
@@ -321,35 +321,24 @@ public struct GuidedSolve: Sendable {
     }
 
     /// A box where `d`'s notes don't match its spots: two spots (or three on one line) and no
-    /// notes yet, or notes in cells it can no longer go.
+    /// notes yet, or notes in cells it can no longer go. Every box is read on its own first, as a
+    /// player scans boxes; only then a row or column whose spots all fall in one box. Box marks
+    /// found first rule out more, so a box read later can often be explained from the box alone.
     static func marks(_ d: Int, _ p: Position, _ cand: [DigitMask]) -> GuideMove? {
         let bit = Mask.bit(d)
-        for box in 18..<27 where !placed(d, in: box, p.values) {
+        let open = (18..<27).filter { !placed(d, in: $0, p.values) }
+        func noted(_ box: Int) -> [Int] { Geometry.houses[box].filter { p.values[$0] == 0 && p.notes[$0] & bit != 0 } }
+        for box in open {
             let s = spots(d, box, p.values, cand)
-            let noted = Geometry.houses[box].filter { p.values[$0] == 0 && p.notes[$0] & bit != 0 }
+            let noted = noted(box)
             if noted.isEmpty {
                 let lines = aligned(s)
-                if s.count == 2 || (s.count == 3 && !lines.isEmpty) {
-                    let others = Geometry.houses[box].filter { !s.contains($0) && p.values[$0] == 0 }
-                    let why = Reasons(d, p, cand, others, in: box)
-                    let line = s.count == 3 ? ", all in \(Geometry.houseName(lines[0]))" : ""
-                    let text = "\(d) has \(s.count == 2 ? "two" : "three") spots left in \(Geometry.houseName(box))\(line)." + why.text
-                    return GuideMove(.addNotes, .pair, digit: d, cells: s, text: text, houses: [box], rays: why.rays)
-                }
-                // A row or column whose spots for d are all in this box (two or three of them):
-                // the box's d is one of them, so they're its marks.
-                let crossing = Set(s.map { Geometry.rowOf[$0] }).union(s.map { 9 + Geometry.colOf[$0] })
-                for line in crossing.sorted() where !placed(d, in: line, p.values) {
-                    let ls = spots(d, line, p.values, cand)
-                    guard (2...3).contains(ls.count), ls.allSatisfy({ 18 + Geometry.boxOf[$0] == box }) else { continue }
-                    let others = Geometry.houses[line].filter { !ls.contains($0) && p.values[$0] == 0 }
-                    let why = Reasons(d, p, cand, others, in: line)
-                    let n = ls.count == 2 ? "two" : "three"
-                    let text = "\(d) has \(n) spots left in \(Geometry.houseName(line)), all in \(Geometry.houseName(box))."
-                        + " So \(Geometry.houseName(box))'s \(d) is one of them." + why.text
-                    return GuideMove(.addNotes, .pair, digit: d, cells: ls, text: text, houses: [line, box], rays: why.rays)
-                }
-                continue
+                guard s.count == 2 || (s.count == 3 && !lines.isEmpty) else { continue }
+                let others = Geometry.houses[box].filter { !s.contains($0) && p.values[$0] == 0 }
+                let why = Reasons(d, p, cand, others, in: box)
+                let line = s.count == 3 ? ", all in \(Geometry.houseName(lines[0]))" : ""
+                let text = "\(d) has \(s.count == 2 ? "two" : "three") spots left in \(Geometry.houseName(box))\(line)." + why.text
+                return GuideMove(.addNotes, .pair, digit: d, cells: s, text: text, houses: [box], rays: why.rays)
             }
             let stale = noted.filter { !s.contains($0) }
             guard let first = stale.first else { continue }
@@ -359,6 +348,22 @@ public struct GuidedSolve: Sendable {
             let text = "\(d) can't go in \(list(same.map(Geometry.cellName))) any more." + why.text
             let rays = Reasons(d, p, cand, same, in: nil).rays
             return GuideMove(.removeNotes, .pair, digit: d, cells: same, text: text, houses: [box], rays: rays)
+        }
+        // A row or column whose spots for d are all in one unnoted box (two or three of them): the
+        // box's d is one of them, so they're its marks.
+        for box in open where noted(box).isEmpty {
+            let s = spots(d, box, p.values, cand)
+            let crossing = Set(s.map { Geometry.rowOf[$0] }).union(s.map { 9 + Geometry.colOf[$0] })
+            for line in crossing.sorted() where !placed(d, in: line, p.values) {
+                let ls = spots(d, line, p.values, cand)
+                guard (2...3).contains(ls.count), ls.allSatisfy({ 18 + Geometry.boxOf[$0] == box }) else { continue }
+                let others = Geometry.houses[line].filter { !ls.contains($0) && p.values[$0] == 0 }
+                let why = Reasons(d, p, cand, others, in: line)
+                let n = ls.count == 2 ? "two" : "three"
+                let text = "\(d) has \(n) spots left in \(Geometry.houseName(line)), all in \(Geometry.houseName(box))."
+                    + " So \(Geometry.houseName(box))'s \(d) is one of them." + why.text
+                return GuideMove(.addNotes, .pair, digit: d, cells: ls, text: text, houses: [line, box], rays: why.rays)
+            }
         }
         return nil
     }
