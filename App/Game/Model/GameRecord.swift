@@ -37,4 +37,7 @@ struct GameRecord: Codable {
     var imported: Bool? = nil
     /// The player's cell colors (`Game.highlights`), missing when there are none.
     var highlights: [UInt8]? = nil
+    /// Guided mode is on (`Game.guided`), and was on at some point (`Game.wasGuided`). Missing when not.
+    var guided: Bool? = nil
+    var wasGuided: Bool? = nil
 }

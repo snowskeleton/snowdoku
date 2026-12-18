@@ -20,6 +20,7 @@ struct ControlsView: View {
                 }
             }
             Button("Hint", systemImage: "lightbulb", action: showHint)
+                .disabled(game.guided)
             GameMenu(game: game) {
                 Label("More", systemImage: "ellipsis.circle")
                     .labelStyle(VerticalLabelStyle())

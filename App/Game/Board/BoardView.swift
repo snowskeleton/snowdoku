@@ -44,6 +44,21 @@ struct BoardView: View {
                 GridLines(boxesOnly: true)
                     .stroke(Color.primary.opacity(0.85), lineWidth: 2)
                 if !ctx.links.isEmpty { LinkArrows(links: ctx.links, cell: cell) }
+                // Guided mode: where each crossed-off cell is ruled out from. A new move draws anew.
+                if !ctx.rays.isEmpty, let m = game.guidedMove {
+                    GuideRays(rays: ctx.rays, digit: m.digit, filled: game.values.map { $0 != 0 }, noted: game.notes.map { $0 != 0 },
+                              targets: m.kind == .place ? [] : Set(m.cells), cell: cell)
+                        .id(game.guidedMoveCount)
+                }
+                if let sh = ctx.shape {
+                    GuideShapeView(shape: sh, occupied: (0..<81).map { game.values[$0] != 0 || game.notes[$0] != 0 }, cell: cell)
+                        .id(game.guidedMoveCount)
+                }
+                // Guided mode: the next gesture, acted out. A new gesture is a new finger.
+                if game.hint == nil, let path = game.guidedGestures.first {
+                    GuideFinger(path: path, hold: game.guidedHold, cell: cell)
+                        .id(path.map(String.init).joined(separator: ",") + (game.guidedHold ? "h" : "") + "\(game.guidedMove?.digit ?? 0)")
+                }
                 #if DEBUG
                 if showTapTargets, adaptiveTaps, game.armed != nil {
                     TapTargetOverlay(cell: cell) { touchTarget(at: $0, cell: cell) }
@@ -127,10 +142,13 @@ struct BoardView: View {
     /// likelier neighbour (`TapTargeting`). Otherwise, the cell under the finger.
     func touchTarget(at p: CGPoint, cell: CGFloat) -> Int {
         guard adaptiveTaps, let a = game.armed else { return cellIndex(at: p, cell: cell) }
+        // Guided, a tap near the edge of a cell the guide wants goes to it.
+        let wanted = game.guidedMove.flatMap { $0.digit == a.digit ? Set($0.cells) : nil } ?? []
         return TapTargeting.cell(at: p, cell: cell) { c in
-            game.inSpotlight(c)
-                ? TapTargeting.weight(value: game.value(c), given: game.isGiven(c), notes: game.notes[c], armed: a)
-                : TapTargeting.filled
+            guard game.inSpotlight(c) else { return TapTargeting.filled }
+            let w = TapTargeting.weight(value: game.value(c), given: game.isGiven(c), notes: game.notes[c], armed: a)
+            if wanted.isEmpty || w == TapTargeting.filled { return w }
+            return wanted.contains(c) ? 1 : min(w, TapTargeting.notedWithout)
         }
     }
 }

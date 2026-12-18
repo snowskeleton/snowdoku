@@ -30,8 +30,15 @@ struct BoardContext {
     var hintGhosts: Set<Candidate> = []
     /// A chain's links, drawn as arrows (a guided tutorial's move; `Game.guide`).
     var links: [ChainLink] = []
-    /// The hint overlay shows a guided tutorial's move (`Game.guide`), not a hint: the player is
-    /// meant to work with it, so the selection, the armed digit and the player's colors still show.
+    /// Guided mode's reasons, drawn as lines crossing cells off (`GuideRays`).
+    var rays: [GuideRay] = []
+    /// The notes those rays start from, drawn in their ray's color.
+    var rayNotes: [Candidate: Color] = [:]
+    /// Guided mode's technique shape (`GuideShapeView`).
+    var shape: GuideShape?
+    /// The hint overlay shows a guided tutorial's move (`Game.guide`) or guided mode's next move
+    /// (`Game.guidedMove`), not a hint: the player is meant to work with it, so the selection, the
+    /// armed digit and the player's colors still show.
     var fromGuide = false
     /// A spotlight question's cells (nil when no spotlight limits the board).
     var spotlight: CellSet?
@@ -71,6 +78,29 @@ struct BoardContext {
             if let h = c.clashHouse { clashHouse = Geometry.houseSets[h] }
         }
 
+        if game.hint == nil, let m = game.guidedMove {
+            // Guided mode: the reasons (rays, or a technique's highlights) and the move's cells (the digit to place in green,
+            // the notes to add in green, the ones to take out struck through in red). No house tint: a player learns to spot
+            // a box with one cell left, and a lit-up box hides that.
+            fromGuide = true
+            for hl in m.highlights where hl.role != .ghost { hintRoles[hl.cell, default: [:]][hl.digit] = hl.role }
+            hintGhosts = Set(m.highlights.filter { $0.role == .ghost }.map { Candidate($0.cell, $0.digit) })
+            let cands = m.cells.map { Candidate($0, m.digit) }
+            switch m.kind {
+            case .place: hintPlacements = Set(cands)
+            case .addNotes: hintMissing = Set(cands)
+            case .removeNotes: hintElims = Set(cands)
+            case .clear: hintWrong = Set(m.cells)
+            }
+            links = m.links
+            rays = m.rays
+            rayNotes = GuideRays.sourceNotes(m.rays, digit: m.digit, values: values)
+            if let sh = m.shape {
+                shape = sh
+                rayNotes = GuideShapeView.notes(sh)
+            }
+            return
+        }
         if game.hint == nil, let g = game.guide, game.drillState == .searching {
             // The move as a hint would draw it at its answer, but without its placements (the
             // player makes them): the pattern, the candidates it removes, and its chain's links.

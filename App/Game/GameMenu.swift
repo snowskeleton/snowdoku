@@ -1,12 +1,13 @@
 import SwiftUI
 import SudokuCore
 
-/// The game menu (•••) above the pads: notes, Shuffle, highlights, Restart and Settings.
+/// The game menu (•••) above the pads: Guide Me, notes, Shuffle, highlights, Restart and Settings.
 struct GameMenu<MenuLabel: View>: View {
     @Bindable var game: Game
     @ViewBuilder let label: () -> MenuLabel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var confirmingRestart = false
+    @State private var confirmingGuide = false
     #if os(iOS)
     @State private var showingSettings = false
     #else
@@ -15,6 +16,13 @@ struct GameMenu<MenuLabel: View>: View {
 
     var body: some View {
         Menu {
+            if game.canGuide {
+                // Turning it on asks first: a guided game stays out of the statistics.
+                Toggle(isOn: Binding(get: { game.guided },
+                                     set: { on in if on && !game.wasGuided { confirmingGuide = true } else { setGuided(on) } })) {
+                    Label("Guide Me", systemImage: "hand.point.up.left")
+                }
+            }
             Section {
                 Button(game.canUnfill ? "Unfill Notes" : "Fill Notes", systemImage: game.fillSymbol, action: game.fillNotes)
                 Button(action: game.fillAllNotes) {
@@ -52,6 +60,12 @@ struct GameMenu<MenuLabel: View>: View {
         .menuIndicator(.hidden)
         .accessibilityLabel("Game menu")
         .disabled(game.isComplete)
+        .confirmationDialog("Guide you through this puzzle?", isPresented: $confirmingGuide, titleVisibility: .visible) {
+            Button("Guide Me") { setGuided(true) }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("The guide shows each move and you make it, one digit at a time. A guided game doesn't count toward your statistics.")
+        }
         .confirmationDialog("Restart this puzzle?", isPresented: $confirmingRestart, titleVisibility: .visible) {
             Button("Restart", role: .destructive) { withAnimation { game.restart() } }
             Button("Cancel", role: .cancel) {}
@@ -71,6 +85,10 @@ struct GameMenu<MenuLabel: View>: View {
             .onAppear(perform: game.pauseClock)
         }
         #endif
+    }
+
+    func setGuided(_ on: Bool) {
+        withAnimation { game.setGuided(on) }
     }
 
     func shuffle(_ title: String, _ symbol: String, _ t: GridTransform) -> some View {

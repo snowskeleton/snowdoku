@@ -69,16 +69,18 @@ final class StatsStore {
 
     /// Adds a finished game's (or found drill's) moves to the technique skills and, for a Free Play,
     /// daily, practice or imported game, to the solver level, and queues its solve report with the
-    /// level from before it counted. Each game counts once.
+    /// level from before it counted. Each game counts once. A guided game (`Game.wasGuided`) counts
+    /// for neither, but its report still goes: its guided moves say the answer was shown.
     func recordMoves(_ g: Game) async {
         guard !g.movesRecorded else { return }
         g.movesRecorded = true
         let moves = await g.finishedMoves()
         guard !moves.isEmpty else { return }
-        for m in moves where m.technique != .bruteForce { stats.skills[m.technique, default: TechniqueSkill()].add(m) }
+        let counts = !g.wasGuided
+        if counts { for m in moves where m.technique != .bruteForce { stats.skills[m.technique, default: TechniqueSkill()].add(m) } }
         let levelBefore = stats.solverLevel.level
         // Drills and lessons start mid-solve, and campaign games are hand-picked for a technique.
-        if g.drill == nil && g.campaign == nil && g.isComplete {
+        if counts && g.drill == nil && g.campaign == nil && g.isComplete {
             stats.solverLevel.record(seconds: g.elapsed(),
                                      moves: moves.map { .init(technique: $0.technique, unaided: $0.unaided) })
         }

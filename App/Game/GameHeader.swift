@@ -33,6 +33,19 @@ struct GameHeader: View {
                     .foregroundStyle(.secondary)
                 Spacer()
             }
+            if game.guided && game.guidedMove != nil {
+                // Guided mode is on: brings back the guide's card, or puts it away.
+                Button(game.guideCardHidden ? "Show the guide" : "Hide the guide", systemImage: "hand.point.up.left.fill") {
+                    withAnimation { game.guideCardHidden.toggle() }
+                }
+                .labelStyle(GuideButtonLabel())
+                .buttonStyle(.bordered)
+                .buttonBorderShape(.capsule)
+                .controlSize(.small)
+                .tint(game.guideCardHidden ? Color.accentColor : .secondary)
+                .accessibilityLabel(game.guideCardHidden ? "Show the guide" : "Hide the guide")
+                .accessibilityIdentifier("guideButton")
+            }
             if mistakeMode == .solution {
                 Label("\(game.mistakes)", systemImage: "xmark.circle")
                     .foregroundStyle(game.mistakes > 0 ? .red : .secondary)
@@ -53,6 +66,16 @@ struct GameHeader: View {
             }
         }
         .font(.subheadline)
+    }
+
+    /// The icon and "Guide", whichever way the button goes (its accessibility label says which).
+    struct GuideButtonLabel: LabelStyle {
+        func makeBody(configuration: Configuration) -> some View {
+            HStack(spacing: 4) {
+                configuration.icon
+                Text("Guide")
+            }
+        }
     }
 
     /// In a race, the race so far (before this drill).

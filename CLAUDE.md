@@ -77,6 +77,7 @@ Every test launches the app with `XCUIApplication.forTesting()` (`UITests/XCUIAp
 | Game menu, highlighter, Shuffle, Restart (`GameMenu`, `HighlightKey`, `HighlightPalette`) | `GameMenuTests`, `FillOptionsTests` (logic: `GameMenuGameTests`; the journal's transform: engine `JournalTransformTests`) |
 | Notes and note style (`NoteNotation`, Fill) | `NoteNotationTests`, `SmartEntryTests`, `DragInputTests`, `FillOptionsTests` (logic: `FillToggleTests`) |
 | Hints (`HintPanel`, `HintEngine` use) | `HintPanelTests`, `TechniqueSearchTests` |
+| Guided mode (`GuidePanel`, `GuideFinger`, `Game.setGuided`, engine `GuidedSolve`) | `GuidedModeTests`, `HintPanelTests` (logic: `GuidedGameTests`; the planner: engine `GuidedSolveTests`) |
 | Finish pill / completion | `AutoCompleteTests` |
 | Settings pages and Play style (`App/Settings/`) | `SettingsTests`, plus the class for that setting (`TypoProtectionTests`, `SmartEntryTests`, `NoteNotationTests`, `PadLayoutTests`); presets' logic: `PlayStyleTests` |
 | Drills, spotlights, coach card (`DrillPanel`, `CoachPanel`) | `DrillTests`, `SpotlightLessonTests` |
