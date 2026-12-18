@@ -76,6 +76,35 @@ import SudokuCore
         #expect(counts[m.digit - 1] == counts.max())
     }
 
+    /// Undo takes the guide back with the board: it shows the move it showed at that step, and
+    /// redo brings each later move back.
+    @Test func undoTakesTheGuideBack() {
+        let game = Self.game(Self.medium)
+        game.setGuided(true)
+        var shown: [Int: GuideMove] = [:]
+        for _ in 0..<60 where game.guidedMove != nil {
+            shown[game.journal.cursor] = game.guidedMove
+            Self.step(game)
+        }
+        let end = game.journal.cursor
+        shown[end] = game.guidedMove
+        #expect(end > 20)
+        while game.journal.canUndo {
+            game.undo()
+            #expect(game.guidedMove == shown[game.journal.cursor], "after undo to \(game.journal.cursor)")
+        }
+        while game.journal.canRedo {
+            game.redo()
+            #expect(game.guidedMove == shown[game.journal.cursor], "after redo to \(game.journal.cursor)")
+        }
+        #expect(game.journal.cursor == end)
+        // A move made after an undo: the guide carries on from there and still solves it.
+        game.undo(); game.undo()
+        Self.step(game)
+        _ = Self.follow(game)
+        #expect(game.isComplete && game.mistakes == 0)
+    }
+
     /// Tapping a pair's cells one at a time: the guide stays on the same move (its drawing doesn't
     /// restart) and only the cells done drop out of its gestures.
     @Test func aMovePartDoneStaysPut() {

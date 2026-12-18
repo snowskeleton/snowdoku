@@ -63,6 +63,9 @@ final class Game {
     /// the note, so the player holds the cell instead.
     private(set) var guidedHold = false
     private var guidedSolve = GuidedSolve()
+    /// The guide as it was at each step of the board's history (`Journal.cursor`), before it read
+    /// that board: undo and redo put it back, so it shows the move it showed then.
+    private var guideHistory: [Int: GuidedSolve] = [:]
     /// The player put the guide's card away to reach the pads; the header's Guide button brings it back.
     var guideCardHidden = false
 
@@ -483,7 +486,7 @@ final class Game {
         trackProgress(tracked: false, applied: false)
         checkDrill()
         refreshAutoComplete()
-        refreshGuide()
+        refreshGuide(rewound: true)
     }
 
     func undo() {
@@ -549,6 +552,7 @@ final class Game {
         refreshAutoComplete()
         // The guide's round and notes in progress are in the old digits and cells: start afresh.
         guidedSolve = GuidedSolve()
+        guideHistory = [:]
         refreshGuide()
     }
 
@@ -1200,6 +1204,7 @@ final class Game {
             selected = nil
             guideCardHidden = false
             guidedSolve = GuidedSolve()
+            guideHistory = [:]
             // The move being worked on is now shown its answer.
             if var s = segment { s.hintLevel = .answer; segment = s }
             refreshGuide()
@@ -1213,9 +1218,16 @@ final class Game {
     }
 
     /// After the board changes: the guide's next move, its gestures with the player's settings,
-    /// and its digit armed the way the pad would arm it.
-    private func refreshGuide() {
+    /// and its digit armed the way the pad would arm it. `rewound`: undo, redo or a restart moved
+    /// the board through its history, so the guide goes back to where it was at that step (or
+    /// starts afresh from a step it never saw).
+    private func refreshGuide(rewound: Bool = false) {
         guard guided else { return }
+        if rewound {
+            guidedSolve = guideHistory[journal.cursor] ?? GuidedSolve()
+        } else {
+            guideHistory[journal.cursor] = guidedSolve
+        }
         let position = GuidedSolve.Position(values: values, notes: notes, ruledOut: journal.ruledOut, everNoted: journal.everNoted,
                                             givens: givens, solution: solution)
         guard !isComplete, let m = guidedSolve.next(position, solver: hintSolver(.fullNotes), level: techniqueLevel ?? .beginner1) else {
