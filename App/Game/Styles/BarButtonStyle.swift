@@ -1,18 +1,18 @@
 import SwiftUI
 
-/// Borderless control (Undo, Erase…): full-width hit area, system dimming when pressed or disabled.
-struct ControlButtonStyle: ButtonStyle {
+/// An icon in the slim bar above the keys: a fixed hit area, dimmed when pressed or disabled.
+struct BarButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
-        ControlButton(configuration: configuration)
+        BarButton(configuration: configuration)
     }
 
-    private struct ControlButton: View {
+    private struct BarButton: View {
         let configuration: ButtonStyleConfiguration
         @Environment(\.isEnabled) private var isEnabled
 
         var body: some View {
             configuration.label
-                .frame(maxWidth: .infinity, minHeight: 50)
+                .frame(width: 44, height: 36)
                 .contentShape(.rect)
                 .foregroundStyle(isEnabled ? AnyShapeStyle(.primary) : AnyShapeStyle(.tertiary))
                 .opacity(configuration.isPressed ? 0.5 : 1)

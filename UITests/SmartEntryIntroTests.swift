@@ -62,23 +62,21 @@ final class SmartEntryIntroTests: XCTestCase {
         XCTAssertTrue(app.buttons["Try Again"].exists, "three tries")
         snapshot("try 3 done")
 
-        // Customize closes the introduction and opens Settings → Entry → Smart Entry.
+        // Customize closes the introduction and opens Settings → Entry, where the number pad is picked.
         app.scroll(to: app.buttons["Customize"])
         snapshot("bottom")
         app.buttons["Customize"].tap()
         XCTAssertTrue(app.navigationBars["Meet Smart Entry"].waitForNonExistence(timeout: 5))
-        let toggle = app.switches["Smart Entry"]
-        XCTAssertTrue(toggle.waitForExistence(timeout: 5), "lands on the Smart Entry page")
+        XCTAssertTrue(app.navigationBars["Entry"].waitForExistence(timeout: 5), "lands on the Entry page")
         snapshot("customize")
-        // Flip it, check the Entry page agrees, and leave it on.
-        let wasOn = toggle.value as? String == "1"
-        toggle.switches.firstMatch.tap()
-        XCTAssertEqual(toggle.value as? String, wasOn ? "0" : "1")
-        app.navigationBars.buttons["BackButton"].tap()
-        XCTAssertTrue(app.navigationBars["Entry"].waitForExistence(timeout: 5))
-        app.scroll(to: app.buttons[wasOn ? "Smart Entry, Off" : "Smart Entry, On"]).tap()
-        if app.switches["Smart Entry"].value as? String != "1" { app.switches["Smart Entry"].switches.firstMatch.tap() }
-        XCTAssertEqual(app.switches["Smart Entry"].value as? String, "1")
+        // Pick another pad, then Smart Entry again, and leave it on.
+        app.buttons["Two pads"].tap()
+        XCTAssertTrue(app.buttons["Two pads"].isSelected)
+        XCTAssertFalse(app.buttons["Smart Entry"].isSelected)
+        app.buttons["Smart Entry"].tap()
+        XCTAssertTrue(app.buttons["Smart Entry"].isSelected)
+        app.buttons["Smart Entry options"].tap()
+        XCTAssertTrue(app.navigationBars["Smart Entry"].waitForExistence(timeout: 5), "its options page is a tap away")
     }
 
     func testShownOnlyUntilSeen() {

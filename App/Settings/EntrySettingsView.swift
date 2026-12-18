@@ -1,8 +1,8 @@
 import SwiftUI
 import SudokuCore
 
-/// Settings → Entry: how digits and notes go in. Smart Entry, the pad, notes, touch, typo protection
-/// and, with a pointer, Shift-click. Each setting has its own section, so its explanation sits right
+/// Settings → Entry: how digits and notes go in. The number pad (Smart Entry, the mode switch or two
+/// pads), the keys shown, notes, touch, typo protection and, with a pointer, Shift-click. Each setting has its own section, so its explanation sits right
 /// under it.
 struct EntrySettingsView: View {
     @AppStorage("padLayout") private var padLayout: PadLayout = .standard
@@ -17,33 +17,52 @@ struct EntrySettingsView: View {
     @AppStorage("shiftClickNotes") private var shiftClickNotes = true
     @AppStorage("adaptiveTaps") private var adaptiveTaps = true
 
-    var padFooter: String {
-        switch (smartEntry, padLayout) {
-        case (true, .onePad): "Digits in a 3×3 grid, with Undo, Fill and Hint beside them."
-        case (true, .twoPads): "Digits in one row, with Undo, Erase, Fill and Hint above."
-        case (false, .twoPads): "One pad for digits, one for notes."
-        case (false, .onePad):
+    /// The style picked here: Smart Entry on, or off with its pad layout (`EntryStyle`).
+    var style: Binding<EntryStyle> {
+        Binding {
+            EntryStyle(smartEntry: smartEntry, layout: padLayout)
+        } set: { style in
+            padLayout = style.layout(keeping: padLayout)
+            smartEntry = style.smartEntry
+        }
+    }
+
+    var styleFooter: String {
+        switch style.wrappedValue {
+        case .smart: "Tap to add notes. When only one digit can fit in a cell, tapping that digit places it."
+        case .modeSwitch:
             noteNotation == .auto
-                ? "A switch picks digits or notes."
-                : "A switch picks digits, notes, or centered notes."
+                ? "Keys beside the digits switch between digits and notes."
+                : "Keys beside the digits switch between digits, notes and centered notes."
+        case .twoPads: "One pad for digits, one for notes."
         }
     }
 
     var body: some View {
         Form {
             Section {
-                NavigationLink(value: SettingsRoute.smartEntry) {
-                    LabeledContent("Smart Entry", value: smartEntry ? "On" : "Off")
+                Picker("Number pad", selection: style) {
+                    ForEach(EntryStyle.allCases) { Text($0.label).tag($0) }
                 }
+                .pickerStyle(.inline)
+                .labelsHidden()
+            } header: {
+                Text("Number pad")
             } footer: {
-                Text("Tap to add notes. When only one digit can fit in a cell, tapping that digit places it.")
+                Text(styleFooter)
             }
-            Section {
-                Picker("Number pad", selection: $padLayout) {
-                    ForEach(PadLayout.allCases) { Text($0.label).tag($0) }
+            if smartEntry {
+                Section {
+                    NavigationLink("Smart Entry options", value: SettingsRoute.smartEntry)
+                } footer: {
+                    Text("What Smart Entry can use to rule digits out, with examples.")
                 }
-            } footer: {
-                Text(padFooter)
+            }
+
+            Section {
+                ForEach(PanelKeyOption.allCases) { PanelKeyToggle($0) }
+            } header: {
+                Text("Keys")
             }
 
             Section {

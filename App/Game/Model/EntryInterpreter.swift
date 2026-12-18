@@ -15,25 +15,24 @@ enum KeySource: Equatable {
 enum EntryInterpreter {
     /// The settings and pad state that decide it.
     struct Context: Equatable {
-        var layout: PadLayout
-        /// The one-pad switch.
+        /// How the keys enter digits, as the game uses it (`Game.entryStyle`: no Smart Entry in drills).
+        var style: EntryStyle
+        /// The mode switch.
         var padMode: PadMode
-        /// The Smart Entry pad: every digit enters a note (`Game.usesSmartPad`).
-        var smartPad: Bool
         var notation: NoteNotation
     }
 
     /// What a digit from `source` enters.
-    /// - Smart pad: always a note, in the Manual / Auto notation.
+    /// - Smart Entry: always a note, in the Manual / Auto notation.
     /// - Notes pad, Shift, Shift-click: a note in the notation.
-    /// - Main pad or a plain key: with one pad, what its switch says; with two, the digit.
+    /// - Main pad or a plain key: with the mode switch, what it says; with two pads, the digit.
     static func mode(for source: KeySource, in ctx: Context) -> EntryMode {
-        if ctx.smartPad { return notes(ctx.notation) }
+        if ctx.style == .smart { return notes(ctx.notation) }
         switch source {
         case .notesPad, .keyboard(shift: true):
             return notes(ctx.notation)
         case .mainPad, .keyboard(shift: false):
-            return ctx.layout == .onePad ? onePad(ctx.padMode, ctx.notation) : .value
+            return ctx.style == .modeSwitch ? onePad(ctx.padMode, ctx.notation) : .value
         }
     }
 
