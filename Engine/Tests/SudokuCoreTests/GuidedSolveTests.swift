@@ -227,6 +227,32 @@ import Testing
         #expect(checked > 0)
     }
 
+    /// When the guide moves on to a new digit, it picks one with a single in the box played in
+    /// last, if any digit left in the round has one there.
+    @Test func nextDigitIsNearTheLastPlay() throws {
+        var switched = 0, near = 0
+        for b in try Self.sample().filter({ $0.level <= .medium2 }) {
+            guard case .unique(let solution) = BruteForce.analyze(b.puzzle) else { continue }
+            var p = Player(b.puzzle, solution: solution)
+            var last: Int?
+            while let m = p.next(level: b.rating.techniqueLevel), m.stage == .single || m.stage == .pair {
+                if let d = last, d != m.digit, let box = p.guide.recentBoxes.first {
+                    switched += 1
+                    let cand = Self.cand(p)
+                    let left = p.guide.round[p.guide.position...]
+                    let there = left.filter { GuidedSolve.singleCells($0, p.journal.values, cand).contains { Geometry.boxOf[$0] == box } }
+                    if !there.isEmpty {
+                        near += 1
+                        #expect(there.contains(m.digit), "went to \(m.digit), not \(there) in box \(box + 1)")
+                    }
+                }
+                last = m.digit
+                p.perform(m)
+            }
+        }
+        #expect(switched > 0 && near > 0)
+    }
+
     /// A row or column's spots are noted as a box's marks only once no box can be read on its own:
     /// a player scans boxes first, and box marks found first often explain the box by itself.
     @Test func boxesAreReadBeforeLines() throws {

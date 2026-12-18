@@ -91,6 +91,8 @@ public struct GuideRay: Sendable, Equatable {
 ///    has two spots, or three on one line). A box's marks rule the digit out of the rest of their
 ///    line, so they can open new singles of the same digit, which come next. A single of another
 ///    digit waits for that digit's turn, as it would for a player scanning one digit at a time.
+///    Once a digit is done, the next is one with a single in the box a digit was last placed in,
+///    else in the box before that, and so on; with none, the next most placed.
 /// 3. **Round after round** of the digits, until a whole round finds nothing.
 /// 4. **Full notes**, one digit at a time across the whole board.
 /// 5. **Techniques**, in the full-notes order, as a hint finds them (`HintEngine`).
@@ -110,6 +112,11 @@ public struct GuidedSolve: Sendable {
     public private(set) var pending: GuideMove?
     /// The technique step being carried out: placements and removals take several gestures.
     private var step: Step?
+    /// The boxes digits were last placed in, the latest first: the next digit is one with a single
+    /// there, as a player looks around where they just played.
+    public private(set) var recentBoxes: [Int] = []
+    /// The digits as the guide last read them, to see where the player placed since.
+    private var seen: [UInt8]?
 
     public init() {}
 
@@ -132,6 +139,14 @@ public struct GuidedSolve: Sendable {
     public mutating func next(_ p: Position, solver: HumanSolver = HumanSolver(method: .fullNotes), level: Level = .beginner1) -> GuideMove? {
         let values = p.values, notes = p.notes
         guard values.contains(0) else { pending = nil; step = nil; return nil }
+        if let old = seen {
+            for c in 0..<81 where old[c] == 0 && values[c] != 0 {
+                let box = Geometry.boxOf[c]
+                recentBoxes.removeAll { $0 == box }
+                recentBoxes.insert(box, at: 0)
+            }
+        }
+        seen = values
 
         // 1. Fixes: a wrong digit, then the notes being written or taken out (a move's cells are
         //    finished before the board is read again), then a needed note that's gone.
@@ -161,13 +176,17 @@ public struct GuidedSolve: Sendable {
 
         let cand = Self.candidates(values: values, notes: notes, ruledOut: p.ruledOut)
 
-        // 2–3. One digit at a time, round after round.
-        if round.isEmpty || position >= round.count { newRound(values) }
-        for i in position..<round.count {
+        // 2–3. One digit at a time, round after round. Each next digit is one with a single where
+        //     the last digits went, if there's one (`prefer`).
+        if round.isEmpty || position >= round.count { newRound(values); prefer(0, p, cand) }
+        if let m = Self.work(round[position], p, cand) { return remember(m) }
+        for i in (position + 1)..<round.count {
+            prefer(i, p, cand)
             if let m = Self.work(round[i], p, cand) { position = i; return remember(m) }
         }
         newRound(values)
         for i in round.indices {
+            prefer(i, p, cand)
             if let m = Self.work(round[i], p, cand) { position = i; return remember(m) }
         }
 
@@ -225,6 +244,28 @@ public struct GuidedSolve: Sendable {
     private mutating func remember(_ m: GuideMove) -> GuideMove {
         if m.isNotes { pending = m }
         return m
+    }
+
+    /// Brings forward to `round[i]` the first digit left in the round with a single in the box
+    /// played in last, else the one before, and so on. With none, the round's order stands.
+    private mutating func prefer(_ i: Int, _ p: Position, _ cand: [DigitMask]) {
+        let rest = round[i...].map { ($0, Self.singleCells($0, p.values, cand)) }
+        for box in recentBoxes {
+            guard let d = rest.first(where: { $0.1.contains { Geometry.boxOf[$0] == box } })?.0 else { continue }
+            round.remove(at: round.firstIndex(of: d)!)
+            round.insert(d, at: i)
+            return
+        }
+    }
+
+    /// The cells where `d` is a single: the only spot left in some box, row or column.
+    static func singleCells(_ d: Int, _ values: [UInt8], _ cand: [DigitMask]) -> Set<Int> {
+        var out = Set<Int>()
+        for h in 0..<27 where !placed(d, in: h, values) {
+            let s = spots(d, h, values, cand)
+            if s.count == 1 { out.insert(s[0]) }
+        }
+        return out
     }
 
     private mutating func newRound(_ values: [UInt8]) {
