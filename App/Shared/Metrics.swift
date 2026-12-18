@@ -116,6 +116,11 @@ enum Metrics {
         track("hint_shown", p)
     }
 
+    /// Guided mode turned on or off from the game menu.
+    static func guided(_ g: Game, on: Bool) {
+        track(on ? "guide_started" : "guide_stopped", properties(of: g))
+    }
+
     /// A drill's move was found.
     static func drillFound(_ g: Game) {
         var p = properties(of: g)
@@ -133,6 +138,8 @@ enum Metrics {
         if let t = g.drill?.technique { p["technique"] = t.name }
         if let t = g.practice { p["technique"] = t.name }
         if let c = g.campaign { p["chapter"] = c.chapter; p["step"] = c.step.key }
+        // A game played with the guide at any point (`Game.wasGuided`).
+        if g.wasGuided { p["guided"] = "yes" }
         return p
     }
 

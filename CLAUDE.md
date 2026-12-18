@@ -77,6 +77,7 @@ Every test launches the app with `XCUIApplication.forTesting()` (`UITests/XCUIAp
 | Game menu, highlighter, Shuffle, Restart (`GameMenu`, `HighlightKey`, `HighlightPalette`) | `GameMenuTests`, `FillOptionsTests` (logic: `GameMenuGameTests`; the journal's transform: engine `JournalTransformTests`) |
 | Notes and note style (`NoteNotation`, Fill) | `NoteNotationTests`, `SmartEntryTests`, `DragInputTests`, `FillOptionsTests` (logic: `FillToggleTests`) |
 | Hints (`HintPanel`, `HintEngine` use) | `HintPanelTests`, `TechniqueSearchTests` |
+| Guided mode (`GuidePanel`, `GuideFinger`, `Game.setGuided`, engine `GuidedSolve`) | `GuidedModeTests`, `HintPanelTests` (logic: `GuidedGameTests`; the planner: engine `GuidedSolveTests`) |
 | Finish pill / completion | `AutoCompleteTests` |
 | Settings pages and Play style (`App/Settings/`) | `SettingsTests`, plus the class for that setting (`TypoProtectionTests`, `SmartEntryTests`, `NoteNotationTests`, `PadLayoutTests`); presets' logic: `PlayStyleTests` |
 | Drills, spotlights, coach card (`DrillPanel`, `CoachPanel`) | `DrillTests`, `SpotlightLessonTests` |
@@ -194,6 +195,15 @@ UI tests find cells by accessibility label `Row r, column c, …` (spotlit cells
 - **`main`** is exactly what's in the App Store: it sits on the latest `v*` tag and only ever fast-forwards, to the commit of the next App Store build (the ruleset "main: App Store releases only" blocks updates, deletion and force pushes except by the admin). Never commit features to it.
 - **Feature branches** (`claude/*` and others) start from `dev` and come back through a PR; merged branches are deleted automatically.
 - **Hotfixes** for the live version branch off `main` (`hotfix/<what>`), get the next patch version (e.g. `0.2.1`, asking the user as for any version change), ship from the next `build-<N>` tag once the fix is fast-forwarded into `main`, then merge back into `dev`.
+- **`phone`** is the user's device-testing branch: `dev` plus the feature branches they're trying out, merged on top. The main checkout (`Snowdoku iOS`) stays on it, so ⌘R in Xcode puts the latest test build on the user's phone. It's throwaway: rebuilt from scratch, never merged anywhere, so it can't drift from `dev`. Features still reach `dev` from their own branches. TestFlight ignores it (build tags must be on `dev` or `main`) and CI doesn't run on it. **When a feature branch is ready for the user to try, rebuild `phone`** with it, along with every branch already on it that hasn't merged into `dev` yet (`git log --merges --first-parent --format=%s origin/dev..origin/phone` lists them; drop one when the user says so):
+  ```bash
+  git fetch origin
+  git checkout -B phone origin/dev
+  git merge --no-ff --no-edit origin/claude/<a> origin/claude/<b>   # one merge per branch if they conflict
+  xcodegen generate                                                  # commit the project file if it changed
+  git push --force origin phone
+  ```
+  Do this in the main checkout when it's on `phone` and clean (stash Xcode's own rewrites of `project.pbxproj` first). Otherwise build it in a worktree, push it, then `git reset --hard origin/phone` in the main checkout once it's free. `rerere` is on in this repo, so a conflict resolved once resolves itself on the next rebuild. Tell the user which branches `phone` now holds.
 - Half-done work that lands on `dev` hides behind a flag (like `Plus.isOffered`), so `dev` is always fit to send to testers.
 
 ## Releasing (TestFlight and App Store)

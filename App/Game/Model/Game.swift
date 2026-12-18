@@ -45,6 +45,30 @@ final class Game {
     /// The coaching card over the controls: a spotlight's intro, or why a move wasn't the answer.
     var coach: Coach? { didSet { if coach == nil { traceSet("closeCoach") } } }
 
+    // MARK: Guided solve (not part of the board)
+
+    /// Guided mode is on (the game menu): the guide (`GuidedSolve`) shows the next move, arms its
+    /// digit, and the player makes the entry.
+    private(set) var guided = false
+    /// Guided mode was on at some point. The game then stays out of the statistics, Game Center
+    /// and the campaign, but its report and metrics still go out, marked.
+    private(set) var wasGuided = false
+    /// The move the guide is showing: nil with guided mode off, or once the puzzle is solved.
+    private(set) var guidedMove: GuideMove?
+    /// The taps and drags that carry it out (`GuidedSolve.gestures`), with the player's settings.
+    private(set) var guidedGestures: [[Int]] = []
+    /// Counts the guide's moves: a move part done is still the same one, so its drawing stays put.
+    private(set) var guidedMoveCount = 0
+    /// The move places a digit on the smart pad that Smart Entry can't prove: a tap would only add
+    /// the note, so the player holds the cell instead.
+    private(set) var guidedHold = false
+    private var guidedSolve = GuidedSolve()
+    /// The guide as it was at each step of the board's history (`Journal.cursor`), before it read
+    /// that board: undo and redo put it back, so it shows the move it showed then.
+    private var guideHistory: [Int: GuidedSolve] = [:]
+    /// The player put the guide's card away to reach the pads; the header's Guide button brings it back.
+    var guideCardHidden = false
+
     // MARK: Board
 
     /// The starting position and everything done since: the board, undo, and what the rules
@@ -260,11 +284,14 @@ final class Game {
         firstRun = r.firstRun
         unrevealed = r.unrevealed
         if let h = r.highlights, h.count == 81 { highlights = h }
+        wasGuided = r.wasGuided ?? false
+        guided = (r.guided ?? false) && canGuide
         refreshAutoComplete()
         if let d = drill, drillState == .searching {
             if spotlight != nil { drillTargets = d.targets(); prepareSpotlight(); prepareTutorial() } else { loadDrillTargets() }
         }
         startTracking()
+        refreshGuide()
     }
 
     var record: GameRecord {
@@ -273,7 +300,8 @@ final class Game {
                    techniques: techniques, dailyKey: dailyKey, practice: practice, completed: isComplete,
                    drill: drill, drillState: drill == nil ? nil : drillState, moves: moves, campaign: campaign,
                    spotlight: spotlight, firstRun: firstRun, unrevealed: unrevealed, imported: imported ? true : nil,
-                   highlights: highlights.contains { $0 != 0 } ? highlights : nil)
+                   highlights: highlights.contains { $0 != 0 } ? highlights : nil,
+                   guided: guided ? true : nil, wasGuided: wasGuided ? true : nil)
     }
 
     var title: String {
@@ -433,6 +461,7 @@ final class Game {
         trackProgress(tracked: a.source == .player || a.source == .hint, applied: a.source == .hint)
         checkDrill()
         checkComplete()
+        refreshGuide()
     }
 
     /// The player put digit `p` on the board: count it if it's wrong, or hold it (`unrevealed`)
@@ -462,6 +491,7 @@ final class Game {
         trackProgress(tracked: false, applied: false)
         checkDrill()
         refreshAutoComplete()
+        refreshGuide(rewound: true)
     }
 
     func undo() {
@@ -525,6 +555,10 @@ final class Game {
         lastDigit = lastDigit.map(tr.digit)
         if let a = armed { armed = ArmedDigit(digit: tr.digit(a.digit), mode: a.mode) }
         refreshAutoComplete()
+        // The guide's round and notes in progress are in the old digits and cells: start afresh.
+        guidedSolve = GuidedSolve()
+        guideHistory = [:]
+        refreshGuide()
     }
 
     // MARK: Input
@@ -850,7 +884,7 @@ final class Game {
         let t = trace("endStroke"); defer { t.end() }
         guard let s = stroke else { return }
         stroke = nil
-        if s.visited.isEmpty { tapCell(s.start) }
+        if s.visited.isEmpty { tapCell(s.start) } else { refreshGuide() }
     }
 
     /// A pad digit with several cells selected, always as a note (a big digit too: a value goes in
@@ -1015,6 +1049,7 @@ final class Game {
         autoCompleting = false
         trackProgress(tracked: false, applied: false)
         checkComplete()
+        refreshGuide()
     }
 
     #if DEBUG
@@ -1030,6 +1065,25 @@ final class Game {
         guard !e.changes.isEmpty else { return }
         let a = journal.append(Action(source: .debug, command: .debug, changes: e.changes), at: elapsed())
         react(to: a)
+    }
+
+    /// Follows the guide `moves` gestures in, as a player's taps, holds and drags would (`-guided n`).
+    func debugFollowGuide(_ moves: Int, until technique: String? = nil) {
+        for _ in 0..<moves {
+            guard let m = guidedMove, let g = guidedGestures.first else { return }
+            if let technique, m.technique?.rawValue == technique { return }
+            if g.count == 1 {
+                if guidedHold { holdDigit(m.digit, at: g[0]) } else { tapCell(g[0]) }
+                continue
+            }
+            beginStroke(at: g[0], onePad: Prefs.padLayout == .onePad)
+            for (a, b) in zip(g, g.dropFirst()) {
+                for c in GuidedSolve.crossed(a, b).sorted(by: { GuidedSolve.distance(a, $0) < GuidedSolve.distance(a, $1) }) {
+                    extendStroke(to: c)
+                }
+            }
+            endStroke()
+        }
     }
 
     /// Every digit noted in every empty cell, clashes and all (`-allNotes`, for looking at the
@@ -1138,12 +1192,94 @@ final class Game {
         attempts += 1
     }
 
+    // MARK: Guided solve
+
+    /// Guided mode can be on in any game but a drill or lesson, until the puzzle is solved.
+    var canGuide: Bool { drill == nil && !isComplete }
+
+    /// Turns guided mode on or off (the game menu). On, the guide starts from the board as it is.
+    func setGuided(_ on: Bool) {
+        let t = trace("setGuided", ["on": on]); defer { t.end() }
+        guard on != guided, !on || canGuide, !autoCompleting else { return }
+        guided = on
+        if on {
+            wasGuided = true
+            hint = nil
+            coach = nil
+            highlighting = nil
+            selected = nil
+            guideCardHidden = false
+            guidedSolve = GuidedSolve()
+            guideHistory = [:]
+            // The move being worked on is now shown its answer.
+            if var s = segment { s.hintLevel = .answer; segment = s }
+            refreshGuide()
+        } else {
+            guidedMove = nil
+            guidedGestures = []
+            guidedHold = false
+            armed = nil
+        }
+        Metrics.guided(self, on: on)
+    }
+
+    /// After the board changes: the guide's next move, its gestures with the player's settings,
+    /// and its digit armed the way the pad would arm it. `rewound`: undo, redo or a restart moved
+    /// the board through its history, so the guide goes back to where it was at that step (or
+    /// starts afresh from a step it never saw).
+    private func refreshGuide(rewound: Bool = false) {
+        guard guided else { return }
+        if rewound {
+            guidedSolve = guideHistory[journal.cursor] ?? GuidedSolve()
+        } else {
+            guideHistory[journal.cursor] = guidedSolve
+        }
+        let position = GuidedSolve.Position(values: values, notes: notes, ruledOut: journal.ruledOut, everNoted: journal.everNoted,
+                                            givens: givens, solution: solution)
+        guard !isComplete, let m = guidedSolve.next(position, solver: hintSolver(.fullNotes), level: techniqueLevel ?? .beginner1) else {
+            guidedMove = nil
+            guidedGestures = []
+            guidedHold = false
+            return
+        }
+        // A move part done keeps its gestures, less the cells done, and its drawing.
+        if let old = guidedMove, m.continues(old) {
+            guidedMove = m
+            guidedGestures = GuidedSolve.trim(guidedGestures, to: m.cells)
+        } else {
+            guidedMove = m
+            guidedMoveCount += 1
+            guidedGestures = GuidedSolve.gestures(m, values: values, notes: notes, skipsClashes: rules.skipClashingNotes, drags: Prefs.dragNotes)
+        }
+        guidedHold = m.kind == .place && usesSmartPad
+            && !SmartEntry.isProven(m.digit, at: m.cells[0], values: values, notes: notes, ruledOut: journal.ruledOut,
+                                    declined: journal.declined, logic: rules.smartLogic)
+        armGuide(m)
+    }
+
+    /// Arms the move's digit as its pad key would: a digit for a placement (or for taking a wrong one
+    /// out: entering it again clears it), a note otherwise. Picking the digit (and the one pad's
+    /// mode) is the one thing the guide does for the player.
+    private func armGuide(_ m: GuideMove) {
+        let value = m.kind == .place || m.kind == .clear
+        selected = nil
+        lastDigit = nil
+        if Prefs.padLayout == .onePad && !usesSmartPad {
+            if value && padMode != .digits { padMode = .digits }
+            if !value && padMode == .digits { padMode = lastNoteMode }
+        }
+        let source: KeySource = value || Prefs.padLayout == .onePad ? .mainPad : .notesPad
+        let a = ArmedDigit(digit: m.digit, mode: EntryInterpreter.mode(for: source, in: entryContext))
+        if armed != a { armed = a }
+    }
+
     // MARK: Hints
 
     /// First press computes a hint at the nudge level; later presses reveal more.
     func requestHint() {
         let t = trace("requestHint"); defer { t.end() }
-        guard !isComplete else { return }
+        // The guide is already showing the answer.
+        guard !isComplete, !guided else { return }
         if var h = hint {
             if var next = HintLevel(rawValue: h.level.rawValue + 1) {
                 // Unfinished notes have no technique to name: from the nudge, go straight to the box.
@@ -1290,7 +1426,8 @@ extension Game {
     private func startSegment() {
         guard !isComplete else { segment = nil; return }
         if drill != nil, drillState != .searching { segment = nil; return }
-        segment = Segment(start: elapsed(), values: (0..<81).map { isWrong($0) ? 0 : values[$0] },
+        // A move made with the guide on was shown its answer.
+        segment = Segment(start: elapsed(), hintLevel: guided ? .answer : nil, values: (0..<81).map { isWrong($0) ? 0 : values[$0] },
                           drill: drill?.technique)
     }
 

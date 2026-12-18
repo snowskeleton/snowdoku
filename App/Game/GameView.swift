@@ -76,7 +76,7 @@ struct GameView: View {
             }
         }
         .onChange(of: game.digitFirst) { _, d in
-            if let d, game.drill == nil, game.campaign == nil { stats.recordDigitFirst(d) }
+            if let d, game.drill == nil, game.campaign == nil, !game.wasGuided { stats.recordDigitFirst(d) }
         }
         // Every edit (notes too) changes the undo history; digits placed by other means change values.
         .onChange(of: game.values) { store.save() }

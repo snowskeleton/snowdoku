@@ -35,6 +35,8 @@ struct PanelItemView: View {
             action("Redo", "arrow.uturn.forward", action: game.redo).disabled(!game.canRedo)
         case .hint:
             action("Hint", "lightbulb") { withAnimation { game.requestHint() } }
+                // The guide shows every move; a hint would only talk over it.
+                .disabled(game.guided)
         case .highlight:
             HighlightKey(game: game) { on, toggle in action("Highlight", "highlighter", on: on, action: toggle) }
         case .menu:

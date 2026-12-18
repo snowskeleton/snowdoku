@@ -136,10 +136,11 @@ final class GameStore {
 
     func recordCompletion(_ g: Game) {
         // Drills and campaign levels start mid-solve or are hand-picked, so their times and
-        // results say nothing about solving skill at a tier.
-        if g.drill == nil && g.campaign == nil { stats.recordCompletion(g) }
-        if g.dailyKey != nil && g.hintsUsed == 0 { GameCenter.shared.reportDaily(seconds: g.elapsed()) }
-        if g.campaign != nil && g.drill == nil { recordCampaignSolve(g) }
+        // results say nothing about solving skill at a tier. A guided game was the guide's solve:
+        // it counts nowhere (its metrics and solve report still go out, marked).
+        if g.drill == nil && g.campaign == nil && !g.wasGuided { stats.recordCompletion(g) }
+        if g.dailyKey != nil && g.hintsUsed == 0 && !g.wasGuided { GameCenter.shared.reportDaily(seconds: g.elapsed()) }
+        if g.campaign != nil && g.drill == nil && !g.wasGuided { recordCampaignSolve(g) }
         Metrics.gameCompleted(g)
         save()
     }
@@ -437,8 +438,8 @@ final class GameStore {
     /// Launch arguments run once per app launch (not per window).
     private static var appliedDebugArguments = false
 
-    /// Screenshot/test hooks: `-puzzle <81> [-prefill n [-wrong]]`, `-demo <difficulty> [hintLevel] [-arm d]`,
-    /// `-drill <technique> [-hint level]`.
+    /// Screenshot/test hooks: `-puzzle <81> [-prefill n [-wrong]] [-guided [moves] [-guidedTo technique]]`, `-demo <difficulty> [hintLevel] [-arm d]`,
+    /// `-drill <technique> [-hint level]`. `-guided` turns guided mode on, and follows it `moves` moves in.
     func applyDebugArguments() async {
         guard !Self.appliedDebugArguments else { return }
         Self.appliedDebugArguments = true
@@ -463,6 +464,11 @@ final class GameStore {
                 game?.debugPrefill(leaving: n, wrong: args.contains("-wrong"), ones: args.contains("-leaveOnes"))
             }
             if args.contains("-allNotes") { game?.debugNoteEverything() }
+            if args.contains("-guided") {
+                game?.setGuided(true)
+                if let n = value(after: "-guided").flatMap(Int.init) { game?.debugFollowGuide(n) }
+                if let t = value(after: "-guidedTo") { game?.debugFollowGuide(3000, until: t) }
+            }
             return
         }
         if let id = value(after: "-campaign"), let ch = CampaignChapter.named(id) {

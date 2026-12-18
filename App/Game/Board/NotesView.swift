@@ -69,6 +69,7 @@ struct NotesView: View {
             .padding(.horizontal, centered ? size * 0.015 : 0)
             .background(noteBackground(d, roles, cand), in: RoundedRectangle(cornerRadius: size * 0.06))
             .overlay { if isGhost(d) { ghostOutline } }
+
     }
 
     /// The dashed outline around a ghost note, in the pattern's color (deepened in light mode,
@@ -83,12 +84,15 @@ struct NotesView: View {
 
     func noteWeight(_ d: Int, _ roles: [Int: Highlight.Role]) -> Font.Weight {
         if isGhost(d) { return .regular }
+        if ctx.rayNotes[Candidate(cell, d)] != nil { return .heavy }
         return (roles[d] != nil || (ctx.highlightNotes && d == ctx.highlightDigit)) ? .heavy : .regular
     }
 
     func noteColor(_ d: Int, _ roles: [Int: Highlight.Role], _ cand: Candidate) -> Color {
         if ctx.hintElims.contains(cand) || ctx.clashingNotes[cell] & Mask.bit(d) != 0 { return .red }
         if ctx.hintMissing.contains(cand) { return .green }
+        // The cause of one of the guide's rays, in the ray's color.
+        if let color = ctx.rayNotes[cand] { return color }
         if isGhost(d) { return .secondary.opacity(0.55) }
         if roles[d] != nil { return .primary }
         if ctx.highlightNotes && d == ctx.highlightDigit { return .accentColor }
@@ -97,6 +101,7 @@ struct NotesView: View {
 
     func noteBackground(_ d: Int, _ roles: [Int: Highlight.Role], _ cand: Candidate) -> Color {
         if let role = roles[d] { return role.color.opacity(0.45) }
+        if let color = ctx.rayNotes[cand] { return color.opacity(0.2) }
         if isGhost(d) { return Highlight.Role.ghost.color.opacity(0.15) }
         return .clear
     }
