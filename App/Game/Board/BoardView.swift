@@ -44,15 +44,16 @@ struct BoardView: View {
                 GridLines(boxesOnly: true)
                     .stroke(Color.primary.opacity(0.85), lineWidth: 2)
                 if !ctx.links.isEmpty { LinkArrows(links: ctx.links, cell: cell) }
-                // Guided mode: where each crossed-off cell is ruled out from. A new move draws anew.
-                if !ctx.rays.isEmpty, let m = game.guidedMove {
-                    GuideRays(rays: ctx.rays, digit: m.digit, filled: game.values.map { $0 != 0 }, noted: game.notes.map { $0 != 0 },
-                              targets: m.kind == .place ? [] : Set(m.cells), cell: cell)
-                        .id(game.guidedMoveCount)
+                // Guided mode, hints and tutorials: where each crossed-off cell is ruled out from, or a
+                // technique's shape. A new move (or hint level) draws anew.
+                if !ctx.rays.isEmpty {
+                    GuideRays(rays: ctx.rays, digit: ctx.rayDigit, filled: game.values.map { $0 != 0 }, noted: game.notes.map { $0 != 0 },
+                              targets: ctx.rayTargets, cell: cell)
+                        .id(ctx.drawingKey)
                 }
                 if let sh = ctx.shape {
                     GuideShapeView(shape: sh, occupied: (0..<81).map { game.values[$0] != 0 || game.notes[$0] != 0 }, cell: cell)
-                        .id(game.guidedMoveCount)
+                        .id(ctx.drawingKey)
                 }
                 // Guided mode: the next gesture, acted out. A new gesture is a new finger.
                 if game.hint == nil, let path = game.guidedGestures.first {
