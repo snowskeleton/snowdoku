@@ -253,6 +253,40 @@ import Testing
         #expect(switched > 0 && near > 0)
     }
 
+    /// A technique's shape explains each note it takes out: every one gets an arrow, from a cell
+    /// that holds the digit and sees it.
+    @Test func shapesPointAtEveryRemoval() throws {
+        var seen: [Technique: Int] = [:]
+        for b in try Self.sample() {
+            guard case .unique(let solution) = BruteForce.analyze(b.puzzle) else { continue }
+            var p = Player(b.puzzle, solution: solution)
+            var moves = 0
+            while let m = p.next(level: b.rating.techniqueLevel), moves < 600 {
+                moves += 1
+                if let sh = m.shape, let t = m.technique {
+                    seen[t, default: 0] += 1
+                    let notes = p.journal.notes
+                    for c in m.cells {
+                        let into = sh.arrows.filter { $0.reaches.contains(c) }
+                        #expect(!into.isEmpty, "\(t): no arrow to \(Geometry.cellName(c))")
+                        for a in into {
+                            #expect(Geometry.sees(a.from, c) && notes[a.from] & Mask.bit(m.digit) != 0,
+                                    "\(t): arrow from \(Geometry.cellName(a.from)) to \(Geometry.cellName(c))")
+                        }
+                    }
+                    #expect(m.highlights.isEmpty && m.links.isEmpty)
+                    // No two arrows from one cell lie on top of each other.
+                    for a in sh.arrows {
+                        #expect(sh.arrows.filter { $0.from == a.from && $0.reaches.contains(a.to) }.count == 1, "\(t): arrows overlap")
+                    }
+                }
+                p.perform(m)
+            }
+        }
+        // Wings, fish, kites and pairs all come up in the sample.
+        for t in [Technique.xyWing, .wWing, .xWing, .skyscraper, .nakedPair] { #expect(seen[t, default: 0] > 0, "no \(t)") }
+    }
+
     /// A row or column's spots are noted as a box's marks only once no box can be read on its own:
     /// a player scans boxes first, and box marks found first often explain the box by itself.
     @Test func boxesAreReadBeforeLines() throws {

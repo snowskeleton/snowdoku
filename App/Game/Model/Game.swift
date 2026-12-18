@@ -1063,9 +1063,10 @@ final class Game {
     }
 
     /// Follows the guide `moves` gestures in, as a player's taps, holds and drags would (`-guided n`).
-    func debugFollowGuide(_ moves: Int) {
+    func debugFollowGuide(_ moves: Int, until technique: String? = nil) {
         for _ in 0..<moves {
             guard let m = guidedMove, let g = guidedGestures.first else { return }
+            if let technique, m.technique?.rawValue == technique { return }
             if g.count == 1 {
                 if guidedHold { holdDigit(m.digit, at: g[0]) } else { tapCell(g[0]) }
                 continue

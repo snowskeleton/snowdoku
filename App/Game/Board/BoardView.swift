@@ -50,6 +50,10 @@ struct BoardView: View {
                               targets: m.kind == .place ? [] : Set(m.cells), cell: cell)
                         .id(game.guidedMoveCount)
                 }
+                if let sh = ctx.shape {
+                    GuideShapeView(shape: sh, occupied: (0..<81).map { game.values[$0] != 0 || game.notes[$0] != 0 }, cell: cell)
+                        .id(game.guidedMoveCount)
+                }
                 // Guided mode: the next gesture, acted out. A new gesture is a new finger.
                 if game.hint == nil, let path = game.guidedGestures.first {
                     GuideFinger(path: path, hold: game.guidedHold, cell: cell)

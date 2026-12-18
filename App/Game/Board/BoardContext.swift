@@ -34,6 +34,8 @@ struct BoardContext {
     var rays: [GuideRay] = []
     /// The notes those rays start from, drawn in their ray's color.
     var rayNotes: [Candidate: Color] = [:]
+    /// Guided mode's technique shape (`GuideShapeView`).
+    var shape: GuideShape?
     /// The hint overlay shows a guided tutorial's move (`Game.guide`) or guided mode's next move
     /// (`Game.guidedMove`), not a hint: the player is meant to work with it, so the selection, the
     /// armed digit and the player's colors still show.
@@ -93,6 +95,10 @@ struct BoardContext {
             links = m.links
             rays = m.rays
             rayNotes = GuideRays.sourceNotes(m.rays, digit: m.digit, values: values)
+            if let sh = m.shape {
+                shape = sh
+                rayNotes = GuideShapeView.notes(sh)
+            }
             return
         }
         if game.hint == nil, let g = game.guide, game.drillState == .searching {

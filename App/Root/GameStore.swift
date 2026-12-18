@@ -438,7 +438,7 @@ final class GameStore {
     /// Launch arguments run once per app launch (not per window).
     private static var appliedDebugArguments = false
 
-    /// Screenshot/test hooks: `-puzzle <81> [-prefill n [-wrong]] [-guided [moves]]`, `-demo <difficulty> [hintLevel] [-arm d]`,
+    /// Screenshot/test hooks: `-puzzle <81> [-prefill n [-wrong]] [-guided [moves] [-guidedTo technique]]`, `-demo <difficulty> [hintLevel] [-arm d]`,
     /// `-drill <technique> [-hint level]`. `-guided` turns guided mode on, and follows it `moves` moves in.
     func applyDebugArguments() async {
         guard !Self.appliedDebugArguments else { return }
@@ -467,6 +467,7 @@ final class GameStore {
             if args.contains("-guided") {
                 game?.setGuided(true)
                 if let n = value(after: "-guided").flatMap(Int.init) { game?.debugFollowGuide(n) }
+                if let t = value(after: "-guidedTo") { game?.debugFollowGuide(3000, until: t) }
             }
             return
         }
