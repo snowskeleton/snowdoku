@@ -72,10 +72,7 @@ struct HomeView: View {
             Section {
                 NavigationLink(value: PlayRoute.importPuzzle) {
                     Label {
-                        VStack(alignment: .leading) {
-                            Text("Import").font(.headline)
-                            Text("From a photo or screenshot").font(.subheadline).foregroundStyle(.secondary)
-                        }
+                        Text("Import").font(.headline)
                     } icon: {
                         Image(systemName: "camera")
                     }

@@ -25,19 +25,14 @@ struct DifficultyStatsView: View {
                                 systemImage: "chart.line.downtrend.xyaxis")
                 }
             }
-            Section {
-                if solves.isEmpty {
-                    Text("Your next solves will show here.")
-                        .foregroundStyle(.secondary)
-                } else {
-                    SolveTimeChart(solves: Array(solves.suffix(50)))
-                }
-            } header: {
-                Text("Solve times")
-            } footer: {
-                if !solves.isEmpty { Text("The line is your average over 5 solves.") }
-            }
             if !solves.isEmpty {
+                Section {
+                    SolveTimeChart(solves: Array(solves.suffix(50)))
+                } header: {
+                    Text("Solve times")
+                } footer: {
+                    Text("Line: 5-solve average")
+                }
                 Section("Per game") {
                     LabeledContent("Mistakes", value: Self.mean(solves.map { Double($0.mistakes) }),
                                    format: .number.precision(.fractionLength(1)))

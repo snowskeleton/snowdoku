@@ -56,12 +56,12 @@ final class GuidedModeTests: XCTestCase {
     func testTheCardHidesAndComesBack() {
         turnOn()
         XCTAssertTrue(instruction.waitForExistence(timeout: 5))
-        app.buttons["Hide the guide"].firstMatch.tap()
+        app.buttons["Hide guide"].firstMatch.tap()
         XCTAssertFalse(instruction.waitForExistence(timeout: 1))
-        XCTAssertEqual(app.buttons["guideButton"].label, "Show the guide")
+        XCTAssertEqual(app.buttons["guideButton"].label, "Show guide")
         app.buttons["guideButton"].tap()
         XCTAssertTrue(instruction.waitForExistence(timeout: 5))
-        app.buttons["Stop guiding"].firstMatch.tap()
+        app.buttons["Stop"].firstMatch.tap()
         XCTAssertFalse(instruction.waitForExistence(timeout: 1))
         XCTAssertFalse(app.buttons["guideButton"].exists)
     }

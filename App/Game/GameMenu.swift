@@ -24,11 +24,11 @@ struct GameMenu<MenuLabel: View>: View {
                 }
             }
             Section {
-                Button(game.canUnfill ? "Unfill Notes" : "Fill Notes", systemImage: game.fillSymbol, action: game.fillNotes)
+                Button(game.canUnfill ? "Unfill" : "Fill", systemImage: game.fillSymbol, action: game.fillNotes)
                 Button(action: game.fillAllNotes) {
-                    Label("Fill All Notes", systemImage: "rectangle.grid.3x3")
+                    Label("Fill All", systemImage: "rectangle.grid.3x3")
                 }
-                Button("Clear All Notes", systemImage: "square.slash", role: .destructive, action: game.clearAllNotes)
+                Button("Clear Notes", systemImage: "square.slash", role: .destructive, action: game.clearAllNotes)
                     .disabled(!game.notes.contains { $0 != 0 })
             }
             Section {
@@ -37,7 +37,7 @@ struct GameMenu<MenuLabel: View>: View {
                         shuffle("Flip", "arrow.up.and.down.righttriangle.up.righttriangle.down", .flip)
                         shuffle("Mirror", "arrow.left.and.right.righttriangle.left.righttriangle.right", .mirror)
                         shuffle("Rotate", "rotate.right", .rotate)
-                        Button("Change Digits", systemImage: "textformat.123") {
+                        Button("Renumber", systemImage: "textformat.123") {
                             var rng = SystemRandomNumberGenerator()
                             apply(.relabel(using: &rng))
                         }
@@ -60,17 +60,17 @@ struct GameMenu<MenuLabel: View>: View {
         .menuIndicator(.hidden)
         .accessibilityLabel("Game menu")
         .disabled(game.isComplete)
-        .confirmationDialog("Guide you through this puzzle?", isPresented: $confirmingGuide, titleVisibility: .visible) {
+        .confirmationDialog("Guide?", isPresented: $confirmingGuide, titleVisibility: .visible) {
             Button("Guide Me") { setGuided(true) }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("The guide shows each move and you make it, one digit at a time. A guided game doesn't count toward your statistics.")
+            Text("Doesn't count toward stats.")
         }
-        .confirmationDialog("Restart this puzzle?", isPresented: $confirmingRestart, titleVisibility: .visible) {
+        .confirmationDialog("Restart?", isPresented: $confirmingRestart, titleVisibility: .visible) {
             Button("Restart", role: .destructive) { withAnimation { game.restart() } }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Clears every digit and note you entered. The clock keeps running.")
+            Text("The clock keeps running.")
         }
         #if os(iOS)
         .sheet(isPresented: $showingSettings, onDismiss: game.resumeClock) {

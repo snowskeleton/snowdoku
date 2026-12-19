@@ -13,9 +13,6 @@ struct ImportSourcesView: View {
                     .font(.system(size: 56))
                     .foregroundStyle(.tint)
                     .accessibilityHidden(true)
-                Text("Snowdoku reads the puzzle from a photo or screenshot. You can fix mistakes before you play.")
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(.secondary)
                 if let m = draft.message {
                     Label(m, systemImage: "exclamationmark.triangle")
                         .font(.subheadline)
@@ -30,15 +27,15 @@ struct ImportSourcesView: View {
                         .frame(maxWidth: .infinity)
                         .accessibilityIdentifier("import.paste")
                     if let take = sources.takePhoto {
-                        source("Take Photo", "camera", id: "import.camera", take)
+                        source("Camera", "camera", id: "import.camera", take)
                     }
-                    source("Choose Photo", "photo.on.rectangle", id: "import.photos", sources.choosePhoto)
-                    source("Choose File…", "folder", id: "import.file", sources.chooseFile)
+                    source("Photos", "photo.on.rectangle", id: "import.photos", sources.choosePhoto)
+                    source("Files", "folder", id: "import.file", sources.chooseFile)
                     source("Type It In", "keyboard", id: "import.type", draft.startBlank)
                 }
                 .frame(maxWidth: 320)
                 #if os(macOS)
-                Text("Or drop or paste an image here.")
+                Text("Drop or paste")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                 #endif

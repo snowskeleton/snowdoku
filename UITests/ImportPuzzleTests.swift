@@ -16,7 +16,7 @@ final class ImportPuzzleTests: XCTestCase {
         let row = app.buttons["importPuzzle"]
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         row.tap()
-        XCTAssertTrue(app.navigationBars["Import Puzzle"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Import"].waitForExistence(timeout: 5))
         return app
     }
 

@@ -30,16 +30,16 @@ final class TechniqueSearchTests: XCTestCase {
         XCTAssertTrue(learn.waitForExistence(timeout: 10))
         learn.tap()
         XCTAssertTrue(app.navigationBars["X-Wing"].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["Play a puzzle that needs it"].exists, "no practice buttons mid-game")
+        XCTAssertFalse(app.buttons["Puzzle"].exists, "no practice buttons mid-game")
         app.buttons["Done"].tap()
-        XCTAssertTrue(app.staticTexts["Find the next move: X-Wing"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Find: X-Wing"].waitForExistence(timeout: 5))
     }
 
     func testNudgeDoesNotNameTheTechnique() {
         let app = XCUIApplication.forTesting()
         app.launchArguments = ["-padLayout", "twoPads", "-drill", "xWing", "-hint", "0"]
         app.launch()
-        XCTAssertTrue(app.buttons["Show more"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["More"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["Learn X-Wing"].exists)
     }
 }

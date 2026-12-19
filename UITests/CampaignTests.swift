@@ -35,20 +35,21 @@ final class CampaignTests: XCTestCase {
         let app = XCUIApplication.forTesting()
         app.launchArguments = ["-padLayout", "twoPads", "-resetGames", "-resetCampaign", "-campaignPath", "fullHouse"]
         app.launch()
-        let lesson = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Lesson'")).firstMatch
+        // Not the back button, "Lessons".
+        let lesson = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Lesson' AND NOT label BEGINSWITH 'Lessons'")).firstMatch
         XCTAssertTrue(lesson.waitForExistence(timeout: 10))
         lesson.tap()
         XCTAssertTrue(app.staticTexts["Rows, columns, and boxes"].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["Learn it step by step"].exists)
-        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Drill: find'")).firstMatch.exists,
+        XCTAssertFalse(app.buttons["Lesson"].exists)
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label == 'Drill'")).firstMatch.exists,
                        "the lesson doesn't offer the technique page's practice buttons")
         let play = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Play: Tutorial'")).firstMatch
         app.scroll(to: play)
         play.tap()
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Row '")).firstMatch.waitForExistence(timeout: 15))
-        // The back button is named after the screen it returns to: the chapter, not the lesson.
-        let back = app.navigationBars.buttons["Full House"]
-        XCTAssertTrue(back.waitForExistence(timeout: 5), "leaving the board goes back to the chapter")
+        // Back goes to the chapter, not the lesson. iOS 27.3 labels the button "Back"; 27.2 named it after the chapter.
+        let back = app.navigationBars.buttons.matching(NSPredicate(format: "label == 'Full House' OR identifier == 'BackButton'")).firstMatch
+        XCTAssertTrue(back.waitForExistence(timeout: 5), "\(app.navigationBars.buttons.allElementsBoundByIndex.map { $0.label })")
         back.tap()
         XCTAssertTrue(app.navigationBars["Full House"].waitForExistence(timeout: 5))
     }
@@ -58,7 +59,7 @@ final class CampaignTests: XCTestCase {
         let app = XCUIApplication.forTesting()
         app.launchArguments = ["-padLayout", "twoPads", "-technique", "hiddenSingleBox"]
         app.launch()
-        let learn = app.buttons["Learn it step by step"]
+        let learn = app.buttons["Lesson"]
         XCTAssertTrue(learn.waitForExistence(timeout: 10))
         learn.tap()
         XCTAssertTrue(app.staticTexts["Follow one digit"].waitForExistence(timeout: 5))
@@ -69,7 +70,7 @@ final class CampaignTests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.staticTexts["General"].waitForExistence(timeout: 10))
         app.staticTexts["General"].tap()
-        XCTAssertTrue(app.navigationBars["Free Play"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["General"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Beginner,'")).firstMatch.exists)
     }
 }

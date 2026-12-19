@@ -27,28 +27,28 @@ final class FillOptionsTests: XCTestCase {
 
     func testFillTogglesFromTheMenu() {
         launch("onePad")
-        app.gameMenu("Fill Notes")
+        app.gameMenu("Fill")
         XCTAssertEqual(cell(2, 3).label, filled)
-        app.gameMenu("Unfill Notes")
+        app.gameMenu("Unfill")
         XCTAssertEqual(cell(2, 3).label, empty)
     }
 
     func testFillAllWhileUnfillIsOffered() {
         launch("onePad")
-        app.gameMenu("Fill Notes")
+        app.gameMenu("Fill")
         cell(2, 3).tap()
         app.buttons["Notes"].tap()
         app.buttons["Note 4"].tap()   // removes the 4
         XCTAssertEqual(cell(2, 3).label, "Row 2, column 3, notes 2 7")
-        app.gameMenu("Fill All Notes")
+        app.gameMenu("Fill All")
         XCTAssertEqual(cell(2, 3).label, filled)
     }
 
     func testClearAllRemovesEveryNoteTwoPads() {
         launch("twoPads")
-        app.gameMenu("Fill Notes")
+        app.gameMenu("Fill")
         XCTAssertEqual(cell(2, 3).label, filled)
-        app.gameMenu("Clear All Notes")
+        app.gameMenu("Clear Notes")
         XCTAssertEqual(cell(2, 3).label, empty)
         XCTAssertEqual(cell(9, 1).label, "Row 9, column 1, empty")
         app.buttons["Undo"].tap()

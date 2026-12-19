@@ -26,7 +26,7 @@ extension XCUIApplication {
     /// Fill (from the game menu): fills notes, or takes Fill's notes back out once they're in.
     func fill(file: StaticString = #filePath, line: UInt = #line) {
         buttons["Game menu"].firstMatch.tap()
-        let fill = buttons["Fill Notes"].firstMatch, unfill = buttons["Unfill Notes"].firstMatch
+        let fill = buttons["Fill"].firstMatch, unfill = buttons["Unfill"].firstMatch
         XCTAssertTrue(fill.waitForExistence(timeout: 5) || unfill.exists, "the game menu offers Fill", file: file, line: line)
         (fill.exists ? fill : unfill).tap()
     }

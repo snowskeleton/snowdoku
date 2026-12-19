@@ -21,7 +21,7 @@ final class HintPanelTests: XCTestCase {
         let boardFrame = board.frame
         let firstKey = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '1,'")).firstMatch
         app.buttons["Hint"].firstMatch.tap()
-        let more = app.buttons["Show more"]
+        let more = app.buttons["More"]
         XCTAssertTrue(more.waitForExistence(timeout: 5), "hint panel is open", file: file, line: line)
         for reveal in 0..<3 {
             if reveal > 0 { more.tap() }
@@ -42,7 +42,7 @@ final class HintPanelTests: XCTestCase {
         app.buttons["Hint"].firstMatch.tap()
         let nudge = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'There are ' AND label CONTAINS 'moves that place a digit'")).firstMatch
         XCTAssertTrue(nudge.waitForExistence(timeout: 5), "the nudge counts where the move applies")
-        app.buttons["Show more"].tap()
+        app.buttons["More"].tap()
         let technique = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Try ' AND label CONTAINS 'There are '")).firstMatch
         XCTAssertTrue(technique.waitForExistence(timeout: 5), "the technique level counts its instances")
     }
@@ -64,7 +64,7 @@ final class HintPanelTests: XCTestCase {
         let text = app.staticTexts["hintText"]
         app.buttons["Hint"].firstMatch.tap()
         XCTAssertTrue(text.waitForExistence(timeout: 5))
-        app.buttons["Show more"].tap()
+        app.buttons["More"].tap()
         let shown = text.label
         for _ in 0..<2 {
             app.buttons["Close hint"].tap()
@@ -73,7 +73,7 @@ final class HintPanelTests: XCTestCase {
             XCTAssertTrue(text.waitForExistence(timeout: 5))
             XCTAssertEqual(text.label, shown, "the reopened hint is at the level the player reached")
         }
-        while app.buttons["Show more"].exists { app.buttons["Show more"].tap() }
+        while app.buttons["More"].exists { app.buttons["More"].tap() }
         app.buttons["Apply"].tap()
         XCTAssertTrue(app.staticTexts["Solved!"].waitForExistence(timeout: 5))
         let summary = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '1 hint'")).firstMatch
@@ -100,11 +100,11 @@ final class HintPanelTests: XCTestCase {
         app.buttons["Hint"].firstMatch.tap()
         XCTAssertTrue(text(app, containing: "missing notes they need").waitForExistence(timeout: 5), "the hint says notes are unfinished")
         XCTAssertFalse(text(app, containing: "you need is missing: ").exists)
-        app.buttons["Show more"].tap()
+        app.buttons["More"].tap()
         XCTAssertTrue(text(app, containing: "Look at box 1.").waitForExistence(timeout: 5))
-        app.buttons["Show more"].tap()
+        app.buttons["More"].tap()
         XCTAssertTrue(text(app, containing: "Look at r1c3.").waitForExistence(timeout: 5))
-        app.buttons["Show more"].tap()
+        app.buttons["More"].tap()
         XCTAssertTrue(text(app, containing: "Box 1 is missing notes: r1c3 needs 2 and 4.").waitForExistence(timeout: 5))
         app.buttons["Add notes"].tap()
         XCTAssertEqual(cell(app, 1, 3).label, "Row 1, column 3, notes 1 2 4")

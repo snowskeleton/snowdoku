@@ -13,16 +13,12 @@ struct PlusView: View {
     var body: some View {
         Form {
             Section {
-                Label("No ads while you play", systemImage: "rectangle.slash")
-            } footer: {
-                Text("Snowdoku Plus takes the banner off every puzzle screen.")
+                Label("Remove all ads", systemImage: "rectangle.slash")
             }
             if plus.isActive {
                 Section {
                     Label(Plus.thanks, systemImage: "checkmark.seal.fill")
                     Button("Manage Subscription") { showManage = true }
-                } footer: {
-                    Text("Change plans or cancel in your App Store account.")
                 }
             } else {
                 Section {
@@ -52,8 +48,6 @@ struct PlusView: View {
                     }
                 }
                 .disabled(restoring)
-            } footer: {
-                Text("Subscribed on another device? This finds it.")
             }
             Section {
                 Link("Terms of Use", destination: URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!)

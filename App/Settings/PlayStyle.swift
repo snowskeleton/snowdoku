@@ -24,9 +24,9 @@ enum PlayStyle: String, CaseIterable, Identifiable {
         case .pencilAndPaper:
             "No help. Just you and the grid."
         case .classic:
-            "Highlights, mistakes in red, and notes that clear when you place a digit."
+            "Highlights, mistakes, auto-update notes."
         case .smart:
-            "Classic, plus Smart Entry: tap notes, and the last one left goes in."
+            "Classic plus Smart Entry."
         }
     }
 

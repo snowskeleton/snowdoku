@@ -32,7 +32,7 @@ final class SavedGamesTests: XCTestCase {
     /// Opens Free Play from Home.
     func openFreePlay(_ app: XCUIApplication) {
         app.staticTexts["General"].tap()
-        XCTAssertTrue(app.navigationBars["Free Play"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["General"].waitForExistence(timeout: 5))
     }
 
     /// Starts a level from Free Play (tier, then level) and waits for the board.
@@ -51,7 +51,7 @@ final class SavedGamesTests: XCTestCase {
     /// Back from the board to Free Play, through the tier's level list.
     func backToFreePlay(_ app: XCUIApplication, from tier: String) {
         back(app, to: tier)
-        back(app, to: "Free Play")
+        back(app, to: "General")
     }
 
     /// Back from Free Play to Home.
@@ -141,7 +141,7 @@ final class SavedGamesTests: XCTestCase {
         back(app, to: "Easy")
         XCTAssertTrue(app.buttons["level.easy1"].label.contains("In progress"), app.buttons["level.easy1"].label)
         XCTAssertTrue(app.buttons["level.easy2"].label.contains("In progress"), app.buttons["level.easy2"].label)
-        back(app, to: "Free Play")
+        back(app, to: "General")
         XCTAssertTrue(app.buttons["tier.Easy"].label.contains("2 in progress"), app.buttons["tier.Easy"].label)
 
         // Saved games survive a relaunch.
@@ -175,7 +175,7 @@ final class SavedGamesTests: XCTestCase {
         back(app, to: "Medium")
         XCTAssertTrue(app.buttons["level.medium3"].label.contains("In progress"), app.buttons["level.medium3"].label)
         XCTAssertFalse(app.buttons["level.medium1"].label.contains("In progress"))
-        back(app, to: "Free Play")
+        back(app, to: "General")
         XCTAssertTrue(app.buttons["tier.Medium"].label.contains("In progress"), app.buttons["tier.Medium"].label)
     }
 

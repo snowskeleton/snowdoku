@@ -28,7 +28,7 @@ struct HintPanel: View {
                 }
                 HStack {
                     if h.steps, h.level < .answer {
-                        Button("Show more", action: showMore)
+                        Button("More", action: showMore)
                             .buttonStyle(.bordered)
                     }
                     // Once the hint names the technique, link to its page.

@@ -48,7 +48,7 @@ struct GameInputArea: View {
         }
         .overlay(alignment: .top) {
             if game.canAutoComplete && game.hint == nil {
-                Button("Finish puzzle", systemImage: "wand.and.stars", action: finish)
+                Button("Finish", systemImage: "wand.and.stars", action: finish)
                     .font(.headline)
                     .buttonStyle(.borderedProminent)
                     .buttonBorderShape(.capsule)

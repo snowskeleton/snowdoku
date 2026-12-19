@@ -29,7 +29,7 @@ struct EntrySettingsView: View {
 
     var styleFooter: String {
         switch style.wrappedValue {
-        case .smart: "Tap to add notes. When only one digit can fit in a cell, tapping that digit places it."
+        case .smart: SmartEntryExamples.summary
         case .modeSwitch:
             noteNotation == .auto
                 ? "Keys beside the digits switch between digits and notes."
@@ -53,9 +53,7 @@ struct EntrySettingsView: View {
             }
             if smartEntry {
                 Section {
-                    NavigationLink("Smart Entry options", value: SettingsRoute.smartEntry)
-                } footer: {
-                    Text("What Smart Entry can use to rule digits out, with examples.")
+                    NavigationLink("Customize", value: SettingsRoute.smartEntry)
                 }
             }
 
@@ -101,8 +99,6 @@ struct EntrySettingsView: View {
             }
             Section {
                 Toggle("Skip rule conflicts", isOn: $skipsClashes)
-            } footer: {
-                Text("A drag skips cells whose row, column or box already has that digit.")
             }
             .disabled(!dragNotes)
 
@@ -122,17 +118,15 @@ struct EntrySettingsView: View {
             Section {
                 Toggle("Dynamic grid sizing", isOn: $adaptiveTaps)
             } footer: {
-                Text("With a digit chosen, a tap near a cell's edge can go to the cell next to it, if that cell has the digit as a note.")
+                Text("Taps near an edge go to the likelier cell.")
             }
             #endif
 
             if showsPointerSettings {
                 Section {
-                    Toggle("Shift-click enters a note", isOn: $shiftClickNotes)
+                    Toggle("Shift-click notes", isOn: $shiftClickNotes)
                 } header: {
                     Text("Mouse and trackpad")
-                } footer: {
-                    Text("Shift-click a cell to add the chosen digit as a note.")
                 }
             }
         }

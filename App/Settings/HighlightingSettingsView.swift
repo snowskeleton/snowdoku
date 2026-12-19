@@ -22,7 +22,7 @@ struct HighlightingSettingsView: View {
                 Text("Shades every cell with the same digit.")
             }
             Section {
-                Toggle("Notes with that digit", isOn: $highlightNotes)
+                Toggle("Matching notes", isOn: $highlightNotes)
                 HighlightExampleView(kind: .notes)
             } footer: {
                 Text("Shades cells that have the digit in their notes.")

@@ -66,7 +66,7 @@ struct DrillPanel: View {
         case .tutorial(let counted):
             guard let (ch, i) = tutorial else { return nil }
             let total = CampaignChapter.tutorialSolves
-            if !counted { return "Doesn't count (a hint). Find one more on your own." }
+            if !counted { return "Hint used. Find one more." }
             return tutorialDone ? "Tutorial done!" : "\(min(campaign.tutorialSolves(ch, i), total)) of \(total)."
         case .race(let r, let finished, let best, let penalty):
             let extra = penalty > 0 ? " (+\(Int(penalty)) s)" : ""

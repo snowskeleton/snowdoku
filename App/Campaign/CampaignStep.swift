@@ -135,10 +135,10 @@ extension CampaignChapter {
 
     func subtitle(for step: CampaignStep) -> String {
         switch step {
-        case .tutorial: "\(Self.tutorialSolves) puzzles, less help each time"
-        case .race: "Find \(CampaignProgress.raceLength) as fast as you can"
-        case .boss: "Win with no hints to finish"
-        case .endless: "As many as you like"
+        case .tutorial: "\(Self.tutorialSolves) puzzles"
+        case .race: "\(CampaignProgress.raceLength), timed"
+        case .boss: "No hints"
+        case .endless: ""
         case .retired: ""
         }
     }
