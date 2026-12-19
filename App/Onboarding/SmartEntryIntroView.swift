@@ -14,7 +14,7 @@ struct SmartEntryIntroView: View {
         if args.contains("-smartEntryIntro") { return true }
         if ProcessInfo.processInfo.environment["SNOWDOKU_SKIP_INTRO"] != nil { return false }
         let screens: Set = ["-demo", "-puzzle", "-drill", "-campaign", "-campaignPath", "-lesson", "-technique",
-                            "-techniquesTab", "-statsTab", "-whatsNew", "-smartEntryPage", "-plusPage", "-dumpLessons", "-replay",
+                            "-techniquesTab", "-statsTab", "-whatsNew", "-smartEntryPage", "-plusPage", "-settingsPage", "-dumpLessons", "-replay",
                             "-importPage", "-importImage"]
         if args.contains(where: screens.contains) { return false }
         #endif
@@ -30,18 +30,17 @@ struct SmartEntryIntroView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section {
+            GlassPage(spacing: 24) {
+                GlassSection {
                     Text(SmartEntryExamples.summary)
                         .font(.body)
+                        .glassRow()
                 }
                 SmartEntryExamples()
-                Section {
-                    SmartEntryPracticeView()
-                } header: {
-                    Text("Try it yourself")
+                GlassSection(title: "Try it yourself") {
+                    SmartEntryPracticeView().glassRow()
                 }
-                Section {
+                VStack(spacing: 12) {
                     Button {
                         smartEntry = true
                         Metrics.introFinished(customize: false)
@@ -53,8 +52,6 @@ struct SmartEntryIntroView: View {
                     }
                     .glassProminentButton()
                     .controlSize(.large)
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets())
                     Button {
                         Metrics.introFinished(customize: true)
                         dismiss()
@@ -63,15 +60,15 @@ struct SmartEntryIntroView: View {
                         Text("Customize")
                             .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.borderless)
-                    .listRowBackground(Color.clear)
-                } footer: {
+                    .glassButton()
+                    .controlSize(.large)
                     Text("Change it any time in Settings → Entry.")
-                        .frame(maxWidth: .infinity)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
                 }
+                .frame(maxWidth: .infinity)
             }
-            .formStyle(.grouped)
             .navigationTitle("Meet Smart Entry")
             #if os(iOS)
             // A large title is cut off at the accessibility text sizes; the inline one fits.

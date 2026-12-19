@@ -6,16 +6,18 @@ struct PlayStylePicker: View {
     @State private var current = PlayStyle.current()
 
     var body: some View {
-        Section {
-            Picker("Play style", selection: Binding(get: { current }, set: { style in
-                style?.apply()
-                current = PlayStyle.current()
-            })) {
-                ForEach(PlayStyle.allCases) { Text($0.label).tag(PlayStyle?.some($0)) }
-                if current == nil { Text("Custom").tag(PlayStyle?.none) }
+        GlassSection(footer: current?.summary ?? "Your own mix.") {
+            LabeledContent("Play style") {
+                Picker("Play style", selection: Binding(get: { current }, set: { style in
+                    style?.apply()
+                    current = PlayStyle.current()
+                })) {
+                    ForEach(PlayStyle.allCases) { Text($0.label).tag(PlayStyle?.some($0)) }
+                    if current == nil { Text("Custom").tag(PlayStyle?.none) }
+                }
+                .labelsHidden()
             }
-        } footer: {
-            Text(current?.summary ?? "Your own mix.")
+            .glassRow()
         }
         .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification).receive(on: RunLoop.main)) { _ in
             current = PlayStyle.current()

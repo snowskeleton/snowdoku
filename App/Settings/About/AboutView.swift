@@ -5,44 +5,43 @@ struct AboutView: View {
     @State private var showWhatsNew = false
 
     var body: some View {
-        Form {
-            Section {
-                VStack(spacing: 4) {
-                    Text("Snowdoku")
-                        .font(.largeTitle.bold())
-                    Text("Version \(Changelog.currentVersion)")
-                    Text("By Isaac Lyons")
-                    if let copyright = Bundle.main.object(forInfoDictionaryKey: "NSHumanReadableCopyright") as? String {
-                        Text(copyright)
-                            .foregroundStyle(.secondary)
-                    }
+        GlassPage(spacing: 24) {
+            VStack(spacing: 4) {
+                Text("Snowdoku")
+                    .font(.largeTitle.bold())
+                Text("Version \(Changelog.currentVersion)")
+                Text("By Isaac Lyons")
+                if let copyright = Bundle.main.object(forInfoDictionaryKey: "NSHumanReadableCopyright") as? String {
+                    Text(copyright)
+                        .foregroundStyle(.secondary)
                 }
-                .font(.subheadline)
-                .frame(maxWidth: .infinity)
-                .listRowBackground(Color.clear)
             }
-            Section {
+            .font(.subheadline)
+            .frame(maxWidth: .infinity)
+            GlassSection {
                 Button {
                     showWhatsNew = true
                 } label: {
-                    Label("What's New", systemImage: "gift")
+                    RowLabel("What's New", systemImage: "gift")
                 }
-                NavigationLink {
-                    PrivacyPolicyView()
-                } label: {
-                    Label("Privacy Policy", systemImage: "checkmark.shield")
+                Group {
+                    NavigationLink {
+                        PrivacyPolicyView()
+                    } label: {
+                        RowLabel("Privacy Policy", systemImage: "checkmark.shield")
+                    }
+                    NavigationLink {
+                        LicensesView()
+                    } label: {
+                        RowLabel("Licenses", systemImage: "doc.text")
+                    }
                 }
-                NavigationLink {
-                    LicensesView()
-                } label: {
-                    Label("Licenses", systemImage: "doc.text")
-                }
+                .buttonStyle(GlassRowStyle(chevron: true))
                 Link(destination: URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!) {
-                    Label("Terms of Use", systemImage: "scroll")
+                    RowLabel("Terms of Use", systemImage: "scroll")
                 }
             }
         }
-        .formStyle(.grouped)
         .navigationTitle("About")
         .sheet(isPresented: $showWhatsNew) { WhatsNewView() }
     }

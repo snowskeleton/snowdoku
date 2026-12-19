@@ -4,8 +4,19 @@ import SwiftUI
 /// footer. Buttons and links in it are rows (`GlassRowStyle`); anything else takes `glassRow()`.
 struct GlassSection<Content: View>: View {
     var title: String?
-    var footer: String?
+    var footer: Text?
     @ViewBuilder var content: Content
+
+    init(title: String? = nil, footer: String? = nil, @ViewBuilder content: () -> Content) {
+        self.init(title: title, footerText: footer.map { Text($0) }, content: content)
+    }
+
+    /// A footer that's already text (a localized key).
+    init(title: String? = nil, footerText: Text?, @ViewBuilder content: () -> Content) {
+        self.title = title
+        self.footer = footerText
+        self.content = content()
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -25,10 +36,11 @@ struct GlassSection<Content: View>: View {
                 }
             }
             .buttonStyle(GlassRowStyle())
+            .toggleStyle(.switch)
             .clipShape(.rect(cornerRadius: GlassSection.radius))
             .glassPanel(cornerRadius: GlassSection.radius)
             if let footer {
-                Text(footer)
+                footer
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, 16)

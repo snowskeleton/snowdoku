@@ -7,19 +7,16 @@ struct SmartEntryView: View {
 
     var body: some View {
         ScrollViewReader { proxy in
-            Form {
-                Section {
-                    Text(SmartEntryExamples.summary)
+            GlassPage(spacing: 24) {
+                GlassSection {
+                    Text(SmartEntryExamples.summary).glassRow()
                 }
-                Section {
-                    ForEach(SmartEntryLogicOption.allCases) { SmartEntryLogicToggle($0) }
-                } header: {
-                    Text("Techniques")
+                GlassSection(title: "Techniques") {
+                    ForEach(SmartEntryLogicOption.allCases) { SmartEntryLogicToggle($0).glassRow() }
                 }
                 .disabled(!smartEntry)
                 SmartEntryExamples()
             }
-            .formStyle(.grouped)
             #if DEBUG
             // -smartEntryPage bottom: open scrolled down, to screenshot the last demo.
             .task {

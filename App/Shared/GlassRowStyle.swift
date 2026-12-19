@@ -15,7 +15,6 @@ struct GlassRowStyle: ButtonStyle {
                     .foregroundStyle(.tertiary)
             }
         }
-        .foregroundStyle(.primary)
         .glassRow()
         .contentShape(.rect)
         .background(configuration.isPressed ? AnyShapeStyle(.fill.tertiary) : AnyShapeStyle(.clear))
