@@ -8,47 +8,38 @@ struct HomeView: View {
     @Environment(CampaignProgress.self) private var campaign
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 12) {
-                #if os(iOS)
-                if Plus.shared.isActive {
-                    Text(Plus.thanks)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 4)
-                }
-                #endif
-                if let action = store.continueAction {
-                    Button { Task { await store.performContinue() } } label: {
-                        tile("Continue", subtitle(action), icon: "play.fill")
-                    }
-                    .buttonStyle(HomeTileStyle(prominent: true))
-                    .accessibilityIdentifier("continue")
-                }
-                Button(action: startDaily) {
-                    tile("Daily", dailySubtitle, icon: stats.dailyDone ? "checkmark.circle.fill" : "calendar",
-                         iconColor: stats.dailyDone ? .green : .accentColor)
-                }
-                NavigationLink(value: PlayRoute.campaign) {
-                    tile("Lessons", campaignSubtitle, icon: "map", chevron: true)
-                }
-                NavigationLink(value: PlayRoute.freePlay) {
-                    tile("General", nil, icon: "square.grid.3x3", chevron: true)
-                }
-                NavigationLink(value: PlayRoute.importPuzzle) {
-                    tile("Import", nil, icon: "camera", chevron: true)
-                }
-                .accessibilityIdentifier("importPuzzle")
+        GlassPage {
+            #if os(iOS)
+            if Plus.shared.isActive {
+                Text(Plus.thanks)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 4)
             }
-            .buttonStyle(HomeTileStyle())
-            .labelStyle(HomeRowLabelStyle())
-            .glassGroup()
-            .padding()
-            .frame(maxWidth: 600)
-            .frame(maxWidth: .infinity)
+            #endif
+            if let action = store.continueAction {
+                Button { Task { await store.performContinue() } } label: {
+                    TileLabel(title: "Continue", subtitle: subtitle(action), icon: "play.fill")
+                }
+                .buttonStyle(GlassTileStyle(prominent: true))
+                .accessibilityIdentifier("continue")
+            }
+            Button(action: startDaily) {
+                TileLabel(title: "Daily", subtitle: dailySubtitle, icon: stats.dailyDone ? "checkmark.circle.fill" : "calendar",
+                          iconColor: stats.dailyDone ? .green : nil)
+            }
+            NavigationLink(value: PlayRoute.campaign) {
+                TileLabel(title: "Lessons", subtitle: campaignSubtitle, icon: "map", chevron: true)
+            }
+            NavigationLink(value: PlayRoute.freePlay) {
+                TileLabel(title: "General", icon: "square.grid.3x3", chevron: true)
+            }
+            NavigationLink(value: PlayRoute.importPuzzle) {
+                TileLabel(title: "Import", icon: "camera", chevron: true)
+            }
+            .accessibilityIdentifier("importPuzzle")
         }
-        .background { HomeBackground() }
+        .buttonStyle(GlassTileStyle())
         .navigationTitle("Snowdoku")
         .onAppear {
             store.reloadSaved()
@@ -56,30 +47,6 @@ struct HomeView: View {
         }
         .onDisappear { GameCenter.shared.showAccessPoint(false) }
         .onChange(of: GameCenter.shared.isAuthenticated) { _, _ in GameCenter.shared.showAccessPoint(true) }
-    }
-
-    /// A tile's insides: icon, name, an optional line under it, and a chevron for a page.
-    func tile(_ title: String, _ subtitle: String?, icon: String, iconColor: Color? = nil, chevron: Bool = false) -> some View {
-        HStack {
-            Label {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(.headline)
-                    if let subtitle {
-                        Text(subtitle).font(.subheadline).opacity(0.75)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            } icon: {
-                Image(systemName: icon)
-                    .font(.title3)
-                    .foregroundStyle(iconColor.map(AnyShapeStyle.init) ?? AnyShapeStyle(.tint))
-            }
-            if chevron {
-                Image(systemName: "chevron.right")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.tertiary)
-            }
-        }
     }
 
     func subtitle(_ a: GameStore.ContinueAction) -> String {

@@ -22,7 +22,7 @@ struct SummaryTile: View {
         }
         .frame(minWidth: 116, maxWidth: .infinity, alignment: .leading)
         .padding(12)
-        .background(.fill.quaternary, in: RoundedRectangle(cornerRadius: 12))
+        .glassPanel(cornerRadius: 20)
         .accessibilityElement(children: .combine)
     }
 }

@@ -8,37 +8,32 @@ struct FreePlayView: View {
     @State private var newGame = NewGameChoice()
 
     var body: some View {
-        List {
+        GlassPage {
             ForEach(GameStore.playable, id: \.self) { d in
                 if Level.levels(in: d).count > 1 {
-                    NavigationLink(value: PlayRoute.freePlayTier(d)) { row(d) }
+                    NavigationLink(value: PlayRoute.freePlayTier(d)) { tile(d, chevron: true) }
                         .accessibilityIdentifier("tier.\(d.name)")
                 } else {
-                    Button { newGame.tap(.level(Level.first(in: d)), store: store) } label: { row(d) }
+                    Button { newGame.tap(.level(Level.first(in: d)), store: store) } label: { tile(d, chevron: false) }
                         .accessibilityIdentifier("tier.\(d.name)")
                 }
             }
         }
+        .buttonStyle(GlassTileStyle())
         .navigationTitle("General")
         .onAppear(perform: store.reloadSaved)
         .newGameDialog($newGame, store: store)
     }
 
-    func row(_ d: Difficulty) -> some View {
-        HStack(alignment: .firstTextBaseline) {
-            VStack(alignment: .leading) {
-                Text(d.name).font(.headline)
-                Text(subtitle(d)).font(.caption).foregroundStyle(.secondary).lineLimit(2)
-            }
-            Spacer(minLength: 8)
-            let inProgress = store.savedGames(in: d)
-            if inProgress.count > 1 {
-                Text("\(inProgress.count) in progress").font(.caption).foregroundStyle(.secondary)
-            } else if let s = inProgress.first {
-                Text("In progress · \(formatTime(s.record.elapsed))")
-                    .font(.caption).foregroundStyle(.secondary)
-            }
-        }
+    func tile(_ d: Difficulty, chevron: Bool) -> some View {
+        TileLabel(title: d.name, subtitle: subtitle(d), status: status(d), chevron: chevron)
+    }
+
+    /// The tier's games in progress.
+    func status(_ d: Difficulty) -> String? {
+        let inProgress = store.savedGames(in: d)
+        if inProgress.count > 1 { return "\(inProgress.count) in progress" }
+        return inProgress.first.map { "In progress · \(formatTime($0.record.elapsed))" }
     }
 
     func subtitle(_ d: Difficulty) -> String {
@@ -55,35 +50,21 @@ struct FreePlayLevelsView: View {
     @State private var newGame = NewGameChoice()
 
     var body: some View {
-        List {
-            Section {
-                Button { newGame.tap(.all(tier), store: store) } label: {
-                    VStack(alignment: .leading) {
-                        Text("All").font(.headline)
-                        Text("Any").font(.caption).foregroundStyle(.secondary).lineLimit(2)
-                    }
-                }
-                .accessibilityIdentifier("level.\(tier.name.lowercased()).all")
+        GlassPage {
+            Button { newGame.tap(.all(tier), store: store) } label: {
+                TileLabel(title: "All", subtitle: "Any")
             }
-            Section {
-                ForEach(GameStore.playableLevels(tier), id: \.self) { l in
-                    Button { newGame.tap(.level(l), store: store) } label: {
-                        HStack(alignment: .firstTextBaseline) {
-                            VStack(alignment: .leading) {
-                                Text(l.name).font(.headline)
-                                Text("Adds \(l.blurb)").font(.caption).foregroundStyle(.secondary).lineLimit(2)
-                            }
-                            Spacer(minLength: 8)
-                            if let s = store.savedGame(.random(l)) {
-                                Text("In progress · \(formatTime(s.record.elapsed))")
-                                    .font(.caption).foregroundStyle(.secondary)
-                            }
-                        }
-                    }
-                    .accessibilityIdentifier("level.\(l.rawValue)")
+            .accessibilityIdentifier("level.\(tier.name.lowercased()).all")
+            .padding(.bottom, 12)
+            ForEach(GameStore.playableLevels(tier), id: \.self) { l in
+                Button { newGame.tap(.level(l), store: store) } label: {
+                    TileLabel(title: l.name, subtitle: "Adds \(l.blurb)",
+                              status: store.savedGame(.random(l)).map { "In progress · \(formatTime($0.record.elapsed))" })
                 }
+                .accessibilityIdentifier("level.\(l.rawValue)")
             }
         }
+        .buttonStyle(GlassTileStyle())
         .navigationTitle(tier.name)
         .onAppear(perform: store.reloadSaved)
         .newGameDialog($newGame, store: store)

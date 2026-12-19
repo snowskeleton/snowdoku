@@ -120,6 +120,13 @@ struct RootView: View {
                 playPath = [.campaign]
                 if i + 1 < args.count, CampaignChapter.named(args[i + 1]) != nil { playPath.append(.chapter(args[i + 1])) }
             }
+            // `-freePlay [tier]`: open General, or a tier's levels.
+            if let i = args.firstIndex(of: "-freePlay") {
+                playPath = [.freePlay]
+                if i + 1 < args.count, let d = Difficulty.allCases.first(where: { $0.name.lowercased() == args[i + 1] }) {
+                    playPath.append(.freePlayTier(d))
+                }
+            }
             if args.contains("-dumpLessons") { LessonDump.run() }
             if args.contains("-importPage") || args.contains("-importImage") { playPath = [.importPuzzle] }
             // `-lesson <chapterId>`: open a chapter's lesson.

@@ -7,10 +7,11 @@ struct ChapterView: View {
     @Environment(GameStore.self) private var store
 
     var body: some View {
-        List {
-            Section {
+        GlassPage(spacing: 24) {
+            GlassSection {
                 Text(chapter.lead.summary)
                     .font(.subheadline)
+                    .glassRow()
                 NavigationLink(value: PlayRoute.lesson(chapter.id)) {
                     Label {
                         VStack(alignment: .leading, spacing: 2) {
@@ -22,8 +23,9 @@ struct ChapterView: View {
                         Image(systemName: "book.fill").foregroundStyle(Color.accentColor)
                     }
                 }
+                .buttonStyle(GlassRowStyle(chevron: true))
             }
-            Section("Levels") {
+            GlassSection(title: "Levels") {
                 ForEach(chapter.steps, id: \.self) { step in
                     Button { Task { await store.playCampaign(chapter, step) } } label: {
                         CampaignStepRow(chapter: chapter, step: step)

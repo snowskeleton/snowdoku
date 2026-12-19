@@ -7,11 +7,12 @@ struct TechniqueSkillsView: View {
 
     var body: some View {
         let tiers = Dictionary(grouping: skills.keys, by: \.difficulty)
-        List {
+        GlassPage(spacing: 24) {
             ForEach(Difficulty.allCases.filter { tiers[$0] != nil }, id: \.self) { d in
-                Section(d.name) {
+                GlassSection(title: d.name) {
                     ForEach(tiers[d]!.sorted(), id: \.self) { t in
                         TechniqueSkillRow(technique: t, skill: skills[t]!)
+                            .buttonStyle(GlassRowStyle(chevron: true))
                     }
                 }
             }

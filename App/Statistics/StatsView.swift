@@ -13,42 +13,40 @@ struct StatsView: View {
     }
 
     var body: some View {
-        List {
+        GlassPage(spacing: 24) {
             if !store.isEmpty {
-                Section {
-                    SummaryTiles {
-                        SummaryTile(title: "Solved", value: stats.completed.values.reduce(0, +).formatted(),
-                                    systemImage: "checkmark.circle")
-                        SummaryTile(title: "Time played", value: formatTime(stats.totalTime.values.reduce(0, +)),
-                                    systemImage: "clock")
-                        SummaryTile(title: "Daily streak", value: DailyStreaks.current(stats.dailyCompleted).formatted(),
-                                    systemImage: "flame")
-                        SummaryTile(title: "Longest streak", value: DailyStreaks.longest(stats.dailyCompleted).formatted(),
-                                    systemImage: "trophy")
-                    }
+                SummaryTiles {
+                    SummaryTile(title: "Solved", value: stats.completed.values.reduce(0, +).formatted(),
+                                systemImage: "checkmark.circle")
+                    SummaryTile(title: "Time played", value: formatTime(stats.totalTime.values.reduce(0, +)),
+                                systemImage: "clock")
+                    SummaryTile(title: "Daily streak", value: DailyStreaks.current(stats.dailyCompleted).formatted(),
+                                systemImage: "flame")
+                    SummaryTile(title: "Longest streak", value: DailyStreaks.longest(stats.dailyCompleted).formatted(),
+                                systemImage: "trophy")
                 }
-                Section("Daily puzzles") {
-                    DailyHeatmap(solved: stats.dailyCompleted)
-                    LabeledContent("Solved", value: stats.dailyCompleted.count, format: .number)
+                GlassSection(title: "Daily puzzles") {
+                    DailyHeatmap(solved: stats.dailyCompleted).glassRow()
+                    LabeledContent("Solved", value: stats.dailyCompleted.count, format: .number).glassRow()
                 }
             }
             if !played.isEmpty {
-                Section("By difficulty") {
-                    DifficultyChart(stats: stats)
+                GlassSection(title: "By difficulty") {
+                    DifficultyChart(stats: stats).glassRow()
                     ForEach(played, id: \.self) { d in
                         NavigationLink(value: d) {
                             LabeledContent(d.name) {
                                 Text("\(stats.completed[d] ?? 0) of \(stats.started[d] ?? 0)")
                             }
                         }
+                        .buttonStyle(GlassRowStyle(chevron: true))
                     }
                 }
             }
             if !stats.solves.isEmpty {
-                Section {
+                GlassSection(title: "Hardest technique needed") {
                     TechniqueBreakdown(solves: stats.solves)
-                } header: {
-                    Text("Hardest technique needed")
+                        .buttonStyle(GlassRowStyle(chevron: true))
                 }
             }
             TechniqueSkillSections(skills: stats.skills)

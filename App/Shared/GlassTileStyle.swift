@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// Home's buttons: full-width panes of glass that react to the touch. The prominent one (Continue)
+/// Tiles (Home, General): full-width panes of glass that react to the touch. The prominent one (Continue)
 /// is tinted with the accent color. Before Liquid Glass, rounded cards like a grouped list's.
-struct HomeTileStyle: ButtonStyle {
+struct GlassTileStyle: ButtonStyle {
     var prominent = false
 
     func makeBody(configuration: Configuration) -> some View {
@@ -25,11 +25,11 @@ struct HomeTileStyle: ButtonStyle {
         func body(content: Content) -> some View {
             if #available(iOS 26, macOS 26, *) {
                 content.glassEffect(prominent ? .regular.tint(.accentColor).interactive() : .regular.interactive(),
-                                    in: .rect(cornerRadius: HomeTileStyle.radius))
+                                    in: .rect(cornerRadius: GlassTileStyle.radius))
             } else {
                 content
                     .background(prominent ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.background.secondary),
-                                in: .rect(cornerRadius: HomeTileStyle.radius))
+                                in: .rect(cornerRadius: GlassTileStyle.radius))
                     .opacity(pressed ? 0.7 : 1)
             }
         }
