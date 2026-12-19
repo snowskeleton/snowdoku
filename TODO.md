@@ -25,13 +25,13 @@ Submitted for review Dec 13, 2026, 22:46 EST: build 22, tagged `v0.1`, released 
 
 ## Snowdoku Plus: next version (needs your RevenueCat and Apple accounts)
 
-**Hidden in 0.1** (Dec 13, 2026, the user's call, to release that night): `Plus.isOffered` is false, so there's no Settings row and RevenueCat never starts; the subscriptions weren't submitted. For the next version: set `isOffered` back to true, put back the privacy policy's Snowdoku Plus section (removed in the same commit), add the subscription sentence back to the App Store description and review notes, and tick both subscriptions on the version page before submitting (the API can't).
+**Hidden in 0.1** (Dec 13, 2026, the user's call, to release that night), **back on for 0.2** (Dec 19, 2026): `Plus.isOffered` is true again and the privacy policy's Snowdoku Plus section is back (it goes live on GitHub when `main` moves to 0.2, since the listing links the `main` copy). The 0.2 App Store version exists as a draft (Dec 19, 2026). Its description has the subscription sentence back and its review notes describe Plus (Dec 19, 2026). The notes still describe the 0.1 screen recording (no new one for 0.2, the user's call), but the file didn't carry over to the 0.2 version, and the API can't copy it: attach `Snowdoku-review-recording.mp4` again under App Review Information. Still to do before submitting 0.2: that, pick the build, and tick both subscriptions on the version page (the API can't).
 
 The subscription code is done (`App/Shared/Plus.swift`, `App/Settings/PlusView.swift`). Set up Dec 7, 2026: App Store Connect group **Snowdoku Plus** with `net.snowskeleton.snowdoku.plus.monthly` ($2.00, id 6844351363) and `.yearly` ($20.00, id 6844351430), both Ready to Submit with a review screenshot; RevenueCat project **Snowdoku** (`proj36432561`), app `app69a5677833`, entitlement `plus`, offering `default` (`$rc_monthly`, `$rc_annual`). Claude's RevenueCat helper: `~/.claude/skills/revenuecat/rc` (developer key in `~/.revenuecat/secret_key`).
 
 - [x] **In-App Purchase key in RevenueCat:** App Store Connect → Users and Access → Integrations → In-App Purchase → generate a key, then upload the `.p8` with its key ID and issuer ID in RevenueCat → Snowdoku → Apps → Snowdoku (App Store). RevenueCat can't verify real purchases without it.
 - [x] **App Store Server Notifications:** copy the URL from that RevenueCat app page into App Store Connect → App Information → App Store Server Notifications (production and sandbox), so renewals and cancellations reach RevenueCat right away.
-- [ ] **Paid Apps Agreement** active in App Store Connect → Business (with banking and tax), or the App Store won't sell the subscriptions.
+- [x] **Paid Apps Agreement** active in App Store Connect → Business (with banking and tax), or the App Store won't sell the subscriptions.
 - [x] **Listing text** (Dec 8, 2026): description with the Terms of Use and privacy links, keywords, promotional text and App Review notes saved to the 0.1 draft. App Review contact is filled in.
 - [ ] **First submission:** on the version page, add both subscriptions under In-App Purchases and Subscriptions before submitting; a first subscription can only go to review with an app version. The API refuses this (`FIRST_SUBSCRIPTION_MUST_BE_SUBMITTED_ON_VERSION`, even with the version in a draft review submission), so it's done in the web page. Screenshots (`Design/screenshots/`) and build 21 are on the 0.1 version (Dec 13, 2026); its release is set to happen automatically once approved.
 - [x] **App Store Connect → App Privacy:** add Purchases → Purchase History (app functionality, not tracking) for RevenueCat, alongside the ads' answers.
@@ -39,7 +39,7 @@ The subscription code is done (`App/Shared/Plus.swift`, `App/Settings/PlusView.s
 - [x] **Lapse:** cancel in the sandbox (renewals run fast there) and check the banner comes back after it expires and the app is relaunched.
 - [x] **Restore:** delete and reinstall, then Settings → Snowdoku Plus → Restore Purchases.
 - [x] **Switch plans:** Manage Subscription → monthly to yearly.
-- [ ] **TestFlight build:** buy again in a Release build (TestFlight uses the sandbox too, with real ad IDs).
+- [x] **TestFlight build:** skipped (Dec 19, 2026, the user's call): the sandbox purchase already worked.
 
 ## Game Center setup (needs your Apple account)
 
