@@ -27,7 +27,7 @@ struct GameInputArea: View {
         }
         .overlay(alignment: .bottom) {
             if game.hint != nil {
-                HintPanel(game: game)
+                HintPanel(game: game, maxHeight: height)
                     .fixedSize(horizontal: false, vertical: true)
                     .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
             }
@@ -42,7 +42,7 @@ struct GameInputArea: View {
         }
         .overlay(alignment: .bottom) {
             if game.drillState == .found && game.drill != nil && game.hint == nil && !game.isComplete {
-                DrillPanel(game: game)
+                DrillPanel(game: game, maxHeight: height)
                     .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
             }
         }

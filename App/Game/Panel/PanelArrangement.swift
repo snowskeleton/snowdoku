@@ -10,6 +10,9 @@ enum PanelArrangement {
     /// Space between keys of a block, and between blocks.
     static let keySpacing = 6.0
     static let blockSpacing = 12.0
+    /// How far keys may shrink below their height when the board needs the room: the board
+    /// takes its full size first, and the keys get what's left (`GameView`).
+    static let minimumKeyScale = 0.7
     /// The narrowest a key may get in each shape before the next shape is tried.
     static let minRowKey = 34.0
     static let minGridKey = 40.0

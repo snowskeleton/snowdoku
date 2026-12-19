@@ -59,13 +59,22 @@ import XCTest
         finish(app)
     }
 
-    /// The Smart Entry pad (big digits only) with the largest text size outside the accessibility sizes.
-    func testSmartPadWithLargeText() {
-        let app = launch(["-padLayout", "onePad", "-smartEntry", "YES", "-puzzle", Self.hard,
-                          "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXXL"])
+    /// The Smart Entry pad (big digits only) at the default text size, then at the largest
+    /// accessibility size: the board must be exactly as big (text size never shrinks it), and the
+    /// hint panel must still fit beside it at every level.
+    func testSmartPadWithLargestText() {
+        let args = ["-padLayout", "onePad", "-smartEntry", "YES", "-puzzle", Self.hard]
+        var app = launch(args)
+        var boards: [UIDeviceOrientation: CGRect] = [:]
         for o in orientations {
             turn(o)
-            let board = check(app, "smart pad, large text")
+            boards[o] = check(app, "smart pad")
+        }
+        app.terminate()
+        app = launch(args + ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        for o in orientations {
+            turn(o)
+            let board = check(app, "smart pad, largest text", board: boards[o])
             stepThroughHint(app, board: board)
         }
     }

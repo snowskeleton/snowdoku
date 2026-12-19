@@ -9,12 +9,14 @@ struct ActionKey: View {
     var on = false
     let action: () -> Void
     @Environment(\.isEnabled) private var isEnabled
+    /// Grows with the text size, up to what the key holds.
+    @ScaledMetric(relativeTo: .title2) private var iconSize = 22.0
 
     var body: some View {
         Button(action: action) {
             Image(systemName: systemImage)
-                .font(.title2)
-                .frame(maxWidth: .infinity, minHeight: height, maxHeight: height)
+                .font(.system(size: min(iconSize, height * 0.5)))
+                .frame(maxWidth: .infinity, minHeight: height * PanelArrangement.minimumKeyScale, maxHeight: height)
                 .opacity(isEnabled ? 1 : 0.35)
         }
         .buttonStyle(PadKeyStyle(armed: on, small: false, finished: false))

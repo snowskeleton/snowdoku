@@ -20,7 +20,6 @@ struct GameView: View {
                 HStack(spacing: 24) {
                     BoardView(game: game)
                     VStack(spacing: 16) {
-                        GameHeader(game: game)
                         Spacer(minLength: 0)
                         GameInputArea(game: game)
                     }
@@ -28,17 +27,18 @@ struct GameView: View {
                 }
                 .padding()
             } else {
+                // The board comes first: it takes the full width, or as much as fits above the
+                // controls at their smallest, and the controls shrink to fit under it (keys down
+                // to `ControlPanel.minimumKeyScale`). So nothing, text size included, shrinks the board.
                 VStack(spacing: 12) {
-                    GameHeader(game: game)
+                    Spacer(minLength: 0)
                     BoardView(game: game)
-                }
-                .padding(.horizontal)
-                .frame(maxHeight: .infinity)
-                // Controls and pads are pinned to the bottom; the board takes the rest.
-                .safeAreaInset(edge: .bottom) {
+                        .layoutPriority(2)
+                    Spacer(minLength: 0)
                     GameInputArea(game: game)
-                        .padding([.horizontal, .bottom])
+                        .layoutPriority(1)
                 }
+                .padding([.horizontal, .bottom])
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -54,6 +54,7 @@ struct GameView: View {
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
+        .toolbar { GameHeader(game: game) }
         .focusable()
         .focused($focused)
         .focusEffectDisabled()
