@@ -45,6 +45,8 @@ struct NotesView: View {
     func isShown(_ d: Int) -> Bool {
         let cand = Candidate(cell, d)
         return game.notes[cell] & Mask.bit(d) != 0 || roles[d] != nil || ctx.hintElims.contains(cand) || ctx.hintMissing.contains(cand) || isGhost(d)
+            // A ray's cause: a mark or lock the drawing names, noted or not.
+            || ctx.rayNotes[cand] != nil
     }
 
     /// A digit the hint's pattern counts on that this cell has lost: drawn faint, in a dashed outline.
