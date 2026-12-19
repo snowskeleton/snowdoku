@@ -12,6 +12,7 @@ struct ControlPanel: View {
     @AppStorage(PanelKeyOption.redo.key) private var showsRedo = true
     @AppStorage(PanelKeyOption.hint.key) private var showsHint = true
     @AppStorage(PanelKeyOption.highlight.key) private var showsHighlight = true
+    @Environment(\.panelBarInToolbar) private var barInToolbar
     /// Key heights stay the same at every text size (only what's drawn on them grows), so a large
     /// text size never takes room from the board.
     private let rowKeyHeight = 56.0
@@ -37,7 +38,7 @@ struct ControlPanel: View {
 
     func panel(_ arranged: PanelLayout, _ context: EntryInterpreter.Context) -> some View {
         VStack(spacing: 12) {
-            bar(arranged, context)
+            if !barInToolbar || !arranged.barActions.isEmpty { bar(arranged, context) }
             keys(arranged, context)
         }
         .frame(minWidth: arranged.minWidth)
@@ -47,7 +48,7 @@ struct ControlPanel: View {
         HStack(spacing: 4) {
             ForEach(arranged.barActions, id: \.self) { PanelItemView(game: game, item: $0, look: .bar, context: context) }
             Spacer()
-            ForEach(arranged.bar, id: \.self) { PanelItemView(game: game, item: $0, look: .bar, context: context) }
+            ForEach(barInToolbar ? [] : arranged.bar, id: \.self) { PanelItemView(game: game, item: $0, look: .bar, context: context) }
         }
         .font(.title3)
         // The bar's buttons are a fixed size; past this their icons would outgrow them.

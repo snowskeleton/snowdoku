@@ -13,6 +13,10 @@ struct GameView: View {
     @FocusState private var focused: Bool
     /// Landscape-ish space: board on the left, controls and pads on the right.
     @State private var isWide = false
+    @AppStorage(PanelKeyOption.highlight.key) private var showsHighlight = true
+    /// How far the system's own column beside the content reaches in (the iPhone Duo's cover screen
+    /// puts the navigation bar's back button and the status bar there).
+    @State private var sideInset = 0.0
 
     var body: some View {
         Group {
@@ -22,6 +26,10 @@ struct GameView: View {
                     VStack(spacing: 16) {
                         Spacer(minLength: 0)
                         GameInputArea(game: game)
+                        // Here rather than across the bottom, so the board gets the full height.
+                        #if os(iOS)
+                        if showsAds { AdBanner() }
+                        #endif
                     }
                     .frame(maxWidth: 360)
                 }
@@ -42,11 +50,16 @@ struct GameView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .environment(\.panelBarInToolbar, barInToolbar)
+        .background {
+            Color.clear
+                .ignoresSafeArea()
+                .onGeometryChange(for: Double.self) { max($0.safeAreaInsets.leading, $0.safeAreaInsets.trailing) } action: { sideInset = $0 }
+        }
         #if os(iOS)
-        // The banner ad, under everything (tutorials and Snowdoku Plus have none). Its space is fixed, so nothing
-        // moves when an ad loads.
+        // The banner ad, under everything (beside the board it sits under the keys instead).
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            if Ads.isEnabled && !Plus.shared.isActive && !game.isTutorial { AdBanner() }
+            if showsAds && !isWide { AdBanner() }
         }
         #endif
         .onGeometryChange(for: Bool.self) { $0.size.width > $0.size.height * 1.15 } action: { isWide = $0 }
@@ -54,7 +67,7 @@ struct GameView: View {
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
-        .toolbar { GameHeader(game: game) }
+        .toolbar { GameHeader(game: game, barItems: barInToolbar ? barItems : [], context: entryContext) }
         .focusable()
         .focused($focused)
         .focusEffectDisabled()
@@ -94,6 +107,27 @@ struct GameView: View {
         .overlay {
             if game.isComplete { CompletionView(game: game) }
         }
+    }
+
+    /// Tutorials and Snowdoku Plus have no ads; nor does the Mac.
+    var showsAds: Bool {
+        #if os(iOS)
+        Ads.isEnabled && !Plus.shared.isActive && !game.isTutorial
+        #else
+        false
+        #endif
+    }
+
+    /// Stacked, with a side column: the panel bar's items move up beside the back button.
+    var barInToolbar: Bool { !isWide && sideInset > 20 }
+
+    var entryContext: EntryInterpreter.Context {
+        .init(style: game.entryStyle(smartEntry: smartEntry, layout: padLayout), padMode: game.padMode, notation: notation)
+    }
+
+    var barItems: [PanelItem] {
+        let groups = PanelContents.groups(.init(style: entryContext.style, notation: notation, hidden: showsHighlight ? [] : [.highlight]))
+        return groups.first { $0.role == .bar }?.items ?? []
     }
 
     func showHint() {

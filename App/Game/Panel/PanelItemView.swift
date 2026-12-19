@@ -9,6 +9,8 @@ struct PanelItemView: View {
         case key(height: Double)
         /// An icon in the bar above the keys.
         case bar
+        /// A button in the navigation bar (`panelBarInToolbar`).
+        case toolbar
     }
 
     @Bindable var game: Game
@@ -63,6 +65,9 @@ struct PanelItemView: View {
             }
             .buttonStyle(BarButtonStyle())
             .accessibilityLabel(title)
+        case .toolbar:
+            Button(title, systemImage: systemImage, action: action)
+                .tint(on ? Color.accentColor : nil)
         }
     }
 
@@ -74,6 +79,8 @@ struct PanelItemView: View {
                 .frame(maxWidth: .infinity, minHeight: height * PanelArrangement.minimumKeyScale, maxHeight: height)
                 .padKeyBackground()
                 .contentShape(.rect)
+        case .toolbar:
+            Label("Menu", systemImage: "ellipsis")
         case .bar:
             Image(systemName: "ellipsis")
                 .frame(width: 44, height: 36)

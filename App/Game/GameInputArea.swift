@@ -6,6 +6,7 @@ import SwiftUI
 struct GameInputArea: View {
     @Bindable var game: Game
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.panelBarInToolbar) private var barInToolbar
     /// The control panel's height: the most the guide card may cover.
     @State private var height = 0.0
 
@@ -61,8 +62,8 @@ struct GameInputArea: View {
                     .glassProminentButton()
                     .buttonBorderShape(.capsule)
                     .controlSize(.large)
-                    // Float just above the bar, never over the buttons.
-                    .offset(y: -54)
+                    // Float over the bar, never over the board; with no bar, over the top keys.
+                    .offset(y: barInToolbar ? 0 : -54)
                     .transition(reduceMotion ? .opacity : .scale.combined(with: .opacity))
             }
         }
