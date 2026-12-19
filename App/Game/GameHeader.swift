@@ -35,7 +35,7 @@ struct GameHeader: View {
             }
             if game.guided && game.guidedMove != nil {
                 // Guided mode is on: brings back the guide's card, or puts it away.
-                Button(game.guideCardHidden ? "Show the guide" : "Hide the guide", systemImage: "hand.point.up.left.fill") {
+                Button(game.guideCardHidden ? "Show guide" : "Hide guide", systemImage: "hand.point.up.left.fill") {
                     withAnimation { game.guideCardHidden.toggle() }
                 }
                 .labelStyle(GuideButtonLabel())
@@ -43,7 +43,7 @@ struct GameHeader: View {
                 .buttonBorderShape(.capsule)
                 .controlSize(.small)
                 .tint(game.guideCardHidden ? Color.accentColor : .secondary)
-                .accessibilityLabel(game.guideCardHidden ? "Show the guide" : "Hide the guide")
+                .accessibilityLabel(game.guideCardHidden ? "Show guide" : "Hide guide")
                 .accessibilityIdentifier("guideButton")
             }
             if mistakeMode == .solution {
@@ -100,7 +100,7 @@ struct GameHeader: View {
         switch game.campaign?.stage {
         case .guided: return "Follow the \(d.technique.name)"
         case .digit: return "Find the \(d.technique.name)"
-        default: return "Find the next move: \(d.technique.name)"
+        default: return "Find: \(d.technique.name)"
         }
     }
 }

@@ -75,7 +75,7 @@ final class SmartEntryIntroTests: XCTestCase {
         XCTAssertFalse(app.buttons["Smart Entry"].isSelected)
         app.buttons["Smart Entry"].tap()
         XCTAssertTrue(app.buttons["Smart Entry"].isSelected)
-        app.buttons["Smart Entry options"].tap()
+        app.buttons["Customize"].tap()
         XCTAssertTrue(app.navigationBars["Smart Entry"].waitForExistence(timeout: 5), "its options page is a tap away")
     }
 

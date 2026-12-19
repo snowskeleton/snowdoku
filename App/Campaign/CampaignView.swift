@@ -16,6 +16,6 @@ struct CampaignView: View {
                 }
             }
         }
-        .navigationTitle("Campaign")
+        .navigationTitle("Lessons")
     }
 }

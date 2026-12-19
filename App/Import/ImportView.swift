@@ -38,7 +38,7 @@ struct ImportView: View {
             }
         }
         .disabled(draft.reading)
-        .navigationTitle("Import Puzzle")
+        .navigationTitle("Import")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif

@@ -49,8 +49,6 @@ struct StatsView: View {
                     TechniqueBreakdown(solves: stats.solves)
                 } header: {
                     Text("Hardest technique needed")
-                } footer: {
-                    Text("The hardest step in each puzzle you solved.")
                 }
             }
             TechniqueSkillSections(skills: stats.skills)

@@ -59,8 +59,8 @@ struct GuidePanel: View {
         HStack(spacing: 18) {
             Button("Undo", systemImage: "arrow.uturn.backward", action: game.undo)
                 .disabled(!game.canUndo)
-            Button("Hide the guide", systemImage: "chevron.down") { withAnimation { game.guideCardHidden = true } }
-            Button("Stop guiding", systemImage: "xmark") { withAnimation { game.setGuided(false) } }
+            Button("Hide guide", systemImage: "chevron.down") { withAnimation { game.guideCardHidden = true } }
+            Button("Stop", systemImage: "xmark") { withAnimation { game.setGuided(false) } }
         }
         .labelStyle(.iconOnly)
         .buttonStyle(.plain)

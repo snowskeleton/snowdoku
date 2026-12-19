@@ -39,7 +39,7 @@ struct SettingsView: View {
                 }
             }
             Section("Display") {
-                Toggle("Show timer", isOn: $showTimer)
+                Toggle("Timer", isOn: $showTimer)
             }
             if BuildChannel.current != "testflight" {
                 Section {
@@ -47,7 +47,7 @@ struct SettingsView: View {
                         Label("Join the Beta", systemImage: "testtube.2")
                     }
                 } footer: {
-                    Text("Get each night's build through TestFlight and try new features first.")
+                    Text("Nightly builds on TestFlight.")
                 }
             }
             Section {

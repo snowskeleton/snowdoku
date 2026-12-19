@@ -1,7 +1,7 @@
 import SwiftUI
 import SudokuCore
 
-/// The Play tab: Continue, the daily, the campaign and free play.
+/// The Play tab: Continue, the daily, the campaign (Lessons), free play (General) and import.
 struct HomeView: View {
     @Environment(GameStore.self) private var store
     @Environment(StatsStore.self) private var stats
@@ -34,11 +34,12 @@ struct HomeView: View {
                 }
             }
 
+            // Each way to play is its own section, like Continue above them.
             Section {
                 Button(action: startDaily) {
                     Label {
                         VStack(alignment: .leading) {
-                            Text("Today's puzzle").font(.headline)
+                            Text("Daily").font(.headline)
                             Text(dailySubtitle).font(.subheadline).foregroundStyle(.secondary)
                         }
                     } icon: {
@@ -46,34 +47,34 @@ struct HomeView: View {
                             .foregroundStyle(stats.dailyDone ? .green : .accentColor)
                     }
                 }
+            }
+            Section {
                 NavigationLink(value: PlayRoute.campaign) {
                     Label {
                         VStack(alignment: .leading) {
-                            Text("Campaign").font(.headline)
+                            Text("Lessons").font(.headline)
                             Text(campaignSubtitle).font(.subheadline).foregroundStyle(.secondary)
                         }
                     } icon: {
                         Image(systemName: "map")
                     }
                 }
+            }
+            Section {
                 NavigationLink(value: PlayRoute.freePlay) {
                     Label {
-                        VStack(alignment: .leading) {
-                            Text("Free Play").font(.headline)
-                            Text("Any level, Beginner 1 to Impossible").font(.subheadline).foregroundStyle(.secondary)
-                        }
+                        Text("General").font(.headline)
                     } icon: {
                         Image(systemName: "square.grid.3x3")
                     }
                 }
+            }
+            Section {
                 NavigationLink(value: PlayRoute.importPuzzle) {
                     Label {
-                        VStack(alignment: .leading) {
-                            Text("Import a Puzzle").font(.headline)
-                            Text("From a photo or screenshot").font(.subheadline).foregroundStyle(.secondary)
-                        }
+                        Text("Import").font(.headline)
                     } icon: {
-                        Image(systemName: "camera.viewfinder")
+                        Image(systemName: "camera")
                     }
                 }
                 .accessibilityIdentifier("importPuzzle")
@@ -100,7 +101,7 @@ struct HomeView: View {
     var campaignSubtitle: String {
         let done = campaign.completedChapters
         if done == 0 { return "Learn to solve, step by step" }
-        return "\(done) of \(CampaignChapter.all.count) chapters done"
+        return "\(done) of \(CampaignChapter.all.count)"
     }
 
     var dailySubtitle: String {

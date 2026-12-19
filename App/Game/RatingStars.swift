@@ -20,7 +20,7 @@ struct RatingStars: View {
                 }
             }
             .font(.title3)
-            Text(game.rating == nil ? "Rate this puzzle" : "Thanks!")
+            Text(game.rating == nil ? "Rate" : "Thanks!")
                 .font(.caption).foregroundStyle(.secondary)
         }
     }

@@ -22,17 +22,17 @@ final class TabNavigationTests: XCTestCase {
 
         app.tab("Settings").tap()
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.scroll(to: app.switches["Show timer"]).exists)
+        XCTAssertTrue(app.scroll(to: app.switches["Timer"]).exists)
 
         app.tab("Play").tap()
-        XCTAssertTrue(app.staticTexts["Today's puzzle"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Daily"].waitForExistence(timeout: 5))
     }
 
     func testPracticeFromTechniquesOpensBoardInPlayTab() {
         XCTAssertTrue(app.tab("Play").waitForExistence(timeout: 10))
         app.tab("Techniques").tap()
         app.staticTexts["Naked Single"].firstMatch.tap()
-        app.scroll(to: app.buttons["Play a puzzle that needs it"]).tap()
+        app.scroll(to: app.buttons["Puzzle"]).tap()
 
         let cell = app.descendants(matching: .any)
             .matching(NSPredicate(format: "label BEGINSWITH %@", "Row 1, column 1,")).firstMatch

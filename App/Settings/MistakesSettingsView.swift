@@ -9,22 +9,23 @@ struct MistakesSettingsView: View {
     var body: some View {
         Form {
             Section {
-                Picker("Show mistakes", selection: $mistakeMode) {
+                Picker("Highlight mistakes", selection: $mistakeMode) {
                     ForEach(MistakeMode.allCases) { Text($0.label).tag($0) }
                 }
             } footer: {
-                Text("Rule conflicts: red when a digit repeats in a row, column or box. Wrong digits: red when a digit is wrong, with a count at the top.")
+                // Only the choice that's picked is explained.
+                if let detail = mistakeMode.detail { Text(detail) }
             }
             Section {
                 Toggle("Include notes", isOn: $showNoteMistakes)
             } footer: {
-                Text("A note turns red when its row, column or box already has that digit.")
+                Text("Show errors in candidates, not just entries.")
             }
             .disabled(mistakeMode == .off)
             Section {
                 Toggle("Delay mistakes", isOn: $delayMistakes)
             } footer: {
-                Text("A wrong digit isn't marked or counted until your next move, which pauses so you can see it. Fix the digit before then and it never counts.")
+                Text("Wait one move before marking a mistake.")
             }
             .disabled(mistakeMode == .off)
         }

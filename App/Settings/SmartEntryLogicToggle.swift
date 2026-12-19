@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// A toggle for one thing Smart Entry may use, with a line on what it means.
+/// A toggle for one thing Smart Entry may use. Its `detail` goes to VoiceOver only: on screen the
+/// lines under each toggle were too much text.
 struct SmartEntryLogicToggle: View {
     let option: SmartEntryLogicOption
     @AppStorage private var isOn: Bool
@@ -11,9 +12,7 @@ struct SmartEntryLogicToggle: View {
     }
 
     var body: some View {
-        Toggle(isOn: $isOn) {
-            Text(option.title)
-            Text(option.detail)
-        }
+        Toggle(option.title, isOn: $isOn)
+            .accessibilityHint(option.detail)
     }
 }

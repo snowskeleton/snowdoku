@@ -24,8 +24,6 @@ struct TechniqueSkillSections: View {
                 ForEach(weak, id: \.0) { TechniqueSkillRow(technique: $0.0, skill: $0.1) }
             } header: {
                 Text("Worth practicing")
-            } footer: {
-                Text("Ones you needed help with lately. Each has a drill.")
             }
         }
         if !strong.isEmpty {
@@ -37,7 +35,7 @@ struct TechniqueSkillSections: View {
             Section {
                 NavigationLink("All techniques") { TechniqueSkillsView(skills: skills) }
             } footer: {
-                Text("The percent is how many of your last \(TechniqueSkill.recentLimit) uses had no hint and no mistake.")
+                Text("Clean uses, last \(TechniqueSkill.recentLimit)")
             }
         }
     }

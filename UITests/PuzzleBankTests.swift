@@ -6,8 +6,8 @@ final class PuzzleBankTests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication.forTesting()
         app.launch()
-        XCTAssertTrue(app.staticTexts["Free Play"].waitForExistence(timeout: 10))
-        app.staticTexts["Free Play"].tap()
+        XCTAssertTrue(app.staticTexts["General"].waitForExistence(timeout: 10))
+        app.staticTexts["General"].tap()
 
         let impossible = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Impossible")).firstMatch
         app.scroll(to: impossible).tap()

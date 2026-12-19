@@ -19,7 +19,7 @@ struct FreePlayView: View {
                 }
             }
         }
-        .navigationTitle("Free Play")
+        .navigationTitle("General")
         .onAppear(perform: store.reloadSaved)
         .newGameDialog($newGame, store: store)
     }
@@ -59,8 +59,8 @@ struct FreePlayLevelsView: View {
             Section {
                 Button { newGame.tap(.all(tier), store: store) } label: {
                     VStack(alignment: .leading) {
-                        Text("All \(tier.name)").font(.headline)
-                        Text("Any \(tier.name) level").font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                        Text("All").font(.headline)
+                        Text("Any").font(.caption).foregroundStyle(.secondary).lineLimit(2)
                     }
                 }
                 .accessibilityIdentifier("level.\(tier.name.lowercased()).all")
@@ -82,8 +82,6 @@ struct FreePlayLevelsView: View {
                     }
                     .accessibilityIdentifier("level.\(l.rawValue)")
                 }
-            } footer: {
-                Text("Each level builds on the ones before it.")
             }
         }
         .navigationTitle(tier.name)
@@ -154,10 +152,10 @@ extension View {
             switch l {
             case .level(let level):
                 if let s = store.savedGame(.random(level)) {
-                    Text("A new game replaces your \(s.title) game (\(formatTime(s.record.elapsed))).")
+                    Text("Replace \(s.title) (\(formatTime(s.record.elapsed)))?")
                 }
             case .all(let d):
-                Text("Every \(d.name) level has a game in progress. A new game replaces one of them.")
+                Text("Replace a game in progress?")
             }
         }
     }

@@ -25,7 +25,7 @@ enum PanelKeyOption: String, CaseIterable, Identifiable {
 
     var detail: String {
         switch self {
-        case .redo: "Puts back what Undo took away."
+        case .redo: "Redoes undo."
         case .hint: "Shows the next step to take."
         case .highlight: "Paints cells in colors, to mark them for yourself."
         }

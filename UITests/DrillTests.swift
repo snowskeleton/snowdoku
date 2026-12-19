@@ -13,7 +13,7 @@ final class DrillTests: XCTestCase {
         let app = XCUIApplication.forTesting()
         app.launchArguments = ["-padLayout", "twoPads", "-drill", "pointing", "-hint", "4"]
         app.launch()
-        XCTAssertTrue(app.staticTexts["Find the next move: Pointing"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Find: Pointing"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.staticTexts["That's the Pointing!"].exists)
 
         app.buttons["Apply"].tap()
@@ -21,7 +21,7 @@ final class DrillTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Found: Pointing"].exists)
 
         app.buttons["Next drill"].tap()
-        XCTAssertTrue(app.staticTexts["Find the next move: Pointing"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Find: Pointing"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.staticTexts["That's the Pointing!"].exists)
     }
 
@@ -38,7 +38,7 @@ final class DrillTests: XCTestCase {
         XCTAssertTrue(note.label.contains("(+30 s)"), "a hint costs 30 seconds: \(note.label)")
 
         app.buttons["Next"].tap()
-        XCTAssertTrue(app.staticTexts["Find the next move: X-Wing"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Find: X-Wing"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.staticTexts["That's the X-Wing!"].waitForExistence(timeout: 2), "Next left the finished drill up")
         XCTAssertFalse(app.staticTexts["Found: X-Wing"].exists)
     }
@@ -62,9 +62,9 @@ final class DrillTests: XCTestCase {
         app.tab("Techniques").tap()
         app.scroll(to: app.staticTexts["X-Wing"].firstMatch).tap()
         XCTAssertTrue(app.navigationBars["X-Wing"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["Learn it step by step"].exists, "the page leads to the campaign lesson")
-        app.scroll(to: app.buttons["Drill: find the next move"]).tap()
-        XCTAssertTrue(app.staticTexts["Find the next move: X-Wing"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Lesson"].exists, "the page leads to the campaign lesson")
+        app.scroll(to: app.buttons["Drill"]).tap()
+        XCTAssertTrue(app.staticTexts["Find: X-Wing"].waitForExistence(timeout: 10))
         XCTAssertTrue(board(app).exists)
     }
 }

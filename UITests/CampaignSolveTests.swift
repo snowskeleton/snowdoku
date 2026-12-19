@@ -35,8 +35,8 @@ final class CampaignSolveTests: XCTestCase {
         app.buttons["Close hint"].tap()
         solveLastCell(app)
         XCTAssertTrue(app.buttons["Try another"].exists)
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'with no hints'")).firstMatch.exists)
-        app.buttons["Back"].tap()
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'No hints to move on'")).firstMatch.exists)
+        cardBack(app).tap()
         // The boss isn't done, and the chapter's tutorial comes first.
         XCTAssertTrue(continueSubtitle(app).contains("Pointing · Tutorial"), continueSubtitle(app))
     }
@@ -48,7 +48,7 @@ final class CampaignSolveTests: XCTestCase {
         solveLastCell(app)
         XCTAssertTrue(app.staticTexts["Chapter complete!"].exists)
         XCTAssertTrue(app.buttons["Next chapter"].exists)
-        app.buttons["Back"].tap()
+        cardBack(app).tap()
         XCTAssertTrue(continueSubtitle(app).contains("Claiming"), continueSubtitle(app))
     }
 
@@ -81,5 +81,10 @@ final class CampaignSolveTests: XCTestCase {
         XCTAssertTrue(level.hasPrefix("Beginner ") && subtitle.hasSuffix(" · new game"), subtitle)
         app.buttons["continue"].tap()
         XCTAssertTrue(app.navigationBars[level].waitForExistence(timeout: 10))
+    }
+
+    /// The completion card's Back, not the navigation bar's (which can read Back too).
+    private func cardBack(_ app: XCUIApplication) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label == 'Back' AND identifier != 'BackButton'")).firstMatch
     }
 }

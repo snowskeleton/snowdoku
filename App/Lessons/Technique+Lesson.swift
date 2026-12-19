@@ -185,7 +185,8 @@ extension Technique {
 
                 .heading("When pairs run out"),
                 .text("On easier puzzles, pairs and singles are all you need. On harder ones there comes a point where no pair helps. Then it's time to note every digit that fits in every cell, and look for the moves that need full notes. Snowdoku's hints work this way, and say when that point comes."),
-                .text("If you'd rather note every digit from the start, choose Full notes under Solving method in Settings → Entry."),
+                // Solving method is hidden in Settings for now; put this back with it.
+                // .text("If you'd rather note every digit from the start, choose Full notes under Solving method in Settings → Entry."),
                 .tip("When a digit has only two spots in a box, note it in both. If they sit on one row or column, that line is blocked in the other boxes. Sweep the next box with that in mind."),
             ]
 

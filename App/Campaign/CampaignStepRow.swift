@@ -33,7 +33,7 @@ struct CampaignStepRow: View {
         }
         if step == .race, let best = progress.bestRace(chapter) { parts.append("Best \(formatTime(best))") }
         if upNext { parts.append("Up next") }
-        return (parts + [chapter.subtitle(for: step)]).joined(separator: " · ")
+        return (parts + [chapter.subtitle(for: step)]).filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
     @ViewBuilder var icon: some View {

@@ -17,7 +17,7 @@ final class AutoCompleteTests: XCTestCase {
 
     func testFinishSolvesThePuzzle() {
         let app = launch(Self.hard, leaving: 10)
-        let finish = app.buttons["Finish puzzle"]
+        let finish = app.buttons["Finish"]
         XCTAssertTrue(finish.waitForExistence(timeout: 5))
         finish.tap()
         // 10 cells at half a second each.
@@ -27,8 +27,8 @@ final class AutoCompleteTests: XCTestCase {
     /// The completion card offers an optional star rating; tapping a star records it.
     func testRatingTheSolvedPuzzle() {
         let app = launch(Self.hard, leaving: 1)
-        app.buttons["Finish puzzle"].tap()
-        XCTAssertTrue(app.staticTexts["Rate this puzzle"].waitForExistence(timeout: 10))
+        app.buttons["Finish"].tap()
+        XCTAssertTrue(app.staticTexts["Rate"].waitForExistence(timeout: 10))
         app.buttons["4 stars"].tap()
         XCTAssertTrue(app.staticTexts["Thanks!"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.buttons["4 stars"].isSelected)
@@ -38,16 +38,16 @@ final class AutoCompleteTests: XCTestCase {
 
     func testNotOfferedWithAMistake() {
         let app = launch(Self.hard, leaving: 10, wrong: true)
-        XCTAssertFalse(app.buttons["Finish puzzle"].waitForExistence(timeout: 3))
+        XCTAssertFalse(app.buttons["Finish"].waitForExistence(timeout: 3))
     }
 
     func testNotOfferedWithManyCellsLeft() {
         let app = launch(Self.hard, leaving: 30)
-        XCTAssertFalse(app.buttons["Finish puzzle"].waitForExistence(timeout: 3))
+        XCTAssertFalse(app.buttons["Finish"].waitForExistence(timeout: 3))
     }
 
     func testNotOfferedOnBeginner() {
         let app = launch(Self.beginner, leaving: 10)
-        XCTAssertFalse(app.buttons["Finish puzzle"].waitForExistence(timeout: 3))
+        XCTAssertFalse(app.buttons["Finish"].waitForExistence(timeout: 3))
     }
 }

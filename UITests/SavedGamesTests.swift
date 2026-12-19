@@ -31,8 +31,8 @@ final class SavedGamesTests: XCTestCase {
 
     /// Opens Free Play from Home.
     func openFreePlay(_ app: XCUIApplication) {
-        app.staticTexts["Free Play"].tap()
-        XCTAssertTrue(app.navigationBars["Free Play"].waitForExistence(timeout: 5))
+        app.staticTexts["General"].tap()
+        XCTAssertTrue(app.navigationBars["General"].waitForExistence(timeout: 5))
     }
 
     /// Starts a level from Free Play (tier, then level) and waits for the board.
@@ -51,13 +51,13 @@ final class SavedGamesTests: XCTestCase {
     /// Back from the board to Free Play, through the tier's level list.
     func backToFreePlay(_ app: XCUIApplication, from tier: String) {
         back(app, to: tier)
-        back(app, to: "Free Play")
+        back(app, to: "General")
     }
 
     /// Back from Free Play to Home.
     func home(_ app: XCUIApplication) {
         app.navigationBars.buttons.firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["Today's puzzle"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Daily"].waitForExistence(timeout: 5))
     }
 
     /// Enters `digit` as a note in the first empty cell of row 1 and returns that cell's column.
@@ -101,7 +101,7 @@ final class SavedGamesTests: XCTestCase {
         let app = XCUIApplication.forTesting()
         app.launchArguments = ["-padLayout", "twoPads", "-noteNotation", "manual", "-resetGames"]
         app.launch()
-        XCTAssertTrue(app.staticTexts["Today's puzzle"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Daily"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.staticTexts["Continue"].exists)
 
         openFreePlay(app)
@@ -141,7 +141,7 @@ final class SavedGamesTests: XCTestCase {
         back(app, to: "Easy")
         XCTAssertTrue(app.buttons["level.easy1"].label.contains("In progress"), app.buttons["level.easy1"].label)
         XCTAssertTrue(app.buttons["level.easy2"].label.contains("In progress"), app.buttons["level.easy2"].label)
-        back(app, to: "Free Play")
+        back(app, to: "General")
         XCTAssertTrue(app.buttons["tier.Easy"].label.contains("2 in progress"), app.buttons["tier.Easy"].label)
 
         // Saved games survive a relaunch.
@@ -149,7 +149,7 @@ final class SavedGamesTests: XCTestCase {
         app.launchArguments = ["-padLayout", "twoPads", "-noteNotation", "manual"]
         app.launch()
         XCTAssertTrue(app.staticTexts["Continue"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["Today's puzzle"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Daily"].waitForExistence(timeout: 10))
         openFreePlay(app)
         openTier(app, "Hard")
         tapLevel(app, "Hard", 1)
@@ -162,7 +162,7 @@ final class SavedGamesTests: XCTestCase {
         let app = XCUIApplication.forTesting()
         app.launchArguments = ["-padLayout", "twoPads", "-noteNotation", "manual", "-resetGames"]
         app.launch()
-        XCTAssertTrue(app.staticTexts["Today's puzzle"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Daily"].waitForExistence(timeout: 10))
         openFreePlay(app)
         openTier(app, "Medium")
         for n in 1...4 { XCTAssertTrue(app.buttons["level.medium\(n)"].exists, "Medium \(n)") }
@@ -175,7 +175,7 @@ final class SavedGamesTests: XCTestCase {
         back(app, to: "Medium")
         XCTAssertTrue(app.buttons["level.medium3"].label.contains("In progress"), app.buttons["level.medium3"].label)
         XCTAssertFalse(app.buttons["level.medium1"].label.contains("In progress"))
-        back(app, to: "Free Play")
+        back(app, to: "General")
         XCTAssertTrue(app.buttons["tier.Medium"].label.contains("In progress"), app.buttons["tier.Medium"].label)
     }
 
@@ -185,7 +185,7 @@ final class SavedGamesTests: XCTestCase {
         let app = XCUIApplication.forTesting()
         app.launchArguments = ["-padLayout", "twoPads", "-noteNotation", "manual", "-resetGames"]
         app.launch()
-        XCTAssertTrue(app.staticTexts["Today's puzzle"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Daily"].waitForExistence(timeout: 10))
         openFreePlay(app)
         openTier(app, "Medium")
         tapRow(app, "level.medium.all")
