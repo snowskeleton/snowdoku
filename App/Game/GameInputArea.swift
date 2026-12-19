@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The control panel, with the hint panel, guide card, drill result and Finish pill floating over it so nothing moves
 /// when they appear. The hint panel and the guide card are anchored to the bottom of the screen and grow upward (the
-/// guide card no higher than the panel, so the board stays clear). A spotlight's coach card sits just above the keys.
+/// guide card no higher than the panel, so the board stays clear). So does a spotlight's or tutorial's coach card.
 struct GameInputArea: View {
     @Bindable var game: Game
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -10,7 +10,7 @@ struct GameInputArea: View {
     @State private var height = 0.0
 
     var body: some View {
-        ControlPanel(game: game) { coachPanel }
+        ControlPanel(game: game)
         // Under a hint every control is locked, and a tap anywhere on them closes the hint, so a
         // stray tap meant for the hint's close button never undoes a move.
         .disabled(game.hint != nil)
@@ -33,6 +33,14 @@ struct GameInputArea: View {
             }
         }
         .onGeometryChange(for: Double.self) { $0.size.height } action: { height = $0 }
+        .overlay(alignment: .bottom) {
+            // A spotlight's or tutorial's coach card, over the keys like a hint, so the board stays
+            // clear; its close button gives the keys back.
+            if game.hint == nil && game.coach != nil && game.coaching {
+                CoachPanel(game: game, maxHeight: height)
+                    .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+            }
+        }
         .overlay(alignment: .bottom) {
             // Guided mode: the move and why, over the pads (the guide arms the digits).
             if game.hint == nil && game.guidedMove != nil && !game.guideCardHidden {
@@ -64,15 +72,6 @@ struct GameInputArea: View {
         .animation(.spring(duration: 0.3), value: game.coach)
         .animation(.spring(duration: 0.3), value: game.guided)
         .animation(.spring(duration: 0.3), value: game.guideCardHidden)
-    }
-
-    /// Taller than its anchor, so it overflows upward from the anchor's bottom edge.
-    @ViewBuilder var coachPanel: some View {
-        if game.hint == nil && game.coach != nil && game.coaching {
-            CoachPanel(game: game)
-                .fixedSize(horizontal: false, vertical: true)
-                .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
-        }
     }
 
     func finish() {

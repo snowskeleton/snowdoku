@@ -90,6 +90,15 @@ import XCTest
         app.buttons["Apply"].tap()
         XCTAssertTrue(app.otherElements["drillPanel"].waitForExistence(timeout: 5))
         check(app, "drill found", board: board, panels: ["drillPanel"])
+
+        // A tutorial: its coach card floats over the keys, clear of the board.
+        app.terminate()
+        let tutorial = launch(["-padLayout", "onePad", "-campaign", "xWing", "tutorial0"])
+        XCTAssertTrue(tutorial.otherElements["coachPanel"].waitForExistence(timeout: 5))
+        for o in orientations {
+            turn(o)
+            check(tutorial, "tutorial", panels: ["coachPanel"])
+        }
     }
 
     // MARK: Steps

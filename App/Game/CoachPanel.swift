@@ -2,12 +2,11 @@ import SwiftUI
 import SudokuCore
 
 /// Floats over the controls during a spotlight question or tutorial: what it practices, or why the
-/// last move wasn't the answer. Like the hint panel, it never moves the board. It sits above the
-/// keys (they stay usable), so it covers the bottom of the board; past `maxHeight` it scrolls
-/// rather than covering more.
+/// last move wasn't the answer. Like the hint panel, it floats over the controls and never moves
+/// or covers the board; past `maxHeight` (the controls' height) its text scrolls.
 struct CoachPanel: View {
     let game: Game
-    static let maxHeight = 140.0
+    let maxHeight: Double
 
     var body: some View {
         if let coach = game.coach {
@@ -29,7 +28,7 @@ struct CoachPanel: View {
                     .padding(-12)
             }
             .padding()
-            .frame(maxWidth: .infinity, maxHeight: Self.maxHeight, alignment: .topLeading)
+            .frame(maxWidth: .infinity, maxHeight: maxHeight > 0 ? maxHeight : nil, alignment: .topLeading)
             .fixedSize(horizontal: false, vertical: true)
             .background {
                 RoundedRectangle(cornerRadius: 16)

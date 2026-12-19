@@ -3,10 +3,9 @@ import SudokuCore
 
 /// The controls under the board (beside it when wide): a slim bar, then the keys. Lists what it
 /// holds (`PanelContents`), shows the first of `PanelArrangement`'s shapes that fits, and draws each
-/// item (`PanelItemView`). `keysTop` floats over the keys' top edge and grows upward (the coach card).
-struct ControlPanel<KeysTop: View>: View {
+/// item (`PanelItemView`).
+struct ControlPanel: View {
     @Bindable var game: Game
-    @ViewBuilder var keysTop: () -> KeysTop
     @AppStorage("padLayout") private var layout: PadLayout = .standard
     @AppStorage("smartEntry") private var smartEntry = true
     @AppStorage("noteNotation") private var notation: NoteNotation = .standard
@@ -40,11 +39,6 @@ struct ControlPanel<KeysTop: View>: View {
         VStack(spacing: 12) {
             bar(arranged, context)
             keys(arranged, context)
-                .overlay(alignment: .top) {
-                    // A zero-height anchor on the keys' top edge; the card's bottom sits just above it.
-                    Color.clear.frame(height: 0)
-                        .overlay(alignment: .bottom) { keysTop().padding(.bottom, 8) }
-                }
         }
         .frame(minWidth: arranged.minWidth)
     }
