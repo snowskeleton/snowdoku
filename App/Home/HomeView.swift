@@ -8,79 +8,47 @@ struct HomeView: View {
     @Environment(CampaignProgress.self) private var campaign
 
     var body: some View {
-        List {
-            #if os(iOS)
-            if Plus.shared.isActive {
-                Section {} header: {
+        ScrollView {
+            VStack(spacing: 12) {
+                #if os(iOS)
+                if Plus.shared.isActive {
                     Text(Plus.thanks)
                         .font(.subheadline)
-                        .textCase(nil)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 4)
                 }
-            }
-            #endif
-            if let action = store.continueAction {
-                Section {
+                #endif
+                if let action = store.continueAction {
                     Button { Task { await store.performContinue() } } label: {
-                        Label {
-                            VStack(alignment: .leading) {
-                                Text("Continue").font(.headline)
-                                Text(subtitle(action)).font(.subheadline).foregroundStyle(.secondary)
-                            }
-                        } icon: {
-                            Image(systemName: "play.fill")
-                        }
+                        tile("Continue", subtitle(action), icon: "play.fill")
                     }
+                    .buttonStyle(HomeTileStyle(prominent: true))
                     .accessibilityIdentifier("continue")
                 }
-            }
-
-            // Each way to play is its own section, like Continue above them.
-            Section {
                 Button(action: startDaily) {
-                    Label {
-                        VStack(alignment: .leading) {
-                            Text("Daily").font(.headline)
-                            Text(dailySubtitle).font(.subheadline).foregroundStyle(.secondary)
-                        }
-                    } icon: {
-                        Image(systemName: stats.dailyDone ? "checkmark.circle.fill" : "calendar")
-                            .foregroundStyle(stats.dailyDone ? .green : .accentColor)
-                    }
+                    tile("Daily", dailySubtitle, icon: stats.dailyDone ? "checkmark.circle.fill" : "calendar",
+                         iconColor: stats.dailyDone ? .green : .accentColor)
                 }
-            }
-            Section {
                 NavigationLink(value: PlayRoute.campaign) {
-                    Label {
-                        VStack(alignment: .leading) {
-                            Text("Lessons").font(.headline)
-                            Text(campaignSubtitle).font(.subheadline).foregroundStyle(.secondary)
-                        }
-                    } icon: {
-                        Image(systemName: "map")
-                    }
+                    tile("Lessons", campaignSubtitle, icon: "map", chevron: true)
                 }
-            }
-            Section {
                 NavigationLink(value: PlayRoute.freePlay) {
-                    Label {
-                        Text("General").font(.headline)
-                    } icon: {
-                        Image(systemName: "square.grid.3x3")
-                    }
+                    tile("General", nil, icon: "square.grid.3x3", chevron: true)
                 }
-            }
-            Section {
                 NavigationLink(value: PlayRoute.importPuzzle) {
-                    Label {
-                        Text("Import").font(.headline)
-                    } icon: {
-                        Image(systemName: "camera")
-                    }
+                    tile("Import", nil, icon: "camera", chevron: true)
                 }
                 .accessibilityIdentifier("importPuzzle")
             }
+            .buttonStyle(HomeTileStyle())
+            .labelStyle(HomeRowLabelStyle())
+            .glassGroup()
+            .padding()
+            .frame(maxWidth: 600)
+            .frame(maxWidth: .infinity)
         }
-        .labelStyle(HomeRowLabelStyle())
+        .background { HomeBackground() }
         .navigationTitle("Snowdoku")
         .onAppear {
             store.reloadSaved()
@@ -88,6 +56,30 @@ struct HomeView: View {
         }
         .onDisappear { GameCenter.shared.showAccessPoint(false) }
         .onChange(of: GameCenter.shared.isAuthenticated) { _, _ in GameCenter.shared.showAccessPoint(true) }
+    }
+
+    /// A tile's insides: icon, name, an optional line under it, and a chevron for a page.
+    func tile(_ title: String, _ subtitle: String?, icon: String, iconColor: Color? = nil, chevron: Bool = false) -> some View {
+        HStack {
+            Label {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(.headline)
+                    if let subtitle {
+                        Text(subtitle).font(.subheadline).opacity(0.75)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } icon: {
+                Image(systemName: icon)
+                    .font(.title3)
+                    .foregroundStyle(iconColor.map(AnyShapeStyle.init) ?? AnyShapeStyle(.tint))
+            }
+            if chevron {
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+            }
+        }
     }
 
     func subtitle(_ a: GameStore.ContinueAction) -> String {

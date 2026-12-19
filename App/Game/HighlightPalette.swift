@@ -24,16 +24,12 @@ struct HighlightPalette: View {
                     .disabled(!game.hasHighlights)
                 Spacer()
                 Button("Done") { game.highlighting = nil }
-                    .buttonStyle(.borderedProminent)
+                    .glassProminentButton()
             }
         }
         .padding()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background {
-            RoundedRectangle(cornerRadius: 16)
-                .fill(.regularMaterial)
-                .strokeBorder(Color.primary.opacity(0.08))
-        }
+        .glassCard()
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Highlight colors")
     }

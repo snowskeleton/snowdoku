@@ -59,7 +59,7 @@ struct PanelItemView: View {
                     // Inside the label: the button style's own color would cover one set outside.
                     .foregroundStyle(on ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.primary))
                     .frame(width: 44, height: 36)
-                    .background(on ? Color.accentColor.opacity(0.15) : .clear, in: .capsule)
+                    .barButtonBackground(on: on)
             }
             .buttonStyle(BarButtonStyle())
             .accessibilityLabel(title)
@@ -72,11 +72,12 @@ struct PanelItemView: View {
             Image(systemName: "ellipsis.circle")
                 .font(.system(size: min(iconSize, height * 0.5)))
                 .frame(maxWidth: .infinity, minHeight: height * PanelArrangement.minimumKeyScale, maxHeight: height)
-                .background(.fill.tertiary, in: .rect(cornerRadius: 10))
+                .padKeyBackground()
                 .contentShape(.rect)
         case .bar:
-            Image(systemName: "ellipsis.circle")
+            Image(systemName: "ellipsis")
                 .frame(width: 44, height: 36)
+                .barButtonBackground(on: false)
                 .contentShape(.rect)
         }
     }

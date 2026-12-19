@@ -109,7 +109,7 @@ struct LessonView: View {
                 .font(.headline)
                 .frame(maxWidth: .infinity)
         }
-        .buttonStyle(.borderedProminent)
+        .glassProminentButton()
         .controlSize(.large)
     }
 }

@@ -53,6 +53,7 @@ struct RootView: View {
         .tabViewStyle(.tabBarOnly)
         #else
         .tabViewStyle(.sidebarAdaptable)
+        .tabBarMinimizesOnScroll()
         #endif
         // Leaving the board (back button or swipe) pauses and saves.
         .onChange(of: store.isPlaying) { _, playing in
@@ -87,7 +88,7 @@ struct RootView: View {
             if let msg = store.generating {
                 ProgressView(msg)
                     .padding(24)
-                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+                    .glassCard()
             }
         }
         .alert("Hmm", item: $store.errorMessage) { _ in } message: { Text($0) }

@@ -25,12 +25,12 @@ struct CompletionView: View {
             }
             if !game.isTutorial { RatingStars(game: game) }
             HStack {
-                Button(game.campaign == nil ? "Home" : "Back", action: store.leaveGame).buttonStyle(.bordered)
-                Button(nextTitle, action: nextPuzzle).buttonStyle(.borderedProminent)
+                Button(game.campaign == nil ? "Home" : "Back", action: store.leaveGame).glassButton()
+                Button(nextTitle, action: nextPuzzle).glassProminentButton()
             }
         }
         .padding(28)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 24))
+        .glassCard(cornerRadius: 32)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("completionCard")
         .padding()
