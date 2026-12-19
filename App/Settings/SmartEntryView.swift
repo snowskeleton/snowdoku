@@ -14,9 +14,7 @@ struct SmartEntryView: View {
                 Section {
                     ForEach(SmartEntryLogicOption.allCases) { SmartEntryLogicToggle($0) }
                 } header: {
-                    Text("What it can use")
-                } footer: {
-                    Text("Besides the digits on the board.")
+                    Text("Techniques")
                 }
                 .disabled(!smartEntry)
                 SmartEntryExamples()

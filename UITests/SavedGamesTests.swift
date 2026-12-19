@@ -31,7 +31,7 @@ final class SavedGamesTests: XCTestCase {
 
     /// Opens Free Play from Home.
     func openFreePlay(_ app: XCUIApplication) {
-        app.staticTexts["Free Play"].tap()
+        app.staticTexts["General"].tap()
         XCTAssertTrue(app.navigationBars["Free Play"].waitForExistence(timeout: 5))
     }
 
@@ -57,7 +57,7 @@ final class SavedGamesTests: XCTestCase {
     /// Back from Free Play to Home.
     func home(_ app: XCUIApplication) {
         app.navigationBars.buttons.firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["Today's puzzle"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Daily"].waitForExistence(timeout: 5))
     }
 
     /// Enters `digit` as a note in the first empty cell of row 1 and returns that cell's column.
@@ -101,7 +101,7 @@ final class SavedGamesTests: XCTestCase {
         let app = XCUIApplication.forTesting()
         app.launchArguments = ["-padLayout", "twoPads", "-noteNotation", "manual", "-resetGames"]
         app.launch()
-        XCTAssertTrue(app.staticTexts["Today's puzzle"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Daily"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.staticTexts["Continue"].exists)
 
         openFreePlay(app)
@@ -149,7 +149,7 @@ final class SavedGamesTests: XCTestCase {
         app.launchArguments = ["-padLayout", "twoPads", "-noteNotation", "manual"]
         app.launch()
         XCTAssertTrue(app.staticTexts["Continue"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["Today's puzzle"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Daily"].waitForExistence(timeout: 10))
         openFreePlay(app)
         openTier(app, "Hard")
         tapLevel(app, "Hard", 1)
@@ -162,7 +162,7 @@ final class SavedGamesTests: XCTestCase {
         let app = XCUIApplication.forTesting()
         app.launchArguments = ["-padLayout", "twoPads", "-noteNotation", "manual", "-resetGames"]
         app.launch()
-        XCTAssertTrue(app.staticTexts["Today's puzzle"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Daily"].waitForExistence(timeout: 10))
         openFreePlay(app)
         openTier(app, "Medium")
         for n in 1...4 { XCTAssertTrue(app.buttons["level.medium\(n)"].exists, "Medium \(n)") }
@@ -185,7 +185,7 @@ final class SavedGamesTests: XCTestCase {
         let app = XCUIApplication.forTesting()
         app.launchArguments = ["-padLayout", "twoPads", "-noteNotation", "manual", "-resetGames"]
         app.launch()
-        XCTAssertTrue(app.staticTexts["Today's puzzle"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Daily"].waitForExistence(timeout: 10))
         openFreePlay(app)
         openTier(app, "Medium")
         tapRow(app, "level.medium.all")

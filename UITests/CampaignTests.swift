@@ -10,8 +10,8 @@ final class CampaignTests: XCTestCase {
         let app = XCUIApplication.forTesting()
         app.launchArguments = ["-padLayout", "twoPads", "-resetGames", "-resetCampaign"]
         app.launch()
-        XCTAssertTrue(app.staticTexts["Campaign"].waitForExistence(timeout: 10))
-        app.staticTexts["Campaign"].tap()
+        XCTAssertTrue(app.staticTexts["Lessons"].waitForExistence(timeout: 10))
+        app.staticTexts["Lessons"].tap()
         let first = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '1. Full House'")).firstMatch
         XCTAssertTrue(first.waitForExistence(timeout: 5))
         first.tap()
@@ -67,8 +67,8 @@ final class CampaignTests: XCTestCase {
     func testFreePlayListsTheTiers() {
         let app = XCUIApplication.forTesting()
         app.launch()
-        XCTAssertTrue(app.staticTexts["Free Play"].waitForExistence(timeout: 10))
-        app.staticTexts["Free Play"].tap()
+        XCTAssertTrue(app.staticTexts["General"].waitForExistence(timeout: 10))
+        app.staticTexts["General"].tap()
         XCTAssertTrue(app.navigationBars["Free Play"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Beginner,'")).firstMatch.exists)
     }

@@ -25,7 +25,7 @@ final class TabNavigationTests: XCTestCase {
         XCTAssertTrue(app.scroll(to: app.switches["Show timer"]).exists)
 
         app.tab("Play").tap()
-        XCTAssertTrue(app.staticTexts["Today's puzzle"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Daily"].waitForExistence(timeout: 5))
     }
 
     func testPracticeFromTechniquesOpensBoardInPlayTab() {

@@ -25,7 +25,7 @@ struct AboutView: View {
                 Button {
                     showWhatsNew = true
                 } label: {
-                    Label("What's New", systemImage: "sparkles")
+                    Label("What's New", systemImage: "gift")
                 }
                 NavigationLink {
                     PrivacyPolicyView()

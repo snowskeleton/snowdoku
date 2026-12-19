@@ -4,7 +4,7 @@ import SwiftUI
 /// a cell, tap and hold) and how to take a digit back.
 /// Shared by the settings page and the first-launch introduction.
 struct SmartEntryExamples: View {
-    static let summary = "The pad adds notes. When only one digit can fit in a cell, tapping that digit places it."
+    static let summary = "Automatically switch between candidates and full entries based on your notes."
 
     var body: some View {
         Section {

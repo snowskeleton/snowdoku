@@ -1,5 +1,9 @@
 # TODO
 
+## Rework Note style (the user's request, Dec 18, 2026)
+
+Settings → Entry → Note style doesn't work quite the way the user wants. It should be smarter, e.g. note a pair as a pair rather than going by how many notes a cell has. Ask the user for the design before changing it. (Solving method and the Keys section are hidden on that page for now, commented out in `EntrySettingsView`.)
+
 ## Ads: before release (needs your Google and Apple accounts)
 
 The banner code is done (`App/Shared/Ads.swift`, `App/Game/AdBanner.swift`). Release builds use the real IDs; Debug builds use Google's test IDs.
