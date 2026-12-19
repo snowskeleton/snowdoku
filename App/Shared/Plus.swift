@@ -15,9 +15,9 @@ final class Plus {
     static let thanks: LocalizedStringKey = "Thank you for supporting Snowdoku :)"
     private static let activeKey = "plusActive"
 
-    /// Whether Snowdoku Plus is sold at all. Off for 0.1, the first App Store release: the subscriptions go to App
-    /// Review with the next version. While it's off, nothing in the app mentions Plus and RevenueCat never starts.
-    static let isOffered = false
+    /// Whether Snowdoku Plus is sold at all. It was off for 0.1, the first App Store release; the subscriptions go to
+    /// App Review with 0.2. While it's off, nothing in the app mentions Plus and RevenueCat never starts.
+    static let isOffered = true
 
     /// Subscribed. Remembered between launches, so the banner doesn't flash in before RevenueCat answers.
     private(set) var isActive = Plus.isOffered && UserDefaults.standard.bool(forKey: activeKey)
