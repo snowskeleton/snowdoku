@@ -8,59 +8,74 @@ struct TechniqueDetailView: View {
     @Environment(GameStore.self) private var store
 
     var body: some View {
-        List {
-            Section {
-                Text(technique.summary).font(.headline)
-                LabeledContent("Difficulty", value: technique.difficulty.name)
-                LabeledContent("Category", value: technique.category.name)
+        GlassPage(spacing: 24) {
+            GlassSection {
+                Text(technique.summary).font(.headline).glassRow()
+                LabeledContent("Difficulty", value: technique.difficulty.name).glassRow()
+                LabeledContent("Category", value: technique.category.name).glassRow()
                 if technique.assumesUniqueness {
-                    Text("Assumes one solution.").font(.footnote).foregroundStyle(.secondary)
+                    Text("Assumes one solution.").font(.footnote).foregroundStyle(.secondary).glassRow()
                 }
             }
             if let chapter = CampaignChapter.teaching(technique) {
-                Section {
+                GlassSection(footer: "A lesson with pictures.") {
                     NavigationLink {
                         LessonView(chapter: chapter, focus: technique, showsPlay: false)
                     } label: {
                         Label("Lesson", systemImage: "book")
                     }
-                } footer: {
-                    Text("A lesson with pictures.")
+                    .buttonStyle(GlassRowStyle(chevron: true))
                 }
             } else {
-                Section("How it works") {
-                    ForEach(Array(technique.guide.enumerated()), id: \.offset) { _, paragraph in
-                        Text(LocalizedStringKey(paragraph))
+                GlassSection(title: "How it works") {
+                    VStack(alignment: .leading, spacing: 12) {
+                        ForEach(Array(technique.guide.enumerated()), id: \.offset) { _, paragraph in
+                            Text(LocalizedStringKey(paragraph))
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                     }
+                    .glassRow()
                 }
             }
             if let drill = DrillBank.example(for: technique) {
-                Section("Example") {
-                    TechniqueExample(drill: drill)
+                GlassSection(title: "Example") {
+                    TechniqueExample(drill: drill).glassRow()
                 }
             }
-            if showsPractice { practiceSection }
+            if showsPractice { practice }
         }
         .navigationTitle(technique.name)
         .onAppear { Metrics.techniqueOpened(technique) }
     }
 
-    var practiceSection: some View {
-        Section {
-            if DrillBank.hasDrills(for: technique) {
-                Button("Drill", systemImage: "scope", action: drill)
-            }
-            Button("Puzzle", systemImage: "graduationcap", action: practice)
-        } header: {
+    /// Ways to practice: split-out tiles, like Home's, side by side when they fit.
+    var practice: some View {
+        VStack(alignment: .leading, spacing: 8) {
             Text("Practice")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 16)
+                .accessibilityAddTraits(.isHeader)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) { practiceTiles }
+                VStack(spacing: 12) { practiceTiles }
+            }
+            .buttonStyle(GlassTileStyle())
         }
+    }
+
+    @ViewBuilder var practiceTiles: some View {
+        if DrillBank.hasDrills(for: technique) {
+            Button(action: drill) { TileLabel(title: "Drill", icon: "scope").fixedSize() }
+        }
+        Button(action: practicePuzzle) { TileLabel(title: "Puzzle", icon: "graduationcap").fixedSize() }
     }
 
     func drill() {
         Task { await store.drill(technique) }
     }
 
-    func practice() {
+    func practicePuzzle() {
         Task { await store.practice(technique) }
     }
 }

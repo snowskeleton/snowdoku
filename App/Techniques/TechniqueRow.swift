@@ -1,7 +1,7 @@
 import SwiftUI
 import SudokuCore
 
-/// A technique in the library: name and summary, plus its level ("Hard 2") when the list isn't grouped by level.
+/// A technique in the library, a row of a glass section: name and summary, plus its level ("Hard 2") when the list isn't grouped by level.
 struct TechniqueRow: View {
     let technique: Technique
     let showsDifficulty: Bool
@@ -21,5 +21,6 @@ struct TechniqueRow: View {
                 Text(technique.summary).font(.caption).foregroundStyle(.secondary).lineLimit(2)
             }
         }
+        .buttonStyle(GlassRowStyle(chevron: true))
     }
 }

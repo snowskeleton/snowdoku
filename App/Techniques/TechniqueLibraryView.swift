@@ -6,7 +6,7 @@ struct TechniqueLibraryView: View {
     @State private var query = ""
 
     var body: some View {
-        List {
+        GlassPage(spacing: 24) {
             if query.trimmingCharacters(in: .whitespaces).isEmpty { grouped } else { results }
         }
         .navigationTitle("Techniques")
@@ -27,28 +27,25 @@ struct TechniqueLibraryView: View {
         }
         if byName.isEmpty && other.isEmpty {
             ContentUnavailableView.search(text: q)
-                .listRowBackground(Color.clear)
         } else {
-            ForEach(byName + other, id: \.self) { TechniqueRow(technique: $0, showsDifficulty: true) }
+            GlassSection {
+                ForEach(byName + other, id: \.self) { TechniqueRow(technique: $0, showsDifficulty: true) }
+            }
         }
     }
 
     @ViewBuilder var grouped: some View {
-        Section {
-            Picker("Group techniques", selection: $grouping) {
-                ForEach(TechniqueGrouping.allCases) { Text($0.label).tag($0) }
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
+        Picker("Group techniques", selection: $grouping) {
+            ForEach(TechniqueGrouping.allCases) { Text($0.label).tag($0) }
         }
-        .listRowBackground(Color.clear)
-        .listRowInsets(EdgeInsets())
+        .pickerStyle(.segmented)
+        .labelsHidden()
 
         switch grouping {
         case .difficulty:
             ForEach(Level.allCases, id: \.self) { level in
                 if let list = Technique.libraryByLevel[level] {
-                    Section(level.name) {
+                    GlassSection(title: level.name) {
                         ForEach(list, id: \.self) { TechniqueRow(technique: $0, showsDifficulty: false) }
                     }
                 }
@@ -56,12 +53,8 @@ struct TechniqueLibraryView: View {
         case .category:
             ForEach(TechniqueCategory.allCases, id: \.self) { c in
                 if let list = Technique.libraryByCategory[c] {
-                    Section {
+                    GlassSection(title: c.name, footer: c.summary) {
                         ForEach(list, id: \.self) { TechniqueRow(technique: $0, showsDifficulty: true) }
-                    } header: {
-                        Text(c.name)
-                    } footer: {
-                        Text(c.summary)
                     }
                 }
             }
