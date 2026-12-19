@@ -53,6 +53,7 @@ struct RootView: View {
         .tabViewStyle(.tabBarOnly)
         #else
         .tabViewStyle(.sidebarAdaptable)
+        .tabBarMinimizesOnScroll()
         #endif
         // Leaving the board (back button or swipe) pauses and saves.
         .onChange(of: store.isPlaying) { _, playing in
@@ -87,7 +88,7 @@ struct RootView: View {
             if let msg = store.generating {
                 ProgressView(msg)
                     .padding(24)
-                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+                    .glassCard()
             }
         }
         .alert("Hmm", item: $store.errorMessage) { _ in } message: { Text($0) }
@@ -104,7 +105,7 @@ struct RootView: View {
             if args.contains("-statsTab") { tab = .statistics }
             if args.contains("-techniquesTab") { tab = .techniques }
             #if os(iOS)
-            if args.contains("-whatsNew") || args.contains("-smartEntryPage") || args.contains("-plusPage") || args.contains("-reportDataPage") { tab = .settings }
+            if args.contains("-whatsNew") || args.contains("-smartEntryPage") || args.contains("-plusPage") || args.contains("-reportDataPage") || args.contains("-settingsPage") { tab = .settings }
             #endif
             if let i = args.firstIndex(of: "-technique"), i + 1 < args.count, let t = Technique(rawValue: args[i + 1]) {
                 tab = .techniques
@@ -118,6 +119,13 @@ struct RootView: View {
             if let i = args.firstIndex(of: "-campaignPath") {
                 playPath = [.campaign]
                 if i + 1 < args.count, CampaignChapter.named(args[i + 1]) != nil { playPath.append(.chapter(args[i + 1])) }
+            }
+            // `-freePlay [tier]`: open General, or a tier's levels.
+            if let i = args.firstIndex(of: "-freePlay") {
+                playPath = [.freePlay]
+                if i + 1 < args.count, let d = Difficulty.allCases.first(where: { $0.name.lowercased() == args[i + 1] }) {
+                    playPath.append(.freePlayTier(d))
+                }
             }
             if args.contains("-dumpLessons") { LessonDump.run() }
             if args.contains("-importPage") || args.contains("-importImage") { playPath = [.importPuzzle] }

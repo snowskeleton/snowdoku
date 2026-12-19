@@ -35,32 +35,27 @@ struct HintPanel: View {
                 CardButtons {
                     if h.steps, h.level < .answer {
                         Button("More", action: showMore)
-                            .buttonStyle(.bordered)
+                            .glassButton()
                     }
                     // Once the hint names the technique, link to its page.
                     if case .step(let s, _) = h.hint, h.level >= .technique, s.technique != .bruteForce {
                         Button { learning = s.technique } label: {
                             Label("Learn", systemImage: "book")
                         }
-                        .buttonStyle(.bordered)
+                        .glassButton()
                         .accessibilityLabel("Learn \(s.technique.name)")
                     }
                 } trailing: {
                     if applicable(h) {
                         Button(applyLabel(h), action: apply)
-                            .buttonStyle(.borderedProminent)
+                            .glassProminentButton()
                     }
                 }
             }
             .padding()
             .frame(maxWidth: .infinity, maxHeight: maxHeight > 0 ? maxHeight : nil, alignment: .topLeading)
             .fixedSize(horizontal: false, vertical: true)
-            .background {
-                RoundedRectangle(cornerRadius: 16)
-                    .fill(.regularMaterial)
-                    .strokeBorder(Color.primary.opacity(0.08))
-            }
-            .shadow(color: .black.opacity(0.18), radius: 12, y: 4)
+            .glassCard()
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("hintPanel")
             // A card has the controls' height at most; past this size it would show only a line or two.

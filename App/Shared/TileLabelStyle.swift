@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// Home's rows: icon beside the text, or above it at the accessibility text sizes, where beside it
+/// A tile's or row's label: icon beside the text, or above it at the accessibility text sizes, where beside it
 /// leaves the words too little room ("Lesso / ns").
-struct HomeRowLabelStyle: LabelStyle {
+struct TileLabelStyle: LabelStyle {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     func makeBody(configuration: Configuration) -> some View {

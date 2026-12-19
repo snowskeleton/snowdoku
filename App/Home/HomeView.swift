@@ -8,79 +8,38 @@ struct HomeView: View {
     @Environment(CampaignProgress.self) private var campaign
 
     var body: some View {
-        List {
+        GlassPage {
             #if os(iOS)
             if Plus.shared.isActive {
-                Section {} header: {
-                    Text(Plus.thanks)
-                        .font(.subheadline)
-                        .textCase(nil)
-                }
+                Text(Plus.thanks)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 4)
             }
             #endif
             if let action = store.continueAction {
-                Section {
-                    Button { Task { await store.performContinue() } } label: {
-                        Label {
-                            VStack(alignment: .leading) {
-                                Text("Continue").font(.headline)
-                                Text(subtitle(action)).font(.subheadline).foregroundStyle(.secondary)
-                            }
-                        } icon: {
-                            Image(systemName: "play.fill")
-                        }
-                    }
-                    .accessibilityIdentifier("continue")
+                Button { Task { await store.performContinue() } } label: {
+                    TileLabel(title: "Continue", subtitle: subtitle(action), icon: "play.fill")
                 }
+                .buttonStyle(GlassTileStyle(prominent: true))
+                .accessibilityIdentifier("continue")
             }
-
-            // Each way to play is its own section, like Continue above them.
-            Section {
-                Button(action: startDaily) {
-                    Label {
-                        VStack(alignment: .leading) {
-                            Text("Daily").font(.headline)
-                            Text(dailySubtitle).font(.subheadline).foregroundStyle(.secondary)
-                        }
-                    } icon: {
-                        Image(systemName: stats.dailyDone ? "checkmark.circle.fill" : "calendar")
-                            .foregroundStyle(stats.dailyDone ? .green : .accentColor)
-                    }
-                }
+            Button(action: startDaily) {
+                TileLabel(title: "Daily", subtitle: dailySubtitle, icon: stats.dailyDone ? "checkmark.circle.fill" : "calendar",
+                          iconColor: stats.dailyDone ? .green : nil)
             }
-            Section {
-                NavigationLink(value: PlayRoute.campaign) {
-                    Label {
-                        VStack(alignment: .leading) {
-                            Text("Lessons").font(.headline)
-                            Text(campaignSubtitle).font(.subheadline).foregroundStyle(.secondary)
-                        }
-                    } icon: {
-                        Image(systemName: "map")
-                    }
-                }
+            NavigationLink(value: PlayRoute.campaign) {
+                TileLabel(title: "Lessons", subtitle: campaignSubtitle, icon: "map", chevron: true)
             }
-            Section {
-                NavigationLink(value: PlayRoute.freePlay) {
-                    Label {
-                        Text("General").font(.headline)
-                    } icon: {
-                        Image(systemName: "square.grid.3x3")
-                    }
-                }
+            NavigationLink(value: PlayRoute.freePlay) {
+                TileLabel(title: "General", icon: "square.grid.3x3", chevron: true)
             }
-            Section {
-                NavigationLink(value: PlayRoute.importPuzzle) {
-                    Label {
-                        Text("Import").font(.headline)
-                    } icon: {
-                        Image(systemName: "camera")
-                    }
-                }
-                .accessibilityIdentifier("importPuzzle")
+            NavigationLink(value: PlayRoute.importPuzzle) {
+                TileLabel(title: "Import", icon: "camera", chevron: true)
             }
+            .accessibilityIdentifier("importPuzzle")
         }
-        .labelStyle(HomeRowLabelStyle())
+        .buttonStyle(GlassTileStyle())
         .navigationTitle("Snowdoku")
         .onAppear {
             store.reloadSaved()

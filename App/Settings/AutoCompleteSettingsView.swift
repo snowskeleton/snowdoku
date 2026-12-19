@@ -13,19 +13,20 @@ struct AutoCompleteSettingsView: View {
     }
 
     var body: some View {
-        Form {
-            Section {
-                Toggle("Offer autocomplete", isOn: $autoComplete)
+        GlassPage(spacing: 24) {
+            GlassSection(footer: "Offer to autocomplete a game with only obvious moves.") {
+                Toggle("Offer autocomplete", isOn: $autoComplete).glassRow()
                 if autoComplete {
-                    Picker("Remaining cells", selection: $autoCompleteThreshold) {
-                        ForEach(thresholds, id: \.self) { Text("\($0)").tag($0) }
+                    LabeledContent("Remaining cells") {
+                        Picker("Remaining cells", selection: $autoCompleteThreshold) {
+                            ForEach(thresholds, id: \.self) { Text("\($0)").tag($0) }
+                        }
+                        .labelsHidden()
                     }
+                    .glassRow()
                 }
-            } footer: {
-                Text("Offer to autocomplete a game with only obvious moves.")
             }
         }
-        .formStyle(.grouped)
         .navigationTitle("Auto-complete")
     }
 }

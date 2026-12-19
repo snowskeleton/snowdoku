@@ -37,7 +37,7 @@ struct SmartEntryPracticeView: View {
                         .font(.headline)
                     Spacer()
                     Button(step + 1 < Self.tries.count ? "Next" : "Try Again") { advance() }
-                        .buttonStyle(.borderedProminent)
+                        .glassProminentButton()
                 } else {
                     Text(" ").font(.headline)
                 }

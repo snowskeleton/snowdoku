@@ -26,7 +26,7 @@ struct ImportView: View {
             if draft.reading {
                 ProgressView("Reading the puzzle…")
                     .padding(24)
-                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+                    .glassCard()
             }
         }
         .overlay {
@@ -93,7 +93,7 @@ struct ImportView: View {
             Button(action: play) {
                 Text("Play").font(.headline).frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
+            .glassProminentButton()
             .controlSize(.large)
             .disabled(!draft.status.isReady)
             .accessibilityIdentifier("import.play")

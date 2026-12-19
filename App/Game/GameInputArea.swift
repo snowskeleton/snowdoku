@@ -58,10 +58,9 @@ struct GameInputArea: View {
             if game.canAutoComplete && game.hint == nil {
                 Button("Finish", systemImage: "wand.and.stars", action: finish)
                     .font(.headline)
-                    .buttonStyle(.borderedProminent)
+                    .glassProminentButton()
                     .buttonBorderShape(.capsule)
                     .controlSize(.large)
-                    .shadow(color: .black.opacity(0.2), radius: 8, y: 3)
                     // Float just above the bar, never over the buttons.
                     .offset(y: -54)
                     .transition(reduceMotion ? .opacity : .scale.combined(with: .opacity))

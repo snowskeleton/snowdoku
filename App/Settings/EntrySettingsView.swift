@@ -39,98 +39,77 @@ struct EntrySettingsView: View {
     }
 
     var body: some View {
-        Form {
-            Section {
-                Picker("Number pad", selection: style) {
-                    ForEach(EntryStyle.allCases) { Text($0.label).tag($0) }
-                }
-                .pickerStyle(.inline)
-                .labelsHidden()
-            } header: {
-                Text("Number pad")
-            } footer: {
-                Text(styleFooter)
+        GlassPage(spacing: 24) {
+            GlassSection(title: "Number pad", footer: styleFooter) {
+                GlassChoiceRows(choices: EntryStyle.allCases, selection: style) { $0.label }
             }
             if smartEntry {
-                Section {
+                GlassSection {
                     NavigationLink("Customize", value: SettingsRoute.smartEntry)
+                        .buttonStyle(GlassRowStyle(chevron: true))
                 }
             }
 
             // The Keys and Solving method settings are hidden for now (the user's call, Dec 18, 2026):
             // not something to show players yet. Their stored values still apply.
             //
-            // Section {
-            //     ForEach(PanelKeyOption.allCases) { PanelKeyToggle($0) }
-            // } header: {
-            //     Text("Keys")
+            // GlassSection(title: "Keys") {
+            //     ForEach(PanelKeyOption.allCases) { PanelKeyToggle($0).glassRow() }
             // }
             //
-            // Section {
-            //     Picker("Solving method", selection: $solvingMethod) {
-            //         ForEach(SolvingMethod.allCases) { Text($0.label).tag($0) }
+            // GlassSection(footer: solvingMethod.footer) {
+            //     LabeledContent("Solving method") {
+            //         Picker("Solving method", selection: $solvingMethod) {
+            //             ForEach(SolvingMethod.allCases) { Text($0.label).tag($0) }
+            //         }
+            //         .labelsHidden()
             //     }
-            // } footer: {
-            //     Text(solvingMethod.footer)
+            //     .glassRow()
             // }
 
-            Section {
-                Picker("Note style", selection: $noteNotation) {
-                    ForEach(NoteNotation.allCases) { Text($0.label).tag($0) }
+            GlassSection(title: "Notes", footer: noteNotation == .auto
+                         ? "Up to 3 notes sit in the middle. 4 or more go in a grid."
+                         : "Notes always go in a grid. A Center key puts them in the middle.") {
+                LabeledContent("Note style") {
+                    Picker("Note style", selection: $noteNotation) {
+                        ForEach(NoteNotation.allCases) { Text($0.label).tag($0) }
+                    }
+                    .labelsHidden()
                 }
-            } header: {
-                Text("Notes")
-            } footer: {
-                Text(noteNotation == .auto
-                     ? "Up to 3 notes sit in the middle. 4 or more go in a grid."
-                     : "Notes always go in a grid. A Center key puts them in the middle.")
+                .glassRow()
             }
-            Section {
-                Toggle("Auto-update notes", isOn: $autoRemoveNotes)
-            } footer: {
-                Text("Removes conflicting notes after entering a digit.")
+            GlassSection(footer: "Removes conflicting notes after entering a digit.") {
+                Toggle("Auto-update notes", isOn: $autoRemoveNotes).glassRow()
             }
-            Section {
-                Toggle("Drag to add notes", isOn: $dragNotes)
+            GlassSection(footer: "Drag across cells to note a digit in all of them.") {
+                Toggle("Drag to add notes", isOn: $dragNotes).glassRow()
                 DragNotesDemoView()
                     .padding(.vertical, 8)
-            } footer: {
-                Text("Drag across cells to note a digit in all of them.")
+                    .glassRow()
             }
-            Section {
-                Toggle("Skip rule conflicts", isOn: $skipsClashes)
+            GlassSection {
+                Toggle("Skip rule conflicts", isOn: $skipsClashes).glassRow()
             }
             .disabled(!dragNotes)
 
-            Section {
-                Toggle("Disable overwriting", isOn: $protectValues)
-            } header: {
-                Text("Typo protection")
-            } footer: {
-                Text("Prevent changing a digit after entry.")
+            GlassSection(title: "Typo protection", footer: "Prevent changing a digit after entry.") {
+                Toggle("Disable overwriting", isOn: $protectValues).glassRow()
             }
-            Section {
-                Toggle("Undo on re-entry", isOn: $reenterUndoes)
-            } footer: {
-                Text("Undo consequences after removing the most recently entered digit.")
+            GlassSection(footer: "Undo consequences after removing the most recently entered digit.") {
+                Toggle("Undo on re-entry", isOn: $reenterUndoes).glassRow()
             }
             #if os(iOS)
-            Section {
-                Toggle("Dynamic grid sizing", isOn: $adaptiveTaps)
-            } footer: {
-                Text("Taps near an edge go to the likelier cell.")
+            GlassSection(footer: "Taps near an edge go to the likelier cell.") {
+                Toggle("Dynamic grid sizing", isOn: $adaptiveTaps).glassRow()
             }
             #endif
 
             if showsPointerSettings {
-                Section {
-                    Toggle("Shift-click notes", isOn: $shiftClickNotes)
-                } header: {
-                    Text("Mouse and trackpad")
+                GlassSection(title: "Mouse and trackpad") {
+                    Toggle("Shift-click notes", isOn: $shiftClickNotes).glassRow()
                 }
             }
         }
-        .formStyle(.grouped)
         .navigationTitle("Entry")
     }
 

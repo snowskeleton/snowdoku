@@ -11,64 +11,65 @@ struct SettingsView: View {
     static let testFlightURL = URL(string: "https://testflight.apple.com/join/yGquwMmc")!
 
     var body: some View {
-        Form {
+        GlassPage(spacing: 24) {
             #if os(iOS)
             if Plus.isOffered {
-                Section {
+                GlassSection(footerText: Text(Plus.shared.isActive ? Plus.thanks : "Play without ads.")) {
                     NavigationLink(value: SettingsRoute.plus) {
-                        Label("Snowdoku Plus", systemImage: "sparkles")
+                        RowLabel("Snowdoku Plus", systemImage: "sparkles")
                     }
-                } footer: {
-                    Text(Plus.shared.isActive ? Plus.thanks : "Play without ads.")
+                    .buttonStyle(GlassRowStyle(chevron: true))
                 }
             }
             #endif
             PlayStylePicker()
-            Section {
-                NavigationLink(value: SettingsRoute.entry) {
-                    Label("Entry", systemImage: "square.and.pencil")
+            GlassSection {
+                Group {
+                    NavigationLink(value: SettingsRoute.entry) {
+                        RowLabel("Entry", systemImage: "square.and.pencil")
+                    }
+                    NavigationLink(value: SettingsRoute.highlighting) {
+                        RowLabel("Highlighting", systemImage: "highlighter")
+                    }
+                    NavigationLink(value: SettingsRoute.mistakes) {
+                        RowLabel("Mistakes", systemImage: "exclamationmark.triangle")
+                    }
+                    NavigationLink(value: SettingsRoute.autoComplete) {
+                        RowLabel("Auto-complete", systemImage: "flag.checkered")
+                    }
                 }
-                NavigationLink(value: SettingsRoute.highlighting) {
-                    Label("Highlighting", systemImage: "highlighter")
-                }
-                NavigationLink(value: SettingsRoute.mistakes) {
-                    Label("Mistakes", systemImage: "exclamationmark.triangle")
-                }
-                NavigationLink(value: SettingsRoute.autoComplete) {
-                    Label("Auto-complete", systemImage: "flag.checkered")
-                }
+                .buttonStyle(GlassRowStyle(chevron: true))
             }
-            Section("Display") {
-                Toggle("Timer", isOn: $showTimer)
+            GlassSection(title: "Display") {
+                Toggle("Timer", isOn: $showTimer).glassRow()
             }
             if BuildChannel.current != "testflight" {
-                Section {
+                GlassSection(footer: "Nightly builds on TestFlight.") {
                     Link(destination: Self.testFlightURL) {
-                        Label("Join the Beta", systemImage: "testtube.2")
+                        RowLabel("Join the Beta", systemImage: "testtube.2")
                     }
-                } footer: {
-                    Text("Nightly builds on TestFlight.")
                 }
             }
-            Section {
-                NavigationLink(value: SettingsRoute.analytics) {
-                    Label("Analytics", systemImage: "chart.bar")
+            GlassSection {
+                Group {
+                    NavigationLink(value: SettingsRoute.analytics) {
+                        RowLabel("Analytics", systemImage: "chart.bar")
+                    }
+                    NavigationLink(value: SettingsRoute.about) {
+                        RowLabel("About", systemImage: "info.circle")
+                    }
                 }
-                NavigationLink(value: SettingsRoute.about) {
-                    Label("About", systemImage: "info.circle")
-                }
+                .buttonStyle(GlassRowStyle(chevron: true))
             }
             if ReportAdmin.shared.isAvailable {
-                Section {
+                GlassSection(footer: "Solve reports on the server. Only on your devices.") {
                     NavigationLink(value: SettingsRoute.reportData) {
-                        Label("Report Data", systemImage: "server.rack")
+                        RowLabel("Report Data", systemImage: "server.rack")
                     }
-                } footer: {
-                    Text("Solve reports on the server. Only on your devices.")
+                    .buttonStyle(GlassRowStyle(chevron: true))
                 }
             }
         }
-        .formStyle(.grouped)
         .navigationTitle("Settings")
         .sheet(isPresented: $showWhatsNew) { WhatsNewView() }
         .navigationDestination(for: SettingsRoute.self) { $0.destination }
@@ -77,6 +78,13 @@ struct SettingsView: View {
             if ProcessInfo.processInfo.arguments.contains("-whatsNew") { showWhatsNew = true }
             if ProcessInfo.processInfo.arguments.contains("-smartEntryPage") { SettingsNavigation.shared.path = [.entry, .smartEntry] }
             if ProcessInfo.processInfo.arguments.contains("-reportDataPage") { SettingsNavigation.shared.path = [.reportData] }
+            // `-settingsPage [entry|highlighting|mistakes|autoComplete|analytics|about]`: open Settings, or one of its pages.
+            let args = ProcessInfo.processInfo.arguments
+            if let i = args.firstIndex(of: "-settingsPage"), i + 1 < args.count {
+                let pages: [String: SettingsRoute] = ["entry": .entry, "highlighting": .highlighting, "mistakes": .mistakes,
+                                                      "autoComplete": .autoComplete, "analytics": .analytics, "about": .about]
+                if let page = pages[args[i + 1]] { SettingsNavigation.shared.path = [page] }
+            }
             #if os(iOS)
             if ProcessInfo.processInfo.arguments.contains("-plusPage") { SettingsNavigation.shared.path = [.plus] }
             #endif

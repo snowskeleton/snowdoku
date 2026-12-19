@@ -11,38 +11,35 @@ struct DifficultyStatsView: View {
         let solves = stats.solves.filter { $0.difficulty == difficulty }
         let solved = stats.completed[difficulty] ?? 0
         let started = stats.started[difficulty] ?? 0
-        List {
-            Section {
-                SummaryTiles {
-                    SummaryTile(title: "Solved", value: "\(solved) of \(started)", systemImage: "checkmark.circle")
-                    SummaryTile(title: "Best (no hints)", value: stats.bestTime[difficulty].map(formatTime) ?? "–",
-                                systemImage: "trophy")
-                    SummaryTile(title: "Average",
-                                value: solved > 0 ? formatTime((stats.totalTime[difficulty] ?? 0) / Double(solved)) : "–",
-                                systemImage: "clock")
-                    SummaryTile(title: "Last 10",
-                                value: solves.isEmpty ? "–" : formatTime(Self.mean(solves.suffix(10).map(\.seconds))),
-                                systemImage: "chart.line.downtrend.xyaxis")
-                }
+        GlassPage(spacing: 24) {
+            SummaryTiles {
+                SummaryTile(title: "Solved", value: "\(solved) of \(started)", systemImage: "checkmark.circle")
+                SummaryTile(title: "Best (no hints)", value: stats.bestTime[difficulty].map(formatTime) ?? "–",
+                            systemImage: "trophy")
+                SummaryTile(title: "Average",
+                            value: solved > 0 ? formatTime((stats.totalTime[difficulty] ?? 0) / Double(solved)) : "–",
+                            systemImage: "clock")
+                SummaryTile(title: "Last 10",
+                            value: solves.isEmpty ? "–" : formatTime(Self.mean(solves.suffix(10).map(\.seconds))),
+                            systemImage: "chart.line.downtrend.xyaxis")
             }
             if !solves.isEmpty {
-                Section {
-                    SolveTimeChart(solves: Array(solves.suffix(50)))
-                } header: {
-                    Text("Solve times")
-                } footer: {
-                    Text("Line: 5-solve average")
+                GlassSection(title: "Solve times", footer: "Line: 5-solve average") {
+                    SolveTimeChart(solves: Array(solves.suffix(50))).glassRow()
                 }
-                Section("Per game") {
+                GlassSection(title: "Per game") {
                     LabeledContent("Mistakes", value: Self.mean(solves.map { Double($0.mistakes) }),
                                    format: .number.precision(.fractionLength(1)))
+                        .glassRow()
                     LabeledContent("Hints", value: Self.mean(solves.map { Double($0.hintsUsed) }),
                                    format: .number.precision(.fractionLength(1)))
+                        .glassRow()
                     LabeledContent("Solved without hints",
                                    value: Double(solves.filter { $0.hintsUsed == 0 }.count) / Double(solves.count),
                                    format: .percent.precision(.fractionLength(0)))
+                        .glassRow()
                 }
-                Section("Recent") {
+                GlassSection(title: "Recent") {
                     ForEach(solves.suffix(10).reversed()) { s in
                         LabeledContent {
                             Text(formatTime(s.seconds)).monospacedDigit()
@@ -50,6 +47,7 @@ struct DifficultyStatsView: View {
                             Text(s.date, format: .dateTime.month().day().hour().minute())
                             Text(Self.detail(s))
                         }
+                        .glassRow()
                     }
                 }
             }

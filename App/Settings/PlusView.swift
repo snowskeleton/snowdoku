@@ -11,22 +11,24 @@ struct PlusView: View {
     @State private var failure: String?
 
     var body: some View {
-        Form {
-            Section {
-                Label("Remove all ads", systemImage: "rectangle.slash")
+        GlassPage(spacing: 24) {
+            GlassSection {
+                RowLabel("Remove all ads", systemImage: "rectangle.slash").glassRow()
             }
             if plus.isActive {
-                Section {
-                    Label(Plus.thanks, systemImage: "checkmark.seal.fill")
+                GlassSection {
+                    RowLabel(Plus.thanks, systemImage: "checkmark.seal.fill").glassRow()
                     Button("Manage Subscription") { showManage = true }
+                        .foregroundStyle(.tint)
                 }
             } else {
-                Section {
+                GlassSection(footer: "Renews automatically until you cancel. Cancel at least a day before it renews, in your App Store account.") {
                     if plus.packages.isEmpty {
                         if plus.loadFailed {
                             Button("Couldn't load the plans. Try Again") { Task { await plus.loadPackages() } }
+                                .foregroundStyle(.tint)
                         } else {
-                            ProgressView().frame(maxWidth: .infinity)
+                            ProgressView().frame(maxWidth: .infinity).glassRow()
                         }
                     }
                     ForEach(plus.packages, id: \.identifier) { package in
@@ -34,11 +36,9 @@ struct PlusView: View {
                             .disabled(buying != nil)
                             .accessibilityIdentifier("plus.\(package.identifier)")
                     }
-                } footer: {
-                    Text("Renews automatically until you cancel. Cancel at least a day before it renews, in your App Store account.")
                 }
             }
-            Section {
+            GlassSection {
                 Button {
                     restore()
                 } label: {
@@ -47,14 +47,16 @@ struct PlusView: View {
                         if restoring { Spacer(); ProgressView() }
                     }
                 }
+                .foregroundStyle(.tint)
                 .disabled(restoring)
             }
-            Section {
+            GlassSection {
                 Link("Terms of Use", destination: URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!)
+                    .foregroundStyle(.tint)
                 NavigationLink("Privacy Policy") { PrivacyPolicyView() }
+                    .buttonStyle(GlassRowStyle(chevron: true))
             }
         }
-        .formStyle(.grouped)
         .navigationTitle("Snowdoku Plus")
         .manageSubscriptionsSheet(isPresented: $showManage)
         .task { await plus.loadPackages() }

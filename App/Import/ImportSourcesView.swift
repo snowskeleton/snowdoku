@@ -53,7 +53,7 @@ struct ImportSourcesView: View {
                 .minimumScaleFactor(0.6)
                 .frame(maxWidth: .infinity)
         }
-        .buttonStyle(.bordered)
+        .glassButton()
         .controlSize(.large)
         .accessibilityIdentifier(id)
     }

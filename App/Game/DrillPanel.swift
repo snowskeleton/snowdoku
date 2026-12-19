@@ -31,22 +31,17 @@ struct DrillPanel: View {
                 CardButtons {
                     if game.campaign?.step != .race {
                         Button("Keep solving", action: keepSolving)
-                            .buttonStyle(.bordered)
+                            .glassButton()
                     }
                 } trailing: {
                     Button(nextLabel, action: next)
-                        .buttonStyle(.borderedProminent)
+                        .glassProminentButton()
                 }
             }
             .padding()
             .frame(maxWidth: .infinity, maxHeight: maxHeight > 0 ? maxHeight : nil, alignment: .topLeading)
             .fixedSize(horizontal: false, vertical: true)
-            .background {
-                RoundedRectangle(cornerRadius: 16)
-                    .fill(.regularMaterial)
-                    .strokeBorder(Color.primary.opacity(0.08))
-            }
-            .shadow(color: .black.opacity(0.18), radius: 12, y: 4)
+            .glassCard()
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("drillPanel")
             // A card has the controls' height at most; past this size it would show only a line or two.

@@ -20,22 +20,21 @@ struct TechniqueSkillSections: View {
         // The hardest techniques the player has down are the interesting strengths, not the singles.
         let strong = rated.filter { $0.1.recentRate >= Self.strongFrom }.sorted { $0.0 > $1.0 }.prefix(3)
         if !weak.isEmpty {
-            Section {
+            GlassSection(title: "Worth practicing") {
                 ForEach(weak, id: \.0) { TechniqueSkillRow(technique: $0.0, skill: $0.1) }
-            } header: {
-                Text("Worth practicing")
             }
+            .buttonStyle(GlassRowStyle(chevron: true))
         }
         if !strong.isEmpty {
-            Section("Strongest techniques") {
+            GlassSection(title: "Strongest techniques") {
                 ForEach(strong, id: \.0) { TechniqueSkillRow(technique: $0.0, skill: $0.1) }
             }
+            .buttonStyle(GlassRowStyle(chevron: true))
         }
         if !skills.isEmpty {
-            Section {
+            GlassSection(footer: "Clean uses, last \(TechniqueSkill.recentLimit)") {
                 NavigationLink("All techniques") { TechniqueSkillsView(skills: skills) }
-            } footer: {
-                Text("Clean uses, last \(TechniqueSkill.recentLimit)")
+                    .buttonStyle(GlassRowStyle(chevron: true))
             }
         }
     }

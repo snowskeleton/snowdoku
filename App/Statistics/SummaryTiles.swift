@@ -9,7 +9,5 @@ struct SummaryTiles<Content: View>: View {
             HStack(spacing: 10) { content }
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) { content }
         }
-        .listRowInsets(EdgeInsets())
-        .listRowBackground(Color.clear)
     }
 }

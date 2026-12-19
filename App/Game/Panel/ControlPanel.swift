@@ -77,6 +77,7 @@ struct ControlPanel: View {
                 }
             }
         }
+        .glassGroup(spacing: 0)
         .disabled(game.isComplete)
         // While highlighting, the palette covers the keys.
         .overlay {

@@ -8,27 +8,20 @@ struct HighlightingSettingsView: View {
     @AppStorage("highlightNotes") private var highlightNotes = true
 
     var body: some View {
-        Form {
-            Section {
-                Toggle("Row, column, and box", isOn: $highlightPeers)
-                HighlightExampleView(kind: .peers)
-            } footer: {
-                Text("Shades the row, column and box of the cell you pick.")
+        GlassPage(spacing: 24) {
+            GlassSection(footer: "Shades the row, column and box of the cell you pick.") {
+                Toggle("Row, column, and box", isOn: $highlightPeers).glassRow()
+                HighlightExampleView(kind: .peers).glassRow()
             }
-            Section {
-                Toggle("Matching digits", isOn: $highlightSame)
-                HighlightExampleView(kind: .sameDigit)
-            } footer: {
-                Text("Shades every cell with the same digit.")
+            GlassSection(footer: "Shades every cell with the same digit.") {
+                Toggle("Matching digits", isOn: $highlightSame).glassRow()
+                HighlightExampleView(kind: .sameDigit).glassRow()
             }
-            Section {
-                Toggle("Matching notes", isOn: $highlightNotes)
-                HighlightExampleView(kind: .notes)
-            } footer: {
-                Text("Shades cells that have the digit in their notes.")
+            GlassSection(footer: "Shades cells that have the digit in their notes.") {
+                Toggle("Matching notes", isOn: $highlightNotes).glassRow()
+                HighlightExampleView(kind: .notes).glassRow()
             }
         }
-        .formStyle(.grouped)
         .navigationTitle("Highlighting")
     }
 }
