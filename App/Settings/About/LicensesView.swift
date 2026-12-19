@@ -9,7 +9,7 @@ struct LicensesView: View {
                     .foregroundStyle(.tint)
             }
             #if os(iOS)
-            GlassSection(title: "MIT License", footer: "Handles in-app purchases.") {
+            GlassSection(title: "MIT License", footer: "Handles the Snowdoku Plus subscription.") {
                 Link("RevenueCat SDK", destination: URL(string: "https://github.com/RevenueCat/purchases-ios/blob/main/LICENSE")!)
                     .foregroundStyle(.tint)
             }
