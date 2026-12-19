@@ -31,6 +31,8 @@ struct CompletionView: View {
         }
         .padding(28)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 24))
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("completionCard")
         .padding()
     }
 

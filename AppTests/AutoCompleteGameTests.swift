@@ -10,16 +10,19 @@ import SudokuCore
     /// An Easy 1 puzzle from the bank (auto-complete is offered only above Beginner).
     static let puzzle = "....9..........392..1....7.4..8.91..8.5.......93.61..5.....8...25.3....6.4....5.."
 
-    func game(autoRemove: Bool) -> Game {
+    /// A Beginner 1 puzzle from the bank.
+    static let beginner = "...35.2.......8.315.......7..8..4..2.5..8.14.1...9..8......2...69......48....697."
+
+    func game(autoRemove: Bool, puzzle: String = Self.puzzle, leaving: Int = 10) -> Game {
         UserDefaults.standard.setVolatileDomain(["smartEntry": false, "autoRemoveNotes": autoRemove, "delayMistakes": false,
                                                  "autoComplete": true, "autoCompleteThreshold": 15],
                                                 forName: UserDefaults.argumentDomain)
-        let grid = Grid(Self.puzzle)!
+        let grid = Grid(puzzle)!
         guard case .unique(let solution) = BruteForce.analyze(grid) else { fatalError("not unique") }
         let g = Game(GeneratedPuzzle(puzzle: grid, solution: solution, rating: Rater.rate(grid, solution: solution)))
-        // Every cell but the last ten from the solution, then the remaining cells' candidates as notes.
+        // Every cell but the last `leaving` from the solution, then the remaining cells' candidates as notes.
         let empties = (0..<81).filter { g.values[$0] == 0 }
-        for c in empties.dropLast(10) { g.place(solution[c], at: c) }
+        for c in empties.dropLast(leaving) { g.place(solution[c], at: c) }
         g.fillNotes()
         return g
     }
@@ -77,5 +80,27 @@ import SudokuCore
         await g.autoComplete(animated: false)
         #expect(g.isComplete)
         #expect(abs(g.elapsed() - before - Double(empty) * 0.5) < 0.001)
+    }
+
+    // MARK: When Finish is offered
+
+    @Test func offeredWithFewCellsLeft() {
+        #expect(game(autoRemove: true).canAutoComplete)
+    }
+
+    @Test func notOfferedWithAWrongDigit() {
+        let g = game(autoRemove: true)
+        let c = (0..<81).first { g.values[$0] == 0 }!
+        let wrong = (1...9).first { $0 != g.solution[c] }!
+        g.place(wrong, at: c)
+        #expect(!g.canAutoComplete)
+    }
+
+    @Test func notOfferedWithManyCellsLeft() {
+        #expect(!game(autoRemove: true, leaving: 30).canAutoComplete)
+    }
+
+    @Test func notOfferedOnBeginner() {
+        #expect(!game(autoRemove: true, puzzle: Self.beginner).canAutoComplete)
     }
 }
