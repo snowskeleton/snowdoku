@@ -49,6 +49,8 @@ struct ImportSourcesView: View {
     private func source(_ title: String, _ icon: String, id: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Label(title, systemImage: icon)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
                 .frame(maxWidth: .infinity)
         }
         .buttonStyle(.bordered)

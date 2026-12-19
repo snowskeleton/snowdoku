@@ -16,6 +16,7 @@ struct DigitKey: View {
     @State private var heldAt: Date?
     @ScaledMetric(relativeTo: .title) private var digitSize = 28.0
     @ScaledMetric(relativeTo: .body) private var noteSize = 15.0
+    @ScaledMetric(relativeTo: .caption2) private var countSize = 11.0
 
     /// Enters notes rather than values.
     var small: Bool { mode.isNote }
@@ -34,16 +35,19 @@ struct DigitKey: View {
                 Color.clear
                 if looksSmall {
                     Text("\(digit)")
-                        .font(.system(size: noteSize, weight: .semibold, design: .rounded))
+                        .font(.system(size: min(noteSize, height * 0.4), weight: .semibold, design: .rounded))
                         .padding(.horizontal, 8).padding(.vertical, 5)
                 } else {
+                    // Grows with the text size, up to what the key holds; the key itself never grows.
                     VStack(spacing: 0) {
-                        Text("\(digit)").font(.system(size: digitSize, weight: .medium, design: .rounded))
-                        if showsRemaining && left > 0 { Text("\(left)").font(.caption2).foregroundStyle(.secondary) }
+                        Text("\(digit)").font(.system(size: min(digitSize, height * (counts ? 0.62 : 0.78)), weight: .medium, design: .rounded))
+                        if counts { Text("\(left)").font(.system(size: min(countSize, height * 0.22))).foregroundStyle(.secondary) }
                     }
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
                 }
             }
-            .frame(maxWidth: .infinity, minHeight: height, maxHeight: height)
+            .frame(maxWidth: .infinity, minHeight: height * PanelArrangement.minimumKeyScale, maxHeight: height)
         }
         .buttonStyle(PadKeyStyle(armed: armed, small: looksSmall, finished: left == 0))
         // The smart pad: holding the key with a cell selected enters the digit there as a digit,
@@ -59,6 +63,9 @@ struct DigitKey: View {
     }
 
     var looksSmall: Bool { small && !drawnBig }
+
+    /// Shows how many of the digit are left to place.
+    var counts: Bool { showsRemaining && game.remaining(digit) > 0 }
 
     /// Small digits sit where they'd appear in a cell's notes.
     var notePosition: Alignment {

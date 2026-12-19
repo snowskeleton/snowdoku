@@ -16,6 +16,7 @@ struct PanelItemView: View {
     let look: Look
     /// What the keys enter (`EntryInterpreter`), from the panel's settings, so keys redraw when one changes.
     let context: EntryInterpreter.Context
+    @ScaledMetric(relativeTo: .title2) private var iconSize = 22.0
 
     var body: some View {
         switch item {
@@ -69,8 +70,8 @@ struct PanelItemView: View {
         switch look {
         case .key(let height):
             Image(systemName: "ellipsis.circle")
-                .font(.title2)
-                .frame(maxWidth: .infinity, minHeight: height, maxHeight: height)
+                .font(.system(size: min(iconSize, height * 0.5)))
+                .frame(maxWidth: .infinity, minHeight: height * PanelArrangement.minimumKeyScale, maxHeight: height)
                 .background(.fill.tertiary, in: .rect(cornerRadius: 10))
                 .contentShape(.rect)
         case .bar:

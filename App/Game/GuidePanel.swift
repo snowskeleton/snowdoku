@@ -38,6 +38,8 @@ struct GuidePanel: View {
             .shadow(color: .black.opacity(0.18), radius: 12, y: 4)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("guidePanel")
+            // A card has the controls' height at most; past this size it would show only a line or two.
+            .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         }
     }
 

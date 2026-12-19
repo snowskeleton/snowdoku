@@ -15,7 +15,7 @@ struct ModeKey: View {
     var body: some View {
         Button(action: action) {
             icon
-                .frame(maxWidth: .infinity, minHeight: height, maxHeight: height)
+                .frame(maxWidth: .infinity, minHeight: height * PanelArrangement.minimumKeyScale, maxHeight: height)
         }
         .buttonStyle(PadKeyStyle(armed: on, small: false, finished: false))
         .accessibilityLabel(title)
@@ -23,10 +23,11 @@ struct ModeKey: View {
     }
 
     @ViewBuilder var icon: some View {
-        let note = Font.system(size: noteSize, weight: .semibold, design: .rounded)
+        let note = Font.system(size: min(noteSize, height * 0.4), weight: .semibold, design: .rounded)
         switch mode {
         case .digits:
-            Text("1").font(.system(size: digitSize, weight: .medium, design: .rounded))
+            Text("1").font(.system(size: min(digitSize, height * 0.78), weight: .medium, design: .rounded))
+                .minimumScaleFactor(0.5)
         case .notes:
             // Same spots and padding as the small keys' digits.
             ZStack {
