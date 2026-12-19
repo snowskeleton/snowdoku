@@ -12,3 +12,4 @@ Please test:
 
 Internal:
 - CLAUDE.md no longer requires an explanation under every setting.
+- New project skill `ui-labels`: how to word what players see, with the user's own before and after edits and a script that lists long on-screen strings.
