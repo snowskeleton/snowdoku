@@ -26,6 +26,10 @@ struct GameView: View {
                     VStack(spacing: 16) {
                         Spacer(minLength: 0)
                         GameInputArea(game: game)
+                        // Here rather than across the bottom, so the board gets the full height.
+                        #if os(iOS)
+                        if showsAds { AdBanner() }
+                        #endif
                     }
                     .frame(maxWidth: 360)
                 }
@@ -53,10 +57,9 @@ struct GameView: View {
                 .onGeometryChange(for: Double.self) { max($0.safeAreaInsets.leading, $0.safeAreaInsets.trailing) } action: { sideInset = $0 }
         }
         #if os(iOS)
-        // The banner ad, under everything (tutorials and Snowdoku Plus have none). Its space is fixed, so nothing
-        // moves when an ad loads.
+        // The banner ad, under everything (beside the board it sits under the keys instead).
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            if Ads.isEnabled && !Plus.shared.isActive && !game.isTutorial { AdBanner() }
+            if showsAds && !isWide { AdBanner() }
         }
         #endif
         .onGeometryChange(for: Bool.self) { $0.size.width > $0.size.height * 1.15 } action: { isWide = $0 }
@@ -104,6 +107,15 @@ struct GameView: View {
         .overlay {
             if game.isComplete { CompletionView(game: game) }
         }
+    }
+
+    /// Tutorials and Snowdoku Plus have no ads; nor does the Mac.
+    var showsAds: Bool {
+        #if os(iOS)
+        Ads.isEnabled && !Plus.shared.isActive && !game.isTutorial
+        #else
+        false
+        #endif
     }
 
     /// Stacked, with a side column: the panel bar's items move up beside the back button.
