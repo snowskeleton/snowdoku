@@ -29,6 +29,8 @@ struct CoachPanel: View {
                     .strokeBorder(Color.primary.opacity(0.08))
             }
             .shadow(color: .black.opacity(0.18), radius: 12, y: 4)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("coachPanel")
             .id(game.attempts) // a new bounce replaces the card visibly, even with the same text
         }
     }

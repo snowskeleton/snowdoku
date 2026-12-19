@@ -40,6 +40,8 @@ struct DrillPanel: View {
                     .strokeBorder(Color.primary.opacity(0.08))
             }
             .shadow(color: .black.opacity(0.18), radius: 12, y: 4)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("drillPanel")
         }
     }
 

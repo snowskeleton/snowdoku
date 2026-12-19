@@ -23,7 +23,16 @@ struct GameHeader: View {
                         .accessibilityLabel("\(focusName(c)) used \(counted(game.focusUses, "time"))")
                 }
             } else if let drill = game.drill {
-                Label(drillPrompt(drill), systemImage: game.drillState == .searching ? "scope" : "checkmark.circle.fill")
+                Label {
+                    Text(drillPrompt(drill))
+                } icon: {
+                    // Room for both symbols, so the swap when the move is found never moves the board.
+                    ZStack {
+                        Image(systemName: "scope").hidden()
+                        Image(systemName: "checkmark.circle.fill").hidden()
+                        Image(systemName: game.drillState == .searching ? "scope" : "checkmark.circle.fill")
+                    }
+                }
                     .foregroundStyle(game.drillState == .searching ? Color.primary : Color.green)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
@@ -45,6 +54,8 @@ struct GameHeader: View {
                 .tint(game.guideCardHidden ? Color.accentColor : .secondary)
                 .accessibilityLabel(game.guideCardHidden ? "Show guide" : "Hide guide")
                 .accessibilityIdentifier("guideButton")
+                // Drawn full size but laid out no taller than the text, so turning the guide on never moves the board.
+                .padding(.vertical, -6)
             }
             if mistakeMode == .solution {
                 Label("\(game.mistakes)", systemImage: "xmark.circle")
