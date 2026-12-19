@@ -59,13 +59,22 @@ import XCTest
         finish(app)
     }
 
-    /// The Smart Entry pad (big digits only) with the largest text size outside the accessibility sizes.
-    func testSmartPadWithLargeText() {
-        let app = launch(["-padLayout", "onePad", "-smartEntry", "YES", "-puzzle", Self.hard,
-                          "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXXL"])
+    /// The Smart Entry pad (big digits only) at the default text size, then at the largest
+    /// accessibility size: the board must be exactly as big (text size never shrinks it), and the
+    /// hint panel must still fit beside it at every level.
+    func testSmartPadWithLargestText() {
+        let args = ["-padLayout", "onePad", "-smartEntry", "YES", "-puzzle", Self.hard]
+        var app = launch(args)
+        var boards: [UIDeviceOrientation: CGRect] = [:]
         for o in orientations {
             turn(o)
-            let board = check(app, "smart pad, large text")
+            boards[o] = check(app, "smart pad")
+        }
+        app.terminate()
+        app = launch(args + ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        for o in orientations {
+            turn(o)
+            let board = check(app, "smart pad, largest text", board: boards[o])
             stepThroughHint(app, board: board)
         }
     }
@@ -81,6 +90,15 @@ import XCTest
         app.buttons["Apply"].tap()
         XCTAssertTrue(app.otherElements["drillPanel"].waitForExistence(timeout: 5))
         check(app, "drill found", board: board, panels: ["drillPanel"])
+
+        // A tutorial: its coach card floats over the keys, clear of the board.
+        app.terminate()
+        let tutorial = launch(["-padLayout", "onePad", "-campaign", "xWing", "tutorial0"])
+        XCTAssertTrue(tutorial.otherElements["coachPanel"].waitForExistence(timeout: 5))
+        for o in orientations {
+            turn(o)
+            check(tutorial, "tutorial", panels: ["coachPanel"])
+        }
     }
 
     // MARK: Steps
