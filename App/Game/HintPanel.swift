@@ -3,6 +3,9 @@ import SudokuCore
 
 struct HintPanel: View {
     @Bindable var game: Game
+    /// The tallest the panel may be (the controls' height): past it the text scrolls, so the panel
+    /// never covers the board.
+    let maxHeight: Double
     /// The technique page opened from the hint, in a sheet over the game.
     @State private var learning: Technique?
     /// How far the panel is being dragged down; past a short way, letting go closes it.
@@ -13,8 +16,11 @@ struct HintPanel: View {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(alignment: .top) {
                     Image(systemName: "lightbulb.fill").foregroundStyle(.yellow)
-                    Text(text(h)).fixedSize(horizontal: false, vertical: true)
-                        .accessibilityIdentifier("hintText")
+                    FitsOrScrolls {
+                        Text(text(h)).fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .accessibilityIdentifier("hintText")
+                    }
                     Spacer(minLength: 0)
                     Button("Close hint", systemImage: "xmark.circle.fill", action: close)
                         .labelStyle(.iconOnly)
@@ -26,7 +32,7 @@ struct HintPanel: View {
                         .contentShape(.rect)
                         .padding(-14) // keep the big target without pushing the text down
                 }
-                HStack {
+                CardButtons {
                     if h.steps, h.level < .answer {
                         Button("More", action: showMore)
                             .buttonStyle(.bordered)
@@ -39,7 +45,7 @@ struct HintPanel: View {
                         .buttonStyle(.bordered)
                         .accessibilityLabel("Learn \(s.technique.name)")
                     }
-                    Spacer()
+                } trailing: {
                     if applicable(h) {
                         Button(applyLabel(h), action: apply)
                             .buttonStyle(.borderedProminent)
@@ -47,6 +53,8 @@ struct HintPanel: View {
                 }
             }
             .padding()
+            .frame(maxWidth: .infinity, maxHeight: maxHeight > 0 ? maxHeight : nil, alignment: .topLeading)
+            .fixedSize(horizontal: false, vertical: true)
             .background {
                 RoundedRectangle(cornerRadius: 16)
                     .fill(.regularMaterial)
@@ -55,6 +63,8 @@ struct HintPanel: View {
             .shadow(color: .black.opacity(0.18), radius: 12, y: 4)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("hintPanel")
+            // A card has the controls' height at most; past this size it would show only a line or two.
+            .dynamicTypeSize(...DynamicTypeSize.accessibility2)
             // Swipe down to close, as with a sheet.
             .offset(y: drag)
             .gesture(DragGesture(minimumDistance: 12)

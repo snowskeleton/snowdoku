@@ -5,6 +5,8 @@ import SudokuCore
 /// says how far along the tutorial is; in a race, the race's time.
 struct DrillPanel: View {
     let game: Game
+    /// The tallest the card may be (the controls' height): past it the explanation scrolls.
+    let maxHeight: Double
     @Environment(GameStore.self) private var store
     @Environment(CampaignProgress.self) private var campaign
 
@@ -19,21 +21,26 @@ struct DrillPanel: View {
                         .accessibilityIdentifier("drillNote")
                 }
                 if let step = game.drillFoundStep, game.campaign?.step != .race {
-                    Text(step.explanation)
-                        .font(.subheadline)
-                        .fixedSize(horizontal: false, vertical: true)
+                    FitsOrScrolls {
+                        Text(step.explanation)
+                            .font(.subheadline)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
                 }
-                HStack {
+                CardButtons {
                     if game.campaign?.step != .race {
                         Button("Keep solving", action: keepSolving)
                             .buttonStyle(.bordered)
                     }
-                    Spacer()
+                } trailing: {
                     Button(nextLabel, action: next)
                         .buttonStyle(.borderedProminent)
                 }
             }
             .padding()
+            .frame(maxWidth: .infinity, maxHeight: maxHeight > 0 ? maxHeight : nil, alignment: .topLeading)
+            .fixedSize(horizontal: false, vertical: true)
             .background {
                 RoundedRectangle(cornerRadius: 16)
                     .fill(.regularMaterial)
@@ -42,6 +49,8 @@ struct DrillPanel: View {
             .shadow(color: .black.opacity(0.18), radius: 12, y: 4)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("drillPanel")
+            // A card has the controls' height at most; past this size it would show only a line or two.
+            .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         }
     }
 

@@ -19,19 +19,28 @@ struct WhatsNewView: View {
                                 .foregroundStyle(.secondary)
                         }
                         ForEach(entry.items, id: \.self) { item in
-                            Label {
-                                Text(item)
-                            } icon: {
+                            // Not a Label: a list sets aside a full icon's width for the small bullet.
+                            HStack(alignment: .firstTextBaseline, spacing: 10) {
                                 Image(systemName: "circle.fill")
                                     .font(.system(size: 6))
                                     .foregroundStyle(.secondary)
+                                    // Level with the middle of a lowercase letter, not sitting on the baseline.
+                                    .alignmentGuide(.firstTextBaseline) { $0[.bottom] + 4 }
+                                Text(item)
                             }
                         }
                     } header: {
-                        HStack(alignment: .firstTextBaseline) {
-                            Text("Version \(entry.version)")
-                            Spacer()
-                            if let date = entry.displayDate { Text(date) }
+                        // Stacked when side by side would break the words.
+                        ViewThatFits(in: .horizontal) {
+                            HStack(alignment: .firstTextBaseline) {
+                                Text("Version \(entry.version)").fixedSize()
+                                Spacer()
+                                if let date = entry.displayDate { Text(date).fixedSize() }
+                            }
+                            VStack(alignment: .leading) {
+                                Text("Version \(entry.version)")
+                                if let date = entry.displayDate { Text(date) }
+                            }
                         }
                     }
                 }

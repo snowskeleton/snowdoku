@@ -26,6 +26,7 @@ struct SmartEntryIntroView: View {
 
     @AppStorage("smartEntry") private var smartEntry = true
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         NavigationStack {
@@ -72,6 +73,10 @@ struct SmartEntryIntroView: View {
             }
             .formStyle(.grouped)
             .navigationTitle("Meet Smart Entry")
+            #if os(iOS)
+            // A large title is cut off at the accessibility text sizes; the inline one fits.
+            .navigationBarTitleDisplayMode(typeSize.isAccessibilitySize ? .inline : .automatic)
+            #endif
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }

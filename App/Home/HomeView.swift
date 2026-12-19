@@ -80,6 +80,7 @@ struct HomeView: View {
                 .accessibilityIdentifier("importPuzzle")
             }
         }
+        .labelStyle(HomeRowLabelStyle())
         .navigationTitle("Snowdoku")
         .onAppear {
             store.reloadSaved()
