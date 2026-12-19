@@ -13,6 +13,10 @@ struct GameView: View {
     @FocusState private var focused: Bool
     /// Landscape-ish space: board on the left, controls and pads on the right.
     @State private var isWide = false
+    @AppStorage(PanelKeyOption.highlight.key) private var showsHighlight = true
+    /// How far the system's own column beside the content reaches in (the iPhone Duo's cover screen
+    /// puts the navigation bar's back button and the status bar there).
+    @State private var sideInset = 0.0
 
     var body: some View {
         Group {
@@ -42,6 +46,12 @@ struct GameView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .environment(\.panelBarInToolbar, barInToolbar)
+        .background {
+            Color.clear
+                .ignoresSafeArea()
+                .onGeometryChange(for: Double.self) { max($0.safeAreaInsets.leading, $0.safeAreaInsets.trailing) } action: { sideInset = $0 }
+        }
         #if os(iOS)
         // The banner ad, under everything (tutorials and Snowdoku Plus have none). Its space is fixed, so nothing
         // moves when an ad loads.
@@ -54,7 +64,7 @@ struct GameView: View {
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
-        .toolbar { GameHeader(game: game) }
+        .toolbar { GameHeader(game: game, barItems: barInToolbar ? barItems : [], context: entryContext) }
         .focusable()
         .focused($focused)
         .focusEffectDisabled()
@@ -94,6 +104,18 @@ struct GameView: View {
         .overlay {
             if game.isComplete { CompletionView(game: game) }
         }
+    }
+
+    /// Stacked, with a side column: the panel bar's items move up beside the back button.
+    var barInToolbar: Bool { !isWide && sideInset > 20 }
+
+    var entryContext: EntryInterpreter.Context {
+        .init(style: game.entryStyle(smartEntry: smartEntry, layout: padLayout), padMode: game.padMode, notation: notation)
+    }
+
+    var barItems: [PanelItem] {
+        let groups = PanelContents.groups(.init(style: entryContext.style, notation: notation, hidden: showsHighlight ? [] : [.highlight]))
+        return groups.first { $0.role == .bar }?.items ?? []
     }
 
     func showHint() {

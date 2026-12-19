@@ -6,9 +6,20 @@ import SudokuCore
 /// items keep their size at large text sizes, so none of this ever pushes the board smaller.
 struct GameHeader: ToolbarContent {
     let game: Game
+    /// The panel bar's items, when they sit here instead (`panelBarInToolbar`).
+    var barItems: [PanelItem] = []
+    var context: EntryInterpreter.Context? = nil
 
     var body: some ToolbarContent {
         ToolbarItem(placement: .principal) { GameTitle(game: game) }
+        #if os(iOS)
+        if let context, !barItems.isEmpty {
+            // Leading, beside the back button.
+            ToolbarItemGroup(placement: .topBarLeading) {
+                ForEach(barItems, id: \.self) { PanelItemView(game: game, item: $0, look: .toolbar, context: context) }
+            }
+        }
+        #endif
         if game.guided && game.guidedMove != nil {
             ToolbarItem(placement: .primaryAction) { GuideToggle(game: game) }
         }
