@@ -1,14 +1,16 @@
 import SwiftUI
 
 /// The outline of a group of board cells as one rounded shape: cells that share a side join into a
-/// single rectilinear outline (holes included), inset a little from the grid, with every corner,
-/// outer and inner, rounded. Cells that only touch at a corner stay apart. Drawn in a board-sized rect.
+/// single rectilinear outline (holes included), inset a little from the grid, with outer corners
+/// rounded and inner corners nearly square, so no curve spills into an empty neighbour. Cells that only touch at a corner stay apart. Drawn in a board-sized rect.
 struct CellRegionShape: Shape {
     let cells: Set<Int>
     /// Gap from the grid line, as a fraction of a cell (none: the glass fills its cells).
     var inset: CGFloat = 0
     /// Corner radius, as a fraction of a cell.
     var radius: CGFloat = 0.3
+    /// Inner (concave) corner radius, as a fraction of a cell.
+    var innerRadius: CGFloat = 0.06
 
     func path(in rect: CGRect) -> Path {
         let size = min(rect.width, rect.height) / 9
@@ -27,7 +29,9 @@ struct CellRegionShape: Shape {
             path.move(to: mid(pts[n - 1], pts[0]))
             for i in 0..<n {
                 let prev = pts[(i + n - 1) % n], p = pts[i], next = pts[(i + 1) % n]
-                let r = min(radius * size, len(prev, p) / 2, len(p, next) / 2)
+                // Interior on the right: a right turn is an outer corner, a left turn an inner one.
+                let turn = (p.x - prev.x) * (next.y - p.y) - (p.y - prev.y) * (next.x - p.x)
+                let r = min((turn > 0 ? radius : innerRadius) * size, len(prev, p) / 2, len(p, next) / 2)
                 path.addArc(tangent1End: p, tangent2End: next, radius: r)
             }
             path.closeSubpath()

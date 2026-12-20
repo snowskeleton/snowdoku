@@ -2,7 +2,7 @@ import SwiftUI
 import SudokuCore
 
 /// The highlighted digit's cells as Liquid Glass (iOS / macOS 26): each cell a squircle, and cells
-/// side by side joined into one rounded shape. Shapes pop in with a spring, rippling out from the
+/// side by side in the same box joined into one rounded shape (never across a box line). Shapes pop in with a spring, rippling out from the
 /// selected cell, and shrink away when another digit is picked. Earlier systems tint the cells instead.
 struct GlassHighlights: View {
     let game: Game
@@ -65,7 +65,7 @@ struct GlassHighlights: View {
         }
     }
 
-    /// Groups of cells joined side to side.
+    /// Groups of cells joined side to side within a box.
     static func components(_ cells: Set<Int>) -> [Set<Int>] {
         var left = cells, groups: [Set<Int>] = []
         while let start = left.first {
@@ -73,10 +73,11 @@ struct GlassHighlights: View {
             left.remove(start)
             while let c = stack.popLast() {
                 var near: [Int] = []
-                if c >= 9 { near.append(c - 9) }
-                if c < 72 { near.append(c + 9) }
-                if c % 9 > 0 { near.append(c - 1) }
-                if c % 9 < 8 { near.append(c + 1) }
+                let r = c / 9, col = c % 9
+                if r % 3 > 0 { near.append(c - 9) }
+                if r % 3 < 2 { near.append(c + 9) }
+                if col % 3 > 0 { near.append(c - 1) }
+                if col % 3 < 2 { near.append(c + 1) }
                 for n in near where left.contains(n) { left.remove(n); group.insert(n); stack.append(n) }
             }
             groups.append(group)
