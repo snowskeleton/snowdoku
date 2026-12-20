@@ -4,9 +4,6 @@ import SudokuCore
 /// Settings: Snowdoku Plus (iOS), the play style preset, a page per category, the TestFlight beta
 /// link (hidden in TestFlight builds), and the rest.
 struct SettingsView: View {
-    @AppStorage("showTimer") private var showTimer = true
-    @AppStorage("appearance") private var appearance: Appearance = .system
-    @AppStorage(GlassHighlights.key) private var glass = true
     @State private var showWhatsNew = false
 
     /// The public TestFlight link of the "All Users - External" group.
@@ -39,21 +36,11 @@ struct SettingsView: View {
                     NavigationLink(value: SettingsRoute.autoComplete) {
                         RowLabel("Auto-complete", systemImage: "flag.checkered")
                     }
+                    NavigationLink(value: SettingsRoute.appearance) {
+                        RowLabel("Appearance", systemImage: "circle.lefthalf.filled")
+                    }
                 }
                 .buttonStyle(GlassRowStyle(chevron: true))
-            }
-            GlassSection(title: "Display") {
-                Group {
-                    LabeledContent("Appearance") {
-                        Picker("Appearance", selection: $appearance) {
-                            ForEach(Appearance.allCases) { Text($0.label).tag($0) }
-                        }
-                        .labelsHidden()
-                    }
-                    if GlassHighlights.isAvailable { Toggle("Glass", isOn: $glass) }
-                    Toggle("Timer", isOn: $showTimer)
-                }
-                .glassRow()
             }
             if BuildChannel.current != "testflight" {
                 GlassSection(footer: "Nightly builds on TestFlight.") {
@@ -90,11 +77,11 @@ struct SettingsView: View {
             if ProcessInfo.processInfo.arguments.contains("-whatsNew") { showWhatsNew = true }
             if ProcessInfo.processInfo.arguments.contains("-smartEntryPage") { SettingsNavigation.shared.path = [.entry, .smartEntry] }
             if ProcessInfo.processInfo.arguments.contains("-reportDataPage") { SettingsNavigation.shared.path = [.reportData] }
-            // `-settingsPage [entry|highlighting|mistakes|autoComplete|analytics|about]`: open Settings, or one of its pages.
+            // `-settingsPage [entry|highlighting|mistakes|autoComplete|appearance|analytics|about]`: open Settings, or one of its pages.
             let args = ProcessInfo.processInfo.arguments
             if let i = args.firstIndex(of: "-settingsPage"), i + 1 < args.count {
                 let pages: [String: SettingsRoute] = ["entry": .entry, "highlighting": .highlighting, "mistakes": .mistakes,
-                                                      "autoComplete": .autoComplete, "analytics": .analytics, "about": .about]
+                                                      "autoComplete": .autoComplete, "appearance": .appearance, "analytics": .analytics, "about": .about]
                 if let page = pages[args[i + 1]] { SettingsNavigation.shared.path = [page] }
             }
             #if os(iOS)

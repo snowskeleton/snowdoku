@@ -15,7 +15,7 @@ struct GlassHighlights: View {
     /// With Reduce Motion, glass fades in and out instead of popping, rippling or bouncing.
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// The setting (Settings → Display → Glass, default on); off, the cells are tinted flat.
+    /// The setting (Settings → Appearance → Glass, default on); off, the cells are tinted flat.
     static let key = "glassHighlights"
 
     /// Liquid Glass exists here (iOS / macOS 26), so the setting is offered.

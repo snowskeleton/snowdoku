@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Settings → Display → Appearance: follow the system, or always light or dark.
+/// Settings → Appearance: follow the system, or always light or dark.
 enum Appearance: String, CaseIterable, Identifiable {
     case system, light, dark
     var id: String { rawValue }

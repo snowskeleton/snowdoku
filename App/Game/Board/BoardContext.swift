@@ -20,7 +20,7 @@ struct BoardContext {
     var highlightNotes: Bool
     var highlightPeers: Bool
     /// Draw the highlighted digit's cells under glass (`GlassHighlights`) instead of tinting them:
-    /// Settings → Display → Glass, on iOS / macOS 26.
+    /// Settings → Appearance → Glass, on iOS / macOS 26.
     var glass: Bool
     // Hint overlay
     var hintHouses: CellSet = CellSet()

@@ -8,7 +8,7 @@ struct PadKeyStyle: ButtonStyle {
     var small: Bool
     /// All nine of this digit are placed. Notes keys show it too, so it stays visible in Notes mode.
     var finished: Bool
-    /// Glass highlights are on (Settings → Display → Glass): an armed key is lit, not filled.
+    /// Glass highlights are on (Settings → Appearance → Glass): an armed key is lit, not filled.
     var glass = false
     /// The board highlights this key's digit, and draws it under glass (`GlassHighlights`).
     var lit = false
