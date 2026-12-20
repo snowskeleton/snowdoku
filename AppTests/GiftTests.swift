@@ -49,6 +49,21 @@ struct GiftTests {
         #expect(!Gift(defaults: defaults).isActive)
     }
 
+    /// Opening the link this device already holds takes none of its uses: no redeem, just the alert again.
+    @Test func reopeningAHeldLinkDoesNotRedeemAgain() {
+        let (gift, _) = fresh()
+        gift.apply(.granted(.init(code: code, expires: nil)), code: code, announce: false)
+        #expect(gift.open(URL(string: "https://reports.lyonslabs.net/gift/\(code)")!))
+        #expect(gift.notice?.title == "Ads Removed")
+    }
+
+    @Test func usedUpLinkSaysSo() {
+        let (gift, _) = fresh()
+        gift.apply(.refused("used up"), code: code, announce: true)
+        #expect(!gift.isActive)
+        #expect(gift.notice?.title == "Link Used Up")
+    }
+
     @Test func aBadSecondLinkKeepsAWorkingGift() {
         let (gift, _) = fresh()
         gift.apply(.granted(.init(code: code, expires: nil)), code: code, announce: false)

@@ -7,6 +7,8 @@ import Foundation
 /// A link is `https://reports.lyonslabs.net/gift/<code>` (a universal link) or `snowdoku://gift/<code>` (the
 /// button on the server's page for that link). A gift lasts forever or through its last day (UTC). The app checks
 /// it with the server about once a day, so a revoked gift ends; offline, the remembered gift stands until its day.
+/// A link may cap how many times it's taken: only a redeem (opening a link this device doesn't already hold) counts,
+/// never the daily checks.
 @MainActor @Observable
 final class Gift {
     static let shared = Gift()
@@ -85,7 +87,12 @@ final class Gift {
     @discardableResult
     func open(_ url: URL) -> Bool {
         guard let code = Self.code(from: url) else { return false }
-        Task { await redeem(code) }
+        if let grant, grant.code == code, isActive {
+            // Already this device's gift: say so again, without taking another of the link's uses.
+            notice = Self.granted(grant)
+        } else {
+            Task { await redeem(code) }
+        }
         return true
     }
 
@@ -118,17 +125,24 @@ final class Gift {
         switch answer {
         case .granted(let new):
             save(new)
-            if announce {
-                notice = Notice(title: "Ads Removed", message: new.expires.map { "Until \(Self.longDay($0))." } ?? "For good.")
-            }
+            if announce { notice = Self.granted(new) }
         case .refused(let why):
             // A refusal for some other code (a second link that doesn't work) leaves a working gift alone.
             if grant?.code == code { save(nil) }
             if announce {
-                notice = Notice(title: why == "expired" ? "Gift Expired" : why == "revoked" ? "Gift Ended" : "Link Not Valid",
-                                message: "")
+                let title = switch why {
+                case "expired": "Gift Expired"
+                case "revoked": "Gift Ended"
+                case "used up": "Link Used Up"
+                default: "Link Not Valid"
+                }
+                notice = Notice(title: title, message: "")
             }
         }
+    }
+
+    private static func granted(_ grant: Grant) -> Notice {
+        Notice(title: "Ads Removed", message: grant.expires.map { "Until \(longDay($0))." } ?? "For good.")
     }
 
     private func save(_ new: Grant?) {

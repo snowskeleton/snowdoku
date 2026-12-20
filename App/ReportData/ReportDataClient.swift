@@ -47,10 +47,11 @@ struct ReportDataClient {
         return list.gifts
     }
 
-    /// A new gift link: forever, or through `expires` (YYYY-MM-DD, UTC).
-    func createGift(expires: String?, note: String) async throws -> GiftLink {
-        struct Body: Encodable { var expires: String?; var note: String }
-        let data = try await send("POST", "gifts", [], body: try JSONEncoder().encode(Body(expires: expires, note: note)))
+    /// A new gift link: forever, or through `expires` (YYYY-MM-DD, UTC); redeemed at most `maxRedeems` times (nil: no cap).
+    func createGift(expires: String?, maxRedeems: Int?, note: String) async throws -> GiftLink {
+        struct Body: Encodable { var expires: String?; var maxRedeems: Int?; var note: String }
+        let body = Body(expires: expires, maxRedeems: maxRedeems, note: note)
+        let data = try await send("POST", "gifts", [], body: try JSONEncoder().encode(body))
         return try JSONDecoder().decode(GiftLink.self, from: data)
     }
 

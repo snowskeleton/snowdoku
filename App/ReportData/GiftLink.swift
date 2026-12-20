@@ -10,8 +10,11 @@ struct GiftLink: Decodable, Identifiable, Hashable {
     var expires: String?
     var revoked: Bool
     var redeemed: Int
+    /// How many times it may be redeemed; nil for no cap.
+    var maxRedeems: Int?
 
     var id: String { code }
 
     var isExpired: Bool { expires.map { Gift.day(.now) > $0 } ?? false }
+    var isUsedUp: Bool { maxRedeems.map { redeemed >= $0 } ?? false }
 }

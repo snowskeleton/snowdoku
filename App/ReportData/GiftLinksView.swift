@@ -29,7 +29,11 @@ struct GiftLinksView: View {
         }
     }
 
+    /// Redeems allowed; 0 for no cap.
+    static let useChoices = [0, 1, 2, 5, 10, 25, 100]
+
     @State private var length = Length.forever
+    @State private var uses = 1
     @State private var note = ""
     @State private var gifts: [GiftLink]?
     @State private var made: GiftLink?
@@ -45,6 +49,9 @@ struct GiftLinksView: View {
                 TextField("For", text: $note)
                 Picker("Length", selection: $length) {
                     ForEach(Length.allCases) { Text($0.name).tag($0) }
+                }
+                Picker("Uses", selection: $uses) {
+                    ForEach(Self.useChoices, id: \.self) { Text($0 == 0 ? "Unlimited" : "\($0)").tag($0) }
                 }
                 Button("Create") { Task { await create() } }
                     .disabled(working)
@@ -87,7 +94,7 @@ struct GiftLinksView: View {
     }
 
     private func row(_ g: GiftLink) -> some View {
-        let ended = g.revoked || g.isExpired
+        let ended = g.revoked || g.isExpired || g.isUsedUp
         return ShareLink(item: g.url, message: Text("Snowdoku, no ads. A gift for you.")) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(g.note ?? g.code)
@@ -111,7 +118,11 @@ struct GiftLinksView: View {
 
     private func detail(_ g: GiftLink) -> String {
         var parts = [g.revoked ? "Revoked" : g.expires.map { g.isExpired ? "Ended \($0)" : "Through \($0)" } ?? "Forever"]
-        parts.append(g.redeemed == 1 ? "opened once" : "opened \(g.redeemed) times")
+        if let max = g.maxRedeems {
+            parts.append("used \(g.redeemed) of \(max)")
+        } else {
+            parts.append(g.redeemed == 1 ? "used once" : "used \(g.redeemed) times")
+        }
         parts.append("made \(g.created)")
         return parts.joined(separator: " · ")
     }
@@ -141,7 +152,7 @@ struct GiftLinksView: View {
         working = true
         defer { working = false }
         do {
-            let gift = try await client.createGift(expires: length.lastDay(), note: note)
+            let gift = try await client.createGift(expires: length.lastDay(), maxRedeems: uses == 0 ? nil : uses, note: note)
             made = gift
             note = ""
             gifts = [gift] + (gifts ?? [])
