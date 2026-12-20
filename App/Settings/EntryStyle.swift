@@ -4,8 +4,8 @@ import Foundation
 /// (Settings → Entry → Number pad).
 ///
 /// Stored as two keys. `smartEntry` is the one Play style presets set; `padLayout` is the style
-/// used without Smart Entry, kept while Smart Entry is on, so turning it off (by a preset, or in a
-/// drill, which has none) lands on the player's own choice.
+/// used without Smart Entry, kept while Smart Entry is on, so turning it off (by a preset) lands on
+/// the player's own choice.
 enum EntryStyle: String, CaseIterable, Identifiable {
     /// One set of digits. A tap adds a note; Smart Entry places a digit once it's the only one left.
     case smart

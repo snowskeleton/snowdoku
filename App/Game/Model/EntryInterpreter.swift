@@ -15,7 +15,7 @@ enum KeySource: Equatable {
 enum EntryInterpreter {
     /// The settings and pad state that decide it.
     struct Context: Equatable {
-        /// How the keys enter digits, as the game uses it (`Game.entryStyle`: no Smart Entry in drills).
+        /// How the keys enter digits, from the settings.
         var style: EntryStyle
         /// The mode switch.
         var padMode: PadMode
