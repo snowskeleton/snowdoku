@@ -4,5 +4,10 @@
 <dict>
 	<key>com.apple.developer.game-center</key>
 	<true/>
+	<!-- Gift links (App/Shared/Gift.swift): reports.lyonslabs.net/gift/* opens the app. -->
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>applinks:reports.lyonslabs.net</string>
+	</array>
 </dict>
 </plist>

@@ -112,10 +112,10 @@ struct GameView: View {
         }
     }
 
-    /// Tutorials and Snowdoku Plus have no ads; nor does the Mac.
+    /// Tutorials, Snowdoku Plus and gift links have no ads; nor does the Mac.
     var showsAds: Bool {
         #if os(iOS)
-        Ads.isEnabled && !Plus.shared.isActive && !game.isTutorial
+        Ads.isEnabled && !Plus.shared.isActive && !Gift.shared.isActive && !game.isTutorial
         #else
         false
         #endif
