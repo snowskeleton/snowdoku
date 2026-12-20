@@ -23,4 +23,18 @@ import Testing
     @Test func badHexFallsBackToTheIcon() {
         #expect(Theme.hex(Theme(hex: "nope", dark: false).deep) == "007CA9")
     }
+
+    /// Any pick reads on the board: white in light mode, black or navy in dark mode, yellow.
+    @Test(arguments: ["FFFFFF", "FFFF00", "000000", "000040", "00FF00", "C2410C"], [false, true])
+    func accentIsReadable(hex: String, dark: Bool) {
+        let accent = Theme.rgb(hex: Theme.hex(Theme(hex: hex, dark: dark).accent))!
+        let surface: Theme.RGB = dark ? (0, 0, 0) : (1, 1, 1)
+        // Rounded to a byte on the way out, so allow a hair under.
+        #expect(Theme.contrast(accent, surface) >= Theme.minimumContrast - 0.05)
+    }
+
+    /// A pick that already reads well stays exactly as picked.
+    @Test func readablePickIsUntouched() {
+        #expect(Theme.hex(Theme(hex: "7A1FA2", dark: false).accent) == "7A1FA2")
+    }
 }

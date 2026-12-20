@@ -5,7 +5,9 @@ import SwiftUI
 /// color takes the deep stop, and the other two follow from it the way the icon's do: the hue turns
 /// as far, the saturation falls by the same ratio, and the brightness climbs the same share of the
 /// way to full. Light mode's accent is the deep color, dark mode's the middle one (as `AccentColor`
-/// was).
+/// was), made readable: digits and highlights are drawn in it on the board (white, or black in dark
+/// mode), so an accent with less than `minimumContrast` against that is mixed toward black (or
+/// white) until it has that much. Picks that already read well are left as they are.
 struct Theme: Equatable {
     /// The `@AppStorage` key: the picked color as `RRGGBB`, empty for the icon's blue.
     static let key = "themeColor"
@@ -18,13 +20,49 @@ struct Theme: Equatable {
 
     static let standard = Theme(hex: "", dark: false)
 
+    /// WCAG's contrast for body text (AA), and about what the icon's own deep blue has on white.
+    static let minimumContrast = 4.5
+
     init(hex: String, dark: Bool) {
         let base = HSB(Self.rgb(hex: hex) ?? Self.iconDeep)
+        let middleStop = base.toward(Self.middleStep)
         deep = base.color
-        middle = base.toward(Self.middleStep).color
+        middle = middleStop.color
         light = base.toward(Self.lightStep).color
-        accent = dark ? middle : deep
+        accent = Self.color(Self.readable((dark ? middleStop : base).rgb, on: dark ? (0, 0, 0) : (1, 1, 1)))
     }
+
+    // MARK: Contrast
+
+    /// `color`, mixed toward black on a light surface or white on a dark one just far enough to have
+    /// `minimumContrast` against it.
+    static func readable(_ color: RGB, on surface: RGB) -> RGB {
+        guard contrast(color, surface) < minimumContrast else { return color }
+        let target: RGB = luminance(surface) > 0.5 ? (0, 0, 0) : (1, 1, 1)
+        func mix(_ t: Double) -> RGB {
+            (color.r + (target.r - color.r) * t, color.g + (target.g - color.g) * t, color.b + (target.b - color.b) * t)
+        }
+        var lo = 0.0, hi = 1.0
+        for _ in 0..<20 {
+            let t = (lo + hi) / 2
+            if contrast(mix(t), surface) < minimumContrast { lo = t } else { hi = t }
+        }
+        return mix(hi)
+    }
+
+    /// WCAG's contrast ratio, 1 to 21.
+    static func contrast(_ a: RGB, _ b: RGB) -> Double {
+        let la = luminance(a), lb = luminance(b)
+        return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
+    }
+
+    /// WCAG's relative luminance of an sRGB color.
+    static func luminance(_ c: RGB) -> Double {
+        func linear(_ v: Double) -> Double { v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4) }
+        return 0.2126 * linear(c.r) + 0.7152 * linear(c.g) + 0.0722 * linear(c.b)
+    }
+
+    private static func color(_ c: RGB) -> Color { Color(.sRGB, red: c.r, green: c.g, blue: c.b) }
 
     // MARK: The icon's gradient (App/AppIcon.icon): top, middle and bottom
 
@@ -52,8 +90,7 @@ struct Theme: Equatable {
     }
 
     static func color(hex: String) -> Color {
-        let c = rgb(hex: hex) ?? iconDeep
-        return Color(.sRGB, red: c.r, green: c.g, blue: c.b)
+        color(rgb(hex: hex) ?? iconDeep)
     }
 
     // MARK: Hue, saturation, brightness
@@ -90,6 +127,19 @@ struct Theme: Equatable {
             return out
         }
 
-        var color: Color { Color(hue: h, saturation: s, brightness: v) }
+        var color: Color { Theme.color(rgb) }
+
+        var rgb: RGB {
+            let i = Int(h * 6) % 6, f = h * 6 - Double(Int(h * 6))
+            let p = v * (1 - s), q = v * (1 - s * f), t = v * (1 - s * (1 - f))
+            switch i {
+            case 0: return (v, t, p)
+            case 1: return (q, v, p)
+            case 2: return (p, v, t)
+            case 3: return (p, q, v)
+            case 4: return (t, p, v)
+            default: return (v, p, q)
+            }
+        }
     }
 }
