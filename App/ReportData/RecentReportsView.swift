@@ -36,6 +36,7 @@ struct RecentReportsView: View {
         if r.mistakes > 0 { parts.append(counted(r.mistakes, "mistake")) }
         if r.hintsUsed > 0 { parts.append(counted(r.hintsUsed, "hint")) }
         if let rating = r.rating { parts.append(String(repeating: "★", count: rating)) }
+        if r.guided == true { parts.append("Guided") }
         parts.append(ReportChannel.name(of: r.channel))
         return parts.joined(separator: " · ")
     }

@@ -12,7 +12,7 @@ import SudokuCore
         let json = try JSONSerialization.jsonObject(with: JSONEncoder().encode(r)) as! [String: Any]
         #expect(json["installID"] == nil)
         #expect(json["solverLevel"] as? String == "hard2")
-        #expect(json["schema"] as? Int == 4)
+        #expect(json["schema"] as? Int == 5)
         #expect(json["rating"] == nil, "no rating, no field")
     }
 

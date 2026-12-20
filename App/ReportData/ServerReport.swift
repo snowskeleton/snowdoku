@@ -31,6 +31,9 @@ struct ServerReport: Decodable, Identifiable, Hashable {
     var moves: [Move]
     var rating: Int?
     var channel: String?
+    /// Schema 5: played in guided mode, and cells Finish filled.
+    var guided: Bool?
+    var autoFilled: Int?
 
     var difficultyName: String { Difficulty(rawValue: difficulty)?.name ?? "Difficulty \(difficulty)" }
 

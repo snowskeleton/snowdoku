@@ -15,6 +15,8 @@ struct ReportDetailView: View {
                 LabeledContent("Time", value: formatTime(report.seconds))
                 LabeledContent("Mistakes", value: report.mistakes.formatted())
                 LabeledContent("Hints", value: report.hintsUsed.formatted())
+                if let g = report.guided { LabeledContent("Guided", value: g ? "Yes" : "No") }
+                if let n = report.autoFilled { LabeledContent("Finish", value: n.formatted()) }
                 LabeledContent("Rating", value: report.rating.map { String(repeating: "★", count: $0) } ?? "None")
                 LabeledContent("Solver level", value: report.solverLevel.map(ServerReport.levelName) ?? "None yet")
             }
