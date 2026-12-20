@@ -59,7 +59,7 @@ sim "Nightly iPhone" iPhone-18-Pro && sim "Nightly SE" iPhone-SE-3rd-generation 
 shutdown_sims() { for s in "Nightly iPhone" "Nightly SE" "Nightly iPad mini"; do xcrun simctl shutdown "$s" 2>/dev/null; done; }
 trap shutdown_sims EXIT
 export SNOWDOKU_DEST="platform=iOS Simulator,name=Nightly iPhone"
-export SNOWDOKU_UI_PRIMARY="Nightly SE" SNOWDOKU_UI_IPAD="Nightly iPad mini"
+export SNOWDOKU_UI_PRIMARY="Nightly SE" SNOWDOKU_UI_IPAD="Nightly iPad mini" SNOWDOKU_UI_SHUTDOWN=1
 export SNOWDOKU_FULL_SPEED=1
 export SNOWDOKU_DD="$HOME/Library/Caches/snowdoku-nightly/DerivedData"
 export SNOWDOKU_ENGINE_BUILD="$HOME/Library/Caches/snowdoku-nightly/engine"

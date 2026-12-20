@@ -7,7 +7,8 @@
 #
 # The smallest iPhone (SE, which it creates as "Snowdoku SE" if missing) runs everything; an iPad mini
 # runs LayoutTests (portrait, then landscape), so the game screen's geometry is checked at both ends.
-# SNOWDOKU_UI_PRIMARY / SNOWDOKU_UI_IPAD name other simulators (the nightly uses its own).
+# SNOWDOKU_UI_PRIMARY / SNOWDOKU_UI_IPAD name other simulators (the nightly uses its own);
+# SNOWDOKU_UI_SHUTDOWN=1 shuts each one down when its tests are done.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p .build
@@ -40,6 +41,8 @@ run() {   # run <simulator> [-only-testing:…]
     grep -E "^Test Case .*(passed|failed|skipped)|error:" "$log" | sed -E 's/^Test Case .-\[SnowdokuUITests\.//; s/\]. / /'
     echo "$sim: $(( $(date +%s) - t )) s$( ((status)) && echo ", FAILED (log: $log)")"
     ((status)) && failed=1
+    [[ "${SNOWDOKU_UI_SHUTDOWN:-}" == 1 ]] && xcrun simctl shutdown "$sim" 2>/dev/null
+    return 0
 }
 
 tests=$(date +%s)
