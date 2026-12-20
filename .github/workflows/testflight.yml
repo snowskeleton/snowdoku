@@ -12,8 +12,11 @@
 #   the tag must point at a commit on dev (nightly builds) or main (hotfixes).
 #   N is the build number: the archive gets CURRENT_PROJECT_VERSION=N, so
 #   project.yml's number is only for local builds.
-# - Archiving makes a development certificate on every fresh runner; the run
+# - It runs on nugget, the self-hosted Mac mini, which signs the archive with
+#   its own development certificate from its login keychain. A runner without
+#   one would make a certificate ("Created via API") on every run; the run
 #   revokes those (revoke-dev-certs.sh) so they never reach the account's limit.
+#   The repo is public: never give this workflow a pull_request trigger.
 name: TestFlight
 
 on:
@@ -30,11 +33,11 @@ concurrency:
 
 jobs:
   upload:
-    runs-on: xcode-27
+    runs-on: nugget
     environment: app-store
     timeout-minutes: 90
     env:
-      XCODE: /Applications/Xcode_27.2.app
+      XCODE: /Applications/Xcode.app
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -78,6 +81,7 @@ jobs:
           xcodebuild archive -project Snowdoku.xcodeproj -scheme Snowdoku \
             -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/Snowdoku.xcarchive" \
+            -derivedDataPath "$HOME/Library/Caches/snowdoku-ci/archive-dd" \
             -allowProvisioningUpdates \
             -authenticationKeyPath "$ASC_KEY_FILE" \
             -authenticationKeyID "$ASC_KEY_ID" \

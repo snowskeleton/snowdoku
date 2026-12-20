@@ -1,22 +1,26 @@
-# Nightly TestFlight build of dev. If dev has commits since the newest build-<N>
-# tag, nugget (the self-hosted Mac mini) runs the whole test suite on dev's
-# head: engine, logic and photo import tests, the UI tests and a macOS build
-# (.github/scripts/tests.sh --all). If they pass, this job merges the note
-# files added since the last build (Notes/, .github/scripts/build_notes.py)
-# into the notes, tags that commit build-<N+1> with them and starts
-# testflight.yml on the tag, which uploads it and gives it to the external
-# testers. Also runs by hand: Actions → Nightly → Run workflow.
+# Nightly TestFlight build of dev, all on nugget (the self-hosted Mac mini).
+# nugget starts it at 3:00 local time: a launchd job there
+# (Scripts/nightly/, installed with Scripts/nightly/install.sh) runs
+# `gh workflow run nightly.yml --ref dev`. GitHub's own cron ran hours late, so
+# there's no schedule trigger here. Also runs by hand: Actions -> Nightly -> Run
+# workflow.
 #
-# If nugget is offline the tests wait for it (up to the job's timeout) and
-# there's no build that night. This workflow never sees the App Store Connect
-# key: that stays in the app-store environment, which testflight.yml runs in
-# and which takes only build-* tags. It uses no secrets at all. Its trigger
-# must stay schedule and workflow_dispatch only, since a job runs on nugget.
+# If dev has commits since the newest build-<N> tag, nugget runs the whole test
+# suite on dev's head: engine, logic and photo import tests, the UI tests and a
+# macOS build (.github/scripts/tests.sh --all). If they pass, this job merges
+# the note files added since the last build (Notes/,
+# .github/scripts/build_notes.py) into the notes, tags that commit build-<N+1>
+# with them and starts testflight.yml on the tag, which archives and uploads it
+# on nugget too and gives it to the external testers.
+#
+# If nugget is off, nothing starts and there's no build that night. This
+# workflow never sees the App Store Connect key: that stays in the app-store
+# environment, which testflight.yml runs in and which takes only build-* tags.
+# It uses no secrets at all. Its trigger must stay workflow_dispatch only, since
+# its jobs run on nugget.
 name: Nightly
 
 on:
-  schedule:
-    - cron: '0 8 * * *' # 3:00 New York time in winter, 4:00 in summer
   workflow_dispatch:
 
 permissions:
@@ -30,7 +34,7 @@ concurrency:
 jobs:
   check:
     name: Anything new?
-    runs-on: ubuntu-latest
+    runs-on: nugget
     timeout-minutes: 5
     outputs:
       skip: ${{ steps.check.outputs.skip }}
@@ -79,7 +83,7 @@ jobs:
   tag:
     name: Tag and upload
     needs: [check, tests]
-    runs-on: ubuntu-latest
+    runs-on: nugget
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
