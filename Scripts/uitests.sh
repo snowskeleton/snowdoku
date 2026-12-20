@@ -9,6 +9,7 @@
 # runs LayoutTests (portrait, then landscape), so the game screen's geometry is checked at both ends.
 set -uo pipefail
 cd "$(dirname "$0")/.."
+mkdir -p .build
 
 DD="${SNOWDOKU_DD:-.build/xcode}"
 PRIMARY="Snowdoku SE"
