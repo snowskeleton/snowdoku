@@ -7,13 +7,14 @@
 #
 # The smallest iPhone (SE, which it creates as "Snowdoku SE" if missing) runs everything; an iPad mini
 # runs LayoutTests (portrait, then landscape), so the game screen's geometry is checked at both ends.
+# SNOWDOKU_UI_PRIMARY / SNOWDOKU_UI_IPAD name other simulators (the nightly uses its own).
 set -uo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p .build
 
 DD="${SNOWDOKU_DD:-.build/xcode}"
-PRIMARY="Snowdoku SE"
-SIZES=("iPad mini (A20 Pro)")
+PRIMARY="${SNOWDOKU_UI_PRIMARY:-Snowdoku SE}"         # an iPhone SE; made if missing
+SIZES=("${SNOWDOKU_UI_IPAD:-iPad mini (A20 Pro)}")
 args=(-project Snowdoku.xcodeproj -scheme Snowdoku -derivedDataPath "$DD")
 
 if ! xcrun simctl list devices available | grep -q "$PRIMARY ("; then

@@ -46,10 +46,25 @@ version=$(sed -nE 's/^ *MARKETING_VERSION: *"?([0-9.]+)"?.*/\1/p' project.yml | 
 echo "Building $build ($version) from $sha, changes since $last."
 
 echo "== Tests"
+# Simulators of its own: another session running tests or the app on a shared
+# one kills this run's test host. Shut down afterwards (this Mac manages only
+# about 3 booted simulators at once).
+runtime=$(xcrun simctl list runtimes available | grep -o 'com.apple.CoreSimulator.SimRuntime.iOS-[0-9-]*' | tail -1)
+sim() { # sim <name> <device type>
+  xcrun simctl list devices available | grep -q "^ *$1 (" \
+    || xcrun simctl create "$1" "com.apple.CoreSimulator.SimDeviceType.$2" "$runtime" > /dev/null
+}
+sim "Nightly iPhone" iPhone-18-Pro && sim "Nightly SE" iPhone-SE-3rd-generation && sim "Nightly iPad mini" iPad-mini-A20-Pro \
+  || fail "creating simulators"
+shutdown_sims() { for s in "Nightly iPhone" "Nightly SE" "Nightly iPad mini"; do xcrun simctl shutdown "$s" 2>/dev/null; done; }
+trap shutdown_sims EXIT
+export SNOWDOKU_DEST="platform=iOS Simulator,name=Nightly iPhone"
+export SNOWDOKU_UI_PRIMARY="Nightly SE" SNOWDOKU_UI_IPAD="Nightly iPad mini"
 export SNOWDOKU_FULL_SPEED=1
 export SNOWDOKU_DD="$HOME/Library/Caches/snowdoku-nightly/DerivedData"
 export SNOWDOKU_ENGINE_BUILD="$HOME/Library/Caches/snowdoku-nightly/engine"
 .github/scripts/tests.sh --all || fail "tests (build $build, $sha)"
+shutdown_sims
 
 echo "== Tag"
 notes=$(mktemp)
