@@ -9,6 +9,7 @@ struct BoardView: View {
     @AppStorage("highlightSame") private var highlightSame = true
     @AppStorage("highlightNotes") private var highlightNotes = true
     @AppStorage("highlightPeers") private var highlightPeers = true
+    @AppStorage(GlassHighlights.key) private var glass = true
     @AppStorage("shiftClickNotes") private var shiftClickNotes = true
     @AppStorage("padLayout") private var padLayout: PadLayout = .standard
     @AppStorage("adaptiveTaps") private var adaptiveTaps = true
@@ -25,11 +26,13 @@ struct BoardView: View {
 
     var body: some View {
         let ctx = BoardContext(game: game, mistakeMode: mistakeMode, showNoteMistakes: showNoteMistakes, highlightSame: highlightSame,
-                               highlightNotes: highlightNotes, highlightPeers: highlightPeers)
+                               highlightNotes: highlightNotes, highlightPeers: highlightPeers, glass: glass)
         GeometryReader { geo in
             let side = min(geo.size.width, geo.size.height)
             let cell = side / 9
             ZStack(alignment: .topLeading) {
+                // Under the cells, so digits and notes sit on the glass.
+                if ctx.glass { GlassHighlights(game: game, ctx: ctx, side: side) }
                 VStack(spacing: 0) {
                     ForEach(0..<9, id: \.self) { r in
                         HStack(spacing: 0) {

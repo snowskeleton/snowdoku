@@ -9,6 +9,7 @@ struct CellView: View {
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let v = game.value(cell)
@@ -31,6 +32,8 @@ struct CellView: View {
                     CubicKeyframe(0, duration: 1.1)
                 }
                 .allowsHitTesting(false)
+            // Under glass, the cell's contents are magnified a little, as through a lens.
+            Group {
             if v != 0 {
                 Text("\(v)")
                     .font(.system(size: size * 0.62, weight: game.isGiven(cell) ? .semibold : .regular, design: .rounded))
@@ -41,6 +44,13 @@ struct CellView: View {
             } else {
                 NotesView(game: game, cell: cell, ctx: ctx, size: size)
             }
+            }
+            // Only the size springs; the contents (a note turning bold, its color) change at once,
+            // so they never trail the lens.
+            .transaction { $0.animation = nil }
+            .scaleEffect(magnification)
+            // With Reduce Motion the lens doesn't spring: the size just changes.
+            .animation(reduceMotion ? nil : .spring(duration: 0.35, bounce: 0.4), value: magnification)
         }
         // Red alone marks a mistake; with Differentiate Without Color, add a shape too.
         .overlay(alignment: .topTrailing) {
@@ -68,7 +78,7 @@ struct CellView: View {
         if ctx.conflicts.contains(cell) { return .red.opacity(t.conflict) }
         // The player's colors give way only to a hint's, so the two never mix.
         if !ctx.hintOnBoard, let h = game.highlight(cell) { return h.color.opacity(t.player) }
-        if ctx.highlightDigit != 0 {
+        if ctx.highlightDigit != 0 && !ctx.glass {
             if ctx.highlightSame && v == ctx.highlightDigit { return .accentColor.opacity(t.sameDigit) }
             if ctx.highlightNotes && v == 0 && game.notes[cell] & Mask.bit(ctx.highlightDigit) != 0 { return .accentColor.opacity(t.noteDigit) }
         }
@@ -77,6 +87,15 @@ struct CellView: View {
         if let sp = ctx.spotlight { return sp.contains(cell) ? .yellow.opacity(t.hintHouse) : .gray.opacity(t.outside) }
         if ctx.highlightPeers && ctx.peers.contains(cell) { return .accentColor.opacity(t.peer) }
         return .clear
+    }
+
+    /// How much the cell's contents grow under the highlight's glass.
+    var magnification: CGFloat {
+        switch GlassHighlights.kind(of: cell, game: game, ctx: ctx) {
+        case .value: 1.15
+        case .note: 1.08
+        case nil: 1
+        }
     }
 
     /// Outside the spotlight: context the player reads but can't change.

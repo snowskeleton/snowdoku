@@ -19,6 +19,9 @@ struct BoardContext {
     /// Tint the empty cells with `highlightDigit` among their notes, and draw that note bold.
     var highlightNotes: Bool
     var highlightPeers: Bool
+    /// Draw the highlighted digit's cells under glass (`GlassHighlights`) instead of tinting them:
+    /// Settings → Appearance → Glass, on iOS / macOS 26.
+    var glass: Bool
     // Hint overlay
     var hintHouses: CellSet = CellSet()
     var hintRoles: [Int: [Int: Highlight.Role]] = [:]   // cell -> digit (0 = cell) -> role
@@ -78,15 +81,23 @@ struct BoardContext {
              shape: arrows ? d.shape : d.shape?.withoutArrows, values: values)
     }
 
+    /// The digit the board emphasizes (and its pad key with it): the armed digit, else the selected
+    /// cell's value, else the digit entered last. 0 for none.
+    @MainActor
+    static func highlightDigit(of game: Game) -> Int {
+        let single = game.multiSelection.isEmpty ? game.selected : nil
+        return game.armed?.digit ?? single.map { game.value($0) } ?? game.lastDigit ?? 0
+    }
+
     func isSelected(_ c: Int) -> Bool { multiSelection.isEmpty ? selected == c : multiSelection.contains(c) }
 
     @MainActor
-    init(game: Game, mistakeMode: MistakeMode, showNoteMistakes: Bool = false, highlightSame: Bool, highlightNotes: Bool = true, highlightPeers: Bool) {
+    init(game: Game, mistakeMode: MistakeMode, showNoteMistakes: Bool = false, highlightSame: Bool, highlightNotes: Bool = true, highlightPeers: Bool, glass: Bool = false) {
         selected = game.selected
         multiSelection = game.multiSelection
         // With several cells selected, no one cell's digit or peers stands out.
         let single = multiSelection.isEmpty ? game.selected : nil
-        highlightDigit = game.armed?.digit ?? single.map { game.value($0) } ?? game.lastDigit ?? 0
+        highlightDigit = Self.highlightDigit(of: game)
         peers = single.map { Geometry.peerSets[$0] } ?? CellSet()
         // A digit held a move (`Game.unrevealed`) isn't shown as a conflict yet. Notes still go red
         // for it: any digit, right or wrong, makes its peers' copies stale, so that gives nothing away.
@@ -99,6 +110,7 @@ struct BoardContext {
         self.highlightSame = highlightSame
         self.highlightNotes = highlightNotes
         self.highlightPeers = highlightPeers
+        self.glass = glass && GlassHighlights.isAvailable
         if game.spotlightActive, let sp = game.spotlight, sp.cells.count < 81 { spotlight = sp.cells }
         if let c = game.coach, game.hint == nil {
             clash = c.clash

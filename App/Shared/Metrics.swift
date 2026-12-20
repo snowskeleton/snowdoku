@@ -193,6 +193,7 @@ enum Metrics {
         p["dragNotes"] = flag("dragNotes", true)
         p["showTimer"] = flag("showTimer", true)
         p["appearance"] = d.string(forKey: "appearance") ?? Appearance.system.rawValue
+        p["glassHighlights"] = flag(GlassHighlights.key, true)
         p["shiftClickNotes"] = flag("shiftClickNotes", true)
         p["autoCompleteThreshold"] = d.object(forKey: "autoCompleteThreshold") == nil ? 15 : d.integer(forKey: "autoCompleteThreshold")
         track("settings", p)

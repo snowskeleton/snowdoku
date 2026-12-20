@@ -8,6 +8,7 @@ enum SettingsRoute: Hashable {
     case highlighting
     case mistakes
     case autoComplete
+    case appearance
     case analytics
     case about
     case reportData
@@ -22,6 +23,7 @@ enum SettingsRoute: Hashable {
         case .highlighting: HighlightingSettingsView()
         case .mistakes: MistakesSettingsView()
         case .autoComplete: AutoCompleteSettingsView()
+        case .appearance: AppearanceSettingsView()
         case .analytics: AnalyticsSettingsView()
         case .about: AboutView()
         case .reportData: ReportDataView()
