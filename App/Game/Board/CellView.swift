@@ -14,6 +14,9 @@ struct CellView: View {
         let v = game.value(cell)
         ZStack {
             Rectangle().fill(background(v))
+            if GlassBubble.isAvailable {
+                GlassBubble(kind: bubble(v), size: size, delay: rippleDelay, tint: CellTint(colorScheme: colorScheme, contrast: contrast).sameDigit)
+            }
             // The selected cell gets an outline too, so it stands out from same-digit tints.
             if ctx.isSelected(cell) {
                 Rectangle()
@@ -68,7 +71,7 @@ struct CellView: View {
         if ctx.conflicts.contains(cell) { return .red.opacity(t.conflict) }
         // The player's colors give way only to a hint's, so the two never mix.
         if !ctx.hintOnBoard, let h = game.highlight(cell) { return h.color.opacity(t.player) }
-        if ctx.highlightDigit != 0 {
+        if ctx.highlightDigit != 0 && !GlassBubble.isAvailable {
             if ctx.highlightSame && v == ctx.highlightDigit { return .accentColor.opacity(t.sameDigit) }
             if ctx.highlightNotes && v == 0 && game.notes[cell] & Mask.bit(ctx.highlightDigit) != 0 { return .accentColor.opacity(t.noteDigit) }
         }
@@ -77,6 +80,21 @@ struct CellView: View {
         if let sp = ctx.spotlight { return sp.contains(cell) ? .yellow.opacity(t.hintHouse) : .gray.opacity(t.outside) }
         if ctx.highlightPeers && ctx.peers.contains(cell) { return .accentColor.opacity(t.peer) }
         return .clear
+    }
+
+    /// Which glass bubble the highlighted digit puts on this cell, if any (the tint's job before iOS 26).
+    func bubble(_ v: Int) -> GlassBubble.Kind? {
+        guard ctx.highlightDigit != 0, !ctx.hintOnBoard else { return nil }
+        if ctx.highlightSame && v == ctx.highlightDigit { return .value }
+        if ctx.highlightNotes && v == 0 && game.notes[cell] & Mask.bit(ctx.highlightDigit) != 0 { return .note }
+        return nil
+    }
+
+    /// Bubbles ripple out from the selected cell (or the board's centre with none selected).
+    var rippleDelay: Double {
+        let origin = ctx.selected ?? 40
+        let d = hypot(Double(cell / 9 - origin / 9), Double(cell % 9 - origin % 9))
+        return d * 0.025
     }
 
     /// Outside the spotlight: context the player reads but can't change.
