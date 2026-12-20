@@ -3,6 +3,7 @@ import SwiftUI
 /// Draws a `SmartEntryPracticeBoard` the way `SmartEntryDemoView` draws a demo (a row of the
 /// board, the notes pad under it) and takes the player's taps on cells and keys.
 struct SmartEntryPracticeBoardView: View {
+    @Environment(\.theme) private var theme
     @Binding var board: SmartEntryPracticeBoard
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
@@ -51,7 +52,7 @@ struct SmartEntryPracticeBoardView: View {
         return ZStack {
             Rectangle().fill(background(c, tint))
             Rectangle()
-                .fill(Color.accentColor)
+                .fill(theme.accent)
                 .keyframeAnimator(initialValue: 0.0, trigger: board.lastEntry == c ? board.entries : 0) { content, glow in
                     content.opacity(glow)
                 } keyframes: { _ in
@@ -60,12 +61,12 @@ struct SmartEntryPracticeBoardView: View {
                     CubicKeyframe(0, duration: 1.0)
                 }
             if board.selected == c {
-                Rectangle().strokeBorder(Color.accentColor, lineWidth: max(2, size * 0.05))
+                Rectangle().strokeBorder(theme.accent, lineWidth: max(2, size * 0.05))
             }
             if let v = board.value(c) {
                 Text("\(v)")
                     .font(.system(size: size * 0.62, weight: board.givens[c] != nil ? .semibold : .regular, design: .rounded))
-                    .foregroundStyle(board.givens[c] != nil ? Color.primary : Color.accentColor)
+                    .foregroundStyle(board.givens[c] != nil ? Color.primary : theme.accent)
                     .transition(.scale(scale: 0.4).combined(with: .opacity))
             } else {
                 notes(c, size: size)
@@ -84,7 +85,7 @@ struct SmartEntryPracticeBoardView: View {
                             if shown.contains(d) {
                                 Text("\(d)")
                                     .font(.system(size: size * 0.27, weight: d == board.armed ? .bold : .regular))
-                                    .foregroundStyle(d == board.armed ? Color.accentColor : Color.secondary)
+                                    .foregroundStyle(d == board.armed ? theme.accent : Color.secondary)
                                     .transition(.asymmetric(insertion: .scale(scale: 0.4).combined(with: .opacity),
                                                             removal: .scale(scale: 1.8).combined(with: .opacity)))
                             }
@@ -97,13 +98,13 @@ struct SmartEntryPracticeBoardView: View {
     }
 
     func background(_ c: Int, _ tint: CellTint) -> Color {
-        if board.selected == c { return .accentColor.opacity(tint.selected) }
+        if board.selected == c { return theme.accent.opacity(tint.selected) }
         if let a = board.armed {
-            if board.value(c) == a { return .accentColor.opacity(tint.sameDigit) }
-            if board.notes[c]?.contains(a) == true { return .accentColor.opacity(tint.noteDigit) }
+            if board.value(c) == a { return theme.accent.opacity(tint.sameDigit) }
+            if board.notes[c]?.contains(a) == true { return theme.accent.opacity(tint.noteDigit) }
             return .clear
         }
-        return board.selected != nil ? .accentColor.opacity(tint.peer) : .clear
+        return board.selected != nil ? theme.accent.opacity(tint.peer) : .clear
     }
 
     func gridLines(_ cell: CGFloat) -> some View {
@@ -134,7 +135,7 @@ struct SmartEntryPracticeBoardView: View {
                                       y: (CGFloat((d - 1) / 3) + 0.5) / 3 * key.size.height)
                     }
                     .frame(width: cell * 0.88, height: cell * SmartEntryDemo.keyHeight)
-                    .background(armed ? Color.accentColor : Color.primary.opacity(0.08),
+                    .background(armed ? theme.accent : Color.primary.opacity(0.08),
                                 in: RoundedRectangle(cornerRadius: cell * 0.16))
                     .contentShape(Rectangle())
                 }

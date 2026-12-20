@@ -2,6 +2,7 @@ import SwiftUI
 import SudokuCore
 
 struct CellView: View {
+    @Environment(\.theme) private var theme
     let game: Game
     let cell: Int
     let ctx: BoardContext
@@ -18,12 +19,12 @@ struct CellView: View {
             // The selected cell gets an outline too, so it stands out from same-digit tints.
             if ctx.isSelected(cell) {
                 Rectangle()
-                    .strokeBorder(Color.accentColor, lineWidth: max(2, size * 0.05))
+                    .strokeBorder(theme.accent, lineWidth: max(2, size * 0.05))
                     .allowsHitTesting(false)
             }
             // A flash (a completed digit, an auto-completed cell) snaps on and fades slowly.
             Rectangle()
-                .fill(Color.accentColor)
+                .fill(theme.accent)
                 .keyframeAnimator(initialValue: 0.0, trigger: game.flashes[cell]) { content, glow in
                     content.opacity(glow)
                 } keyframes: { _ in
@@ -74,18 +75,18 @@ struct CellView: View {
         if ctx.hintPlacements.contains(where: { $0.cell == cell }) { return .green.opacity(t.hint) }
         if let roles = ctx.hintRoles[cell], roles[0] != nil { return .yellow.opacity(t.hint) }
         if ctx.clash == cell { return .red.opacity(t.hint) }
-        if ctx.isSelected(cell) && !ctx.hintOnBoard { return .accentColor.opacity(t.selected) }
+        if ctx.isSelected(cell) && !ctx.hintOnBoard { return theme.accent.opacity(t.selected) }
         if ctx.conflicts.contains(cell) { return .red.opacity(t.conflict) }
         // The player's colors give way only to a hint's, so the two never mix.
         if !ctx.hintOnBoard, let h = game.highlight(cell) { return h.color.opacity(t.player) }
         if ctx.highlightDigit != 0 && !ctx.glass {
-            if ctx.highlightSame && v == ctx.highlightDigit { return .accentColor.opacity(t.sameDigit) }
-            if ctx.highlightNotes && v == 0 && game.notes[cell] & Mask.bit(ctx.highlightDigit) != 0 { return .accentColor.opacity(t.noteDigit) }
+            if ctx.highlightSame && v == ctx.highlightDigit { return theme.accent.opacity(t.sameDigit) }
+            if ctx.highlightNotes && v == 0 && game.notes[cell] & Mask.bit(ctx.highlightDigit) != 0 { return theme.accent.opacity(t.noteDigit) }
         }
         if ctx.hintHouses.contains(cell) { return .yellow.opacity(t.hintHouse) }
         if ctx.clashHouse.contains(cell) { return .red.opacity(t.conflict) }
         if let sp = ctx.spotlight { return sp.contains(cell) ? .yellow.opacity(t.hintHouse) : .gray.opacity(t.outside) }
-        if ctx.highlightPeers && ctx.peers.contains(cell) { return .accentColor.opacity(t.peer) }
+        if ctx.highlightPeers && ctx.peers.contains(cell) { return theme.accent.opacity(t.peer) }
         return .clear
     }
 
@@ -114,7 +115,7 @@ struct CellView: View {
 
     func valueColor(_ v: Int) -> Color {
         if game.isGiven(cell) { return .primary }
-        return isMarkedWrong ? .red : .accentColor
+        return isMarkedWrong ? .red : theme.accent
     }
 
     func accessibilityText(_ v: Int) -> String {

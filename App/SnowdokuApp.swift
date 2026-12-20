@@ -65,6 +65,7 @@ struct SnowdokuApp: App {
                     Text(Gift.shared.notice?.message ?? "")
                 }
                 #endif
+                .themed()
                 .preferredColorScheme(appearance.colorScheme)
         }
         #if os(macOS)
@@ -76,6 +77,7 @@ struct SnowdokuApp: App {
             // A stack so the category links can open their pages in the Settings window.
             SettingsWindow()
                 .frame(width: 460, height: 620)
+                .themed()
                 .preferredColorScheme(appearance.colorScheme)
         }
         #endif

@@ -3,6 +3,7 @@ import SudokuCore
 
 /// A chapter in the campaign list: number, title, the levels it teaches and how far along it is.
 struct CampaignChapterRow: View {
+    @Environment(\.theme) private var theme
     let chapter: CampaignChapter
     @Environment(CampaignProgress.self) private var progress
 
@@ -39,7 +40,7 @@ struct CampaignChapterRow: View {
         if progress.isComplete(chapter) {
             Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
         } else {
-            Image(systemName: "circle.dashed").foregroundStyle(progress.hasProgress(chapter) ? Color.accentColor : Color.secondary)
+            Image(systemName: "circle.dashed").foregroundStyle(progress.hasProgress(chapter) ? theme.accent : Color.secondary)
         }
     }
 

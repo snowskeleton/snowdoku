@@ -3,6 +3,7 @@ import SudokuCore
 
 /// One chapter: its lesson, then its steps in order. Every step is open.
 struct ChapterView: View {
+    @Environment(\.theme) private var theme
     let chapter: CampaignChapter
     @Environment(GameStore.self) private var store
 
@@ -20,7 +21,7 @@ struct ChapterView: View {
                                 .font(.caption).foregroundStyle(.secondary)
                         }
                     } icon: {
-                        Image(systemName: "book.fill").foregroundStyle(Color.accentColor)
+                        Image(systemName: "book.fill").foregroundStyle(theme.accent)
                     }
                 }
                 .buttonStyle(GlassRowStyle(chevron: true))

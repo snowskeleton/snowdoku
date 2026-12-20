@@ -5,6 +5,7 @@ import SudokuCore
 /// last move wasn't the answer. Like the hint panel, it floats over the controls and never moves
 /// or covers the board; past `maxHeight` (the controls' height) its text scrolls.
 struct CoachPanel: View {
+    @Environment(\.theme) private var theme
     let game: Game
     let maxHeight: Double
 
@@ -42,7 +43,7 @@ struct CoachPanel: View {
     @ViewBuilder func icon(_ c: Coach) -> some View {
         switch c {
         case .intro:
-            Image(systemName: "graduationcap.fill").foregroundStyle(Color.accentColor)
+            Image(systemName: "graduationcap.fill").foregroundStyle(theme.accent)
         case .feedback(.conflict, _), .feedback(.wrong, _):
             Image(systemName: "xmark.circle.fill").foregroundStyle(.red)
         case .feedback:
