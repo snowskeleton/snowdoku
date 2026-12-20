@@ -66,7 +66,7 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         # Keys the generated Info.plist can't carry: AdMob's app ID, banner unit and SKAdNetwork list, RevenueCat's key.
         INFOPLIST_FILE: Info.plist
-        # The logo's blue (Design/logo/make_icons.py BLUE), lighter in dark mode: App/Assets.xcassets.
+        # The app icon's background blue (the deep end of its gradient), lighter in dark mode: App/Assets.xcassets.
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         # AdMob IDs: the real ones for Release (TestFlight, App Store); Debug uses Google's test IDs below,
         # since AdMob bans accounts for clicks on their own live ads.
