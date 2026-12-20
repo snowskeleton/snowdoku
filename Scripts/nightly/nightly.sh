@@ -1,0 +1,64 @@
+#!/bin/bash
+# nightly.sh: nugget's nightly TestFlight build of dev, all on this Mac.
+# launch.sh (installed by install.sh, run by launchd at 3:00) updates a clone in
+# ~/.snowdoku-nightly/repo to origin/dev and runs this from it.
+#
+# First, if the newest build-<N> tag isn't in App Store Connect (an upload that
+# failed, or a tag pushed by hand), upload it. Then, if dev has commits since
+# the newest build-<N> tag: run the whole test suite
+# (.github/scripts/tests.sh --all), merge the note files added since that tag
+# (.github/scripts/build_notes.py), tag the commit build-<N+1> with them, push
+# the tag, and upload it (upload.sh). Writes one line to
+# ~/Library/Logs/snowdoku-nightly/status: skipped, uploaded <tag>, or
+# failed <step> (details in nightly.log next to it).
+set -uo pipefail
+
+STATUS="$HOME/Library/Logs/snowdoku-nightly/status"
+status() { echo "$(date '+%F %T') $*" > "$STATUS"; echo "$(date '+%F %T') status: $*"; }
+fail() { status "failed $*"; exit 1; }
+
+cd "$(git rev-parse --show-toplevel)"
+sha=$(git rev-parse HEAD)
+last=$(git tag -l 'build-*' | grep -E '^build-[0-9]+$' | sort -t- -k2 -n | tail -1)
+set -a; source "$HOME/.config/snowdoku/asc.env"; set +a
+
+# Is build <N> in App Store Connect? 0 yes, 1 no, 2 couldn't tell.
+in_asc() {
+  local out
+  out=$(.github/scripts/asc.sh GET "/v1/builds?filter[app]=6839805704&filter[version]=$1&limit=1&fields[builds]=version") || return 2
+  [[ "$(tail -n1 <<<"$out")" == 200 ]] || return 2
+  sed '$d' <<<"$out" | python3 -I -c 'import sys, json; sys.exit(0 if json.load(sys.stdin)["data"] else 1)'
+}
+in_asc "${last#build-}"; case $? in
+  0) ;;
+  1) echo "== $last was never uploaded; uploading it first"
+     git checkout --quiet --detach "$last" || fail "checkout $last"
+     Scripts/nightly/upload.sh "$last" || fail "upload $last"
+     git checkout --quiet --detach "$sha" ;;
+  *) fail "checking App Store Connect for $last" ;;
+esac
+
+if [[ -z "$(git rev-list "$last..HEAD")" ]]; then
+  status "skipped: no changes on dev since $last"; exit 0
+fi
+build=$(( ${last#build-} + 1 ))
+version=$(sed -nE 's/^ *MARKETING_VERSION: *"?([0-9.]+)"?.*/\1/p' project.yml | head -1)
+echo "Building $build ($version) from $sha, changes since $last."
+
+echo "== Tests"
+export SNOWDOKU_FULL_SPEED=1
+export SNOWDOKU_DD="$HOME/Library/Caches/snowdoku-nightly/DerivedData"
+export SNOWDOKU_ENGINE_BUILD="$HOME/Library/Caches/snowdoku-nightly/engine"
+.github/scripts/tests.sh --all || fail "tests (build $build, $sha)"
+
+echo "== Tag"
+notes=$(mktemp)
+python3 -I .github/scripts/build_notes.py "$last" > "$notes" || fail "notes (build $build)"
+{ printf 'TestFlight build %s (%s)\n\n' "$build" "$version"; cat "$notes"; } > "$notes.tag"
+cat "$notes.tag"
+git tag -a "build-$build" -F "$notes.tag" || fail "tag build-$build"
+git push origin "build-$build" || fail "push build-$build"
+
+echo "== Upload"
+Scripts/nightly/upload.sh "build-$build" || fail "upload build-$build"
+status "uploaded build-$build ($version)"
