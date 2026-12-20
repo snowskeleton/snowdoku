@@ -78,6 +78,14 @@ struct BoardContext {
              shape: arrows ? d.shape : d.shape?.withoutArrows, values: values)
     }
 
+    /// The digit the board emphasizes (and its pad key with it): the armed digit, else the selected
+    /// cell's value, else the digit entered last. 0 for none.
+    @MainActor
+    static func highlightDigit(of game: Game) -> Int {
+        let single = game.multiSelection.isEmpty ? game.selected : nil
+        return game.armed?.digit ?? single.map { game.value($0) } ?? game.lastDigit ?? 0
+    }
+
     func isSelected(_ c: Int) -> Bool { multiSelection.isEmpty ? selected == c : multiSelection.contains(c) }
 
     @MainActor
@@ -86,7 +94,7 @@ struct BoardContext {
         multiSelection = game.multiSelection
         // With several cells selected, no one cell's digit or peers stands out.
         let single = multiSelection.isEmpty ? game.selected : nil
-        highlightDigit = game.armed?.digit ?? single.map { game.value($0) } ?? game.lastDigit ?? 0
+        highlightDigit = Self.highlightDigit(of: game)
         peers = single.map { Geometry.peerSets[$0] } ?? CellSet()
         // A digit held a move (`Game.unrevealed`) isn't shown as a conflict yet. Notes still go red
         // for it: any digit, right or wrong, makes its peers' copies stale, so that gives nothing away.

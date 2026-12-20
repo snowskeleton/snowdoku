@@ -49,7 +49,9 @@ struct DigitKey: View {
             }
             .frame(maxWidth: .infinity, minHeight: height * PanelArrangement.minimumKeyScale, maxHeight: height)
         }
-        .buttonStyle(PadKeyStyle(armed: armed, small: looksSmall, finished: left == 0))
+        // The highlighted digit's key wears the board's glass too (`GlassHighlights`).
+        .buttonStyle(PadKeyStyle(armed: armed, small: looksSmall, finished: left == 0,
+                                 lit: GlassHighlights.isAvailable && BoardContext.highlightDigit(of: game) == digit))
         // The smart pad: holding the key with a cell selected enters the digit there as a digit,
         // whatever Smart Entry would make of a tap (`Game.holdKey`). (A simultaneous gesture:
         // `onLongPressGesture` on a Button never fires.)
