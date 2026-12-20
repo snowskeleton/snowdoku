@@ -65,7 +65,7 @@ status() { # status <context> <state> <description>
   $post || return 0
   local url=()
   [[ -n "${GITHUB_RUN_ID:-}" ]] && url=(-f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID")
-  gh api -X POST "repos/$repo/statuses/$sha" -f state="$2" -f context="$1" -f description="${3:0:140}" "${url[@]}" > /dev/null
+  gh api -X POST "repos/$repo/statuses/$sha" -f state="$2" -f context="$1" -f description="${3:0:140}" ${url[@]+"${url[@]}"} > /dev/null
 }
 
 if $post; then
@@ -99,7 +99,7 @@ status "Logic tests" pending "Running on $host"
 # --- Engine -----------------------------------------------------------------
 if $engine; then
   step="engine tests"; echo "== Engine tests"
-  "${gentle[@]}" swift test -c release --package-path Engine --scratch-path "$engine_build" "${swift_jobs[@]}"
+  ${gentle[@]+"${gentle[@]}"} swift test -c release --package-path Engine --scratch-path "$engine_build" ${swift_jobs[@]+"${swift_jobs[@]}"}
   ran+=(engine)
 fi
 
@@ -108,17 +108,17 @@ xc=(xcodebuild -project Snowdoku.xcodeproj -scheme Snowdoku -derivedDataPath "$d
 
 # One build for both: the UI tests' simulators differ from the logic tests'.
 step="iOS build"; echo "== Build for testing (iOS)"
-"${gentle[@]}" "${xc[@]}" build-for-testing -destination 'generic/platform=iOS Simulator' "${jobs[@]}"
+${gentle[@]+"${gentle[@]}"} "${xc[@]}" build-for-testing -destination 'generic/platform=iOS Simulator' ${jobs[@]+"${jobs[@]}"}
 
 step="logic tests"; echo "== Logic tests"
 skip=()
 $vision || skip=(-skip-testing:SnowdokuTests/ImageImportTests)
-"${gentle[@]}" "${xc[@]}" test-without-building -destination "$dest" -only-testing:SnowdokuTests "${skip[@]}" -parallel-testing-enabled NO
+${gentle[@]+"${gentle[@]}"} "${xc[@]}" test-without-building -destination "$dest" -only-testing:SnowdokuTests ${skip[@]+"${skip[@]}"} -parallel-testing-enabled NO
 ran+=(logic)
 $vision && ran+=("photo import")
 
 step="macOS build"; echo "== Build (macOS)"
-"${gentle[@]}" "${xc[@]}" build -destination 'platform=macOS' "${jobs[@]}" CODE_SIGN_IDENTITY=- CODE_SIGN_ENTITLEMENTS=
+${gentle[@]+"${gentle[@]}"} "${xc[@]}" build -destination 'platform=macOS' ${jobs[@]+"${jobs[@]}"} CODE_SIGN_IDENTITY=- CODE_SIGN_ENTITLEMENTS=
 ran+=("macOS build")
 
 status "Logic tests" success "Passed on $host: $(IFS=,; echo "${ran[*]}" | sed 's/,/, /g')"
@@ -128,7 +128,7 @@ echo "Logic tests passed: ${ran[*]}"
 if [[ -n "$ui" ]]; then
   step="UI tests"; echo "== UI tests"
   status "UI tests" pending "Running on $host"
-  SNOWDOKU_DD="$dd" "${gentle[@]}" Scripts/uitests.sh --no-build
+  SNOWDOKU_DD="$dd" ${gentle[@]+"${gentle[@]}"} Scripts/uitests.sh --no-build
   status "UI tests" success "Passed on $host"
 fi
 step=""
