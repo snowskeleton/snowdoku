@@ -30,6 +30,8 @@ struct BoardView: View {
             let side = min(geo.size.width, geo.size.height)
             let cell = side / 9
             ZStack(alignment: .topLeading) {
+                // Under the cells, so digits and notes sit on the glass.
+                if GlassHighlights.isAvailable { GlassHighlights(game: game, ctx: ctx, side: side) }
                 VStack(spacing: 0) {
                     ForEach(0..<9, id: \.self) { r in
                         HStack(spacing: 0) {
