@@ -1,13 +1,17 @@
 # Nightly TestFlight build of dev. If dev has commits since the newest build-<N>
-# tag and CI passed on them, this job merges the note files added since then
-# (Notes/, .github/scripts/build_notes.py) into the notes, tags dev's head
-# build-<N+1> with them and starts testflight.yml on that tag, which uploads it
-# and gives it to the external testers. Also runs by hand: Actions → Nightly →
-# Run workflow.
+# tag, nugget (the self-hosted Mac mini) runs the whole test suite on dev's
+# head: engine, logic and photo import tests, the UI tests and a macOS build
+# (.github/scripts/tests.sh --all). If they pass, this job merges the note
+# files added since the last build (Notes/, .github/scripts/build_notes.py)
+# into the notes, tags that commit build-<N+1> with them and starts
+# testflight.yml on the tag, which uploads it and gives it to the external
+# testers. Also runs by hand: Actions → Nightly → Run workflow.
 #
-# This job never sees the App Store Connect key: that stays in the app-store
-# environment, which testflight.yml runs in and which takes only build-* tags.
-# It uses no secrets at all.
+# If nugget is offline the tests wait for it (up to the job's timeout) and
+# there's no build that night. This workflow never sees the App Store Connect
+# key: that stays in the app-store environment, which testflight.yml runs in
+# and which takes only build-* tags. It uses no secrets at all. Its trigger
+# must stay schedule and workflow_dispatch only, since a job runs on nugget.
 name: Nightly
 
 on:
@@ -24,19 +28,23 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  tag:
+  check:
+    name: Anything new?
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 5
+    outputs:
+      skip: ${{ steps.check.outputs.skip }}
+      sha: ${{ steps.check.outputs.sha }}
+      last: ${{ steps.check.outputs.last }}
+      build: ${{ steps.check.outputs.build }}
+      version: ${{ steps.check.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: dev
           fetch-depth: 0
-
-      - name: Anything new, and did CI pass?
-        id: check
-        env:
-          GH_TOKEN: ${{ github.token }}
+          persist-credentials: false
+      - id: check
         run: |
           last=$(git tag -l 'build-*' | grep -E '^build-[0-9]+$' | sort -t- -k2 -n | tail -1)
           if [[ -z "$(git rev-list "$last..HEAD")" ]]; then
@@ -44,27 +52,51 @@ jobs:
             echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
           sha=$(git rev-parse HEAD)
-          run=$(gh run list --workflow ci.yml --commit "$sha" -L 1 --json databaseId -q '.[0].databaseId')
-          [[ -n "$run" ]] || { echo "::error::no CI run for dev at $sha"; exit 1; }
-          gh run watch "$run" --exit-status > /dev/null \
-            || { echo "::error::CI failed on dev at $sha: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run"; exit 1; }
           build=$(( ${last#build-} + 1 ))
           version=$(sed -nE 's/^ *MARKETING_VERSION: *"?([0-9.]+)"?.*/\1/p' project.yml | head -1)
           echo "Building $build ($version) from $sha, changes since $last."
-          { echo "last=$last"; echo "build=$build"; echo "version=$version"; } >> "$GITHUB_OUTPUT"
+          { echo "sha=$sha"; echo "last=$last"; echo "build=$build"; echo "version=$version"; } >> "$GITHUB_OUTPUT"
+
+  tests:
+    name: Full test suite
+    needs: check
+    if: needs.check.outputs.skip != 'true'
+    runs-on: nugget
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.check.outputs.sha }}
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - name: Tests
+        run: |
+          export SNOWDOKU_DD="$HOME/Library/Caches/snowdoku-ci/DerivedData"
+          export SNOWDOKU_ENGINE_BUILD="$HOME/Library/Caches/snowdoku-ci/engine"
+          .github/scripts/tests.sh --all
+
+  tag:
+    name: Tag and upload
+    needs: [check, tests]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.check.outputs.sha }}
+          fetch-depth: 0
 
       - name: Merge the notes
-        if: steps.check.outputs.skip != 'true'
         run: |
-          python3 -I .github/scripts/build_notes.py "${{ steps.check.outputs.last }}" > "$RUNNER_TEMP/notes.txt"
+          python3 -I .github/scripts/build_notes.py "${{ needs.check.outputs.last }}" > "$RUNNER_TEMP/notes.txt"
           cat "$RUNNER_TEMP/notes.txt"
 
       - name: Tag and start the upload
-        if: steps.check.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          BUILD: ${{ steps.check.outputs.build }}
-          VERSION: ${{ steps.check.outputs.version }}
+          BUILD: ${{ needs.check.outputs.build }}
+          VERSION: ${{ needs.check.outputs.version }}
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'

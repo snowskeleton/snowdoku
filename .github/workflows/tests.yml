@@ -1,0 +1,63 @@
+# Runs the tests a branch needs (.github/scripts/tests.sh) and reports them as
+# the commit statuses "Logic tests" (required to merge a PR into dev) and, if
+# asked, "UI tests". Started by hand only:
+#   gh workflow run tests.yml --ref <branch> [-f ui=true] [-f runner=github]
+# or Actions → Tests → Run workflow. The same statuses can come from running
+# tests.sh --post on any Mac with a clean checkout of the commit.
+#
+# It runs on nugget (the self-hosted Mac mini) unless runner=github picks
+# GitHub's macOS runner (slower, for when nugget is down). The repo is public:
+# never give a job on nugget a pull_request trigger, or a fork's PR could run
+# code on it. Only people with write access can start this workflow.
+name: Tests
+
+on:
+  workflow_dispatch:
+    inputs:
+      ui:
+        description: Also run the UI tests
+        type: boolean
+        default: false
+      runner:
+        description: Where to run
+        type: choice
+        options: [nugget, github]
+        default: nugget
+
+permissions:
+  contents: read
+  statuses: write # post "Logic tests" and "UI tests"
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: Run tests
+    runs-on: ${{ inputs.runner == 'github' && 'xcode-27' || 'nugget' }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - name: GitHub's runner setup
+        if: inputs.runner == 'github'
+        run: |
+          echo "DEVELOPER_DIR=/Applications/Xcode_27.2.app" >> "$GITHUB_ENV"
+          echo "SNOWDOKU_DD=$RUNNER_TEMP/dd" >> "$GITHUB_ENV"
+      - name: nugget's caches
+        if: inputs.runner != 'github'
+        run: |
+          echo "SNOWDOKU_DD=$HOME/Library/Caches/snowdoku-ci/DerivedData" >> "$GITHUB_ENV"
+          echo "SNOWDOKU_ENGINE_BUILD=$HOME/Library/Caches/snowdoku-ci/engine" >> "$GITHUB_ENV"
+      - name: Tests
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UI: ${{ inputs.ui }}
+        run: |
+          args=(--post)
+          [[ "$UI" == true ]] && args+=(--ui)
+          .github/scripts/tests.sh "${args[@]}"
