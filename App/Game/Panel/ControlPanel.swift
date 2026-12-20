@@ -20,7 +20,7 @@ struct ControlPanel: View {
     private let gridKeyHeight = 48.0
 
     var body: some View {
-        let context = EntryInterpreter.Context(style: game.entryStyle(smartEntry: smartEntry, layout: layout),
+        let context = EntryInterpreter.Context(style: EntryStyle(smartEntry: smartEntry, layout: layout),
                                                padMode: game.padMode, notation: notation)
         let groups = PanelContents.groups(.init(style: context.style, notation: notation, hidden: hidden))
         ViewThatFits(in: .horizontal) {
