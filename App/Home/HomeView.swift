@@ -41,12 +41,15 @@ struct HomeView: View {
         }
         .buttonStyle(GlassTileStyle())
         .navigationTitle("Snowdoku")
-        .onAppear {
-            store.reloadSaved()
-            GameCenter.shared.showAccessPoint(true)
+        .toolbar {
+            if GameCenter.shared.isAuthenticated {
+                ToolbarItem(placement: .primaryAction) {
+                    Button("Game Center", systemImage: "gamecontroller", action: GameCenter.shared.openDashboard)
+                        .accessibilityIdentifier("gameCenter")
+                }
+            }
         }
-        .onDisappear { GameCenter.shared.showAccessPoint(false) }
-        .onChange(of: GameCenter.shared.isAuthenticated) { _, _ in GameCenter.shared.showAccessPoint(true) }
+        .onAppear { store.reloadSaved() }
     }
 
     func subtitle(_ a: GameStore.ContinueAction) -> String {

@@ -80,9 +80,6 @@ struct SmartEntryIntroView: View {
                 }
             }
         }
-        // The Game Center access point would cover the Done button.
-        .onAppear { GameCenter.shared.accessPointHidden = true }
-        .onDisappear { GameCenter.shared.accessPointHidden = false }
         #if os(macOS)
         .frame(minWidth: 520, idealWidth: 560, minHeight: 640, idealHeight: 760)
         #endif
