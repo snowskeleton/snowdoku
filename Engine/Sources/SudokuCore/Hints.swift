@@ -100,7 +100,9 @@ public enum HintEngine {
     /// The candidates a Snyder player's notes say, read as box marks. A digit noted in some cells
     /// of a box means the box's copy is in one of them: it's out of the box's other cells. Two
     /// digits noted in exactly the same two cells of a box (and nowhere else in it) lock those
-    /// cells: no other digit goes there. A digit with no note in a box is open wherever the board
+    /// cells, no other digit goes there, but only once the player has written the pair: those two
+    /// digits are both cells' only notes. Otherwise the hint would lean on a hidden pair the
+    /// player hasn't found, and explain itself with notes their board still has. A digit with no note in a box is open wherever the board
     /// allows. On top of the board's candidates, less what the player took out (`ruledOut`).
     public static func snyderCandidates(values: [UInt8], notes: [DigitMask], ruledOut: [DigitMask]?) -> [DigitMask] {
         var cand = Board(Grid(cells: values)).candidates
@@ -116,7 +118,7 @@ public enum HintEngine {
                 marked[d] = noted
             }
             for (d, a) in marked where a.count == 2 {
-                for (e, b) in marked where e > d && b == a {
+                for (e, b) in marked where e > d && b == a && a.allSatisfy({ notes[$0] == Mask.bit(d) | Mask.bit(e) }) {
                     for c in a { cand[c] &= Mask.bit(d) | Mask.bit(e) }
                 }
             }
