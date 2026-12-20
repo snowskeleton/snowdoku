@@ -121,18 +121,12 @@ final class Game {
         }
     }
     /// With Smart Entry on, the pad is one set of big digits that enter notes, and Smart Entry turns
-    /// an earned note into a digit: no Digits / Notes switch, no notes pad. Not in drills and lessons,
-    /// which have no Smart Entry. Views read the setting through `@AppStorage` and `usesSmartPad(_:)`.
-    var usesSmartPad: Bool { usesSmartPad(Prefs.smartEntry) }
-    func usesSmartPad(_ smartEntry: Bool) -> Bool { smartEntry && drill == nil }
-    /// The entry style this game uses: the setting's (`EntryStyle`), with the player's own layout in
-    /// place of Smart Entry in drills.
-    func entryStyle(smartEntry: Bool, layout: PadLayout) -> EntryStyle {
-        EntryStyle(smartEntry: usesSmartPad(smartEntry), layout: layout)
-    }
+    /// an earned note into a digit: no Digits / Notes switch, no notes pad. The same in every game,
+    /// drills and lessons included. Views read the setting through `@AppStorage`.
+    var usesSmartPad: Bool { Prefs.smartEntry }
     /// What decides a key's entry mode, with the current settings (`EntryInterpreter`).
     var entryContext: EntryInterpreter.Context {
-        EntryInterpreter.Context(style: entryStyle(smartEntry: Prefs.smartEntry, layout: Prefs.padLayout), padMode: padMode, notation: Prefs.noteNotation)
+        EntryInterpreter.Context(style: EntryStyle(smartEntry: Prefs.smartEntry, layout: Prefs.padLayout), padMode: padMode, notation: Prefs.noteNotation)
     }
     /// The note mode a long-press switches back to from Digits.
     private var lastNoteMode = PadMode.notes
@@ -427,7 +421,7 @@ final class Game {
 
     private var rules: BoardRules.Settings {
         BoardRules.Settings(autoRemoveNotes: Prefs.autoRemoveNotes, protectValues: Prefs.protectValues,
-                            reenterUndoes: Prefs.reenterUndoes, smartEntry: Prefs.smartEntry && drill == nil,
+                            reenterUndoes: Prefs.reenterUndoes, smartEntry: Prefs.smartEntry,
                             smartLogic: Prefs.smartEntryLogic, skipClashingNotes: Prefs.smartEntrySkipsClashes)
     }
 

@@ -1,7 +1,7 @@
 import Foundation
 
 /// The pad used without Smart Entry (`EntryStyle`, which turns this and `smartEntry` into the
-/// Entry page's one Number pad choice). Kept while Smart Entry is on, and used in drills, which have none.
+/// Entry page's one Number pad choice). Kept while Smart Entry is on.
 enum PadLayout: String, CaseIterable, Identifiable {
     /// A pad for values and a pad for notes (`EntryStyle.twoPads`).
     case twoPads
