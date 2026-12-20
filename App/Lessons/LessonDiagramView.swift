@@ -4,6 +4,7 @@ import SudokuCore
 /// Draws a `LessonDiagram`: the cropped part of the board, its tints, digits, notes, crosses,
 /// rings and arrows, in the board's own colors.
 struct LessonDiagramView: View {
+    @Environment(\.theme) private var theme
     let diagram: LessonDiagram
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
@@ -88,7 +89,7 @@ struct LessonDiagramView: View {
             } else if let v = d.answers[c] {
                 ctx.draw(Text("\(v)").font(.system(size: cell * 0.6, weight: .semibold)).foregroundStyle(.green), at: center(c))
             } else if d.questions.contains(c) {
-                ctx.draw(Text("?").font(.system(size: cell * 0.55, weight: .semibold, design: .rounded)).foregroundStyle(Color.accentColor), at: center(c))
+                ctx.draw(Text("?").font(.system(size: cell * 0.55, weight: .semibold, design: .rounded)).foregroundStyle(theme.accent), at: center(c))
             } else if let ns = d.notes[c] {
                 for n in ns {
                     let p = notePoint(c, n)
@@ -155,7 +156,7 @@ struct LessonDiagramView: View {
             let ux = dx / len, uy = dy / len
             let start = CGPoint(x: from.x + ux * cell * 0.42, y: from.y + uy * cell * 0.42)
             let end = CGPoint(x: to.x - ux * cell * 0.4, y: to.y - uy * cell * 0.4)
-            let color: Color = a.kind == .rulesOut ? .red.opacity(0.75) : .accentColor
+            let color: Color = a.kind == .rulesOut ? .red.opacity(0.75) : theme.accent
             let lw = max(1.5, cell * 0.055)
             var line = Path(); line.move(to: start); line.addLine(to: end)
             ctx.stroke(line, with: .color(color), style: StrokeStyle(lineWidth: lw, lineCap: .round))

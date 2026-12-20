@@ -4,6 +4,7 @@ import SwiftUI
 /// pad; a fingertip presses on one cell, slides along the row, and each empty cell it crosses gets
 /// a 4 note (the given it passes over doesn't). Drawn like `SmartEntryDemoView`, from the time alone.
 struct DragNotesDemoView: View {
+    @Environment(\.theme) private var theme
     @State private var start = Date.now
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
@@ -61,7 +62,7 @@ struct DragNotesDemoView: View {
         // The cells the drag has noted so far, tinted like notes of the highlighted digit.
         for c in 0..<9 {
             if let at = Self.noteTime(c, smooth: smooth), t >= at {
-                ctx.fill(Path(rect(c)), with: .color(.accentColor.opacity(tint.noteDigit)))
+                ctx.fill(Path(rect(c)), with: .color(theme.accent.opacity(tint.noteDigit)))
             }
         }
 
@@ -72,7 +73,7 @@ struct DragNotesDemoView: View {
             var trail = Path()
             trail.move(to: CGPoint(x: (Double(Self.fromCell) + 0.5) * cell, y: 0.5 * cell))
             trail.addLine(to: CGPoint(x: x * cell, y: 0.5 * cell))
-            ctx.stroke(trail, with: .color(.accentColor.opacity(0.35 * fade)),
+            ctx.stroke(trail, with: .color(theme.accent.opacity(0.35 * fade)),
                        style: StrokeStyle(lineWidth: cell * 0.22, lineCap: .round))
         }
 
@@ -102,7 +103,7 @@ struct DragNotesDemoView: View {
                 var layer = ctx
                 layer.opacity *= u
                 layer.draw(Text("\(Self.armed)").font(.system(size: cell * 0.27 * (0.4 + 0.6 * backOut(u)), weight: .bold))
-                    .foregroundStyle(Color.accentColor), at: notePoint(c, Self.armed))
+                    .foregroundStyle(theme.accent), at: notePoint(c, Self.armed))
             }
         }
 
@@ -113,7 +114,7 @@ struct DragNotesDemoView: View {
             let key = CGRect(x: (Double(d - 1) + 0.06) * cell, y: SmartEntryDemo.padTop * cell,
                              width: cell * 0.88, height: SmartEntryDemo.keyHeight * cell)
             let armed = d == Self.armed
-            ctx.fill(Path(roundedRect: key, cornerRadius: cell * 0.16), with: .color(armed ? .accentColor : .primary.opacity(0.08)))
+            ctx.fill(Path(roundedRect: key, cornerRadius: cell * 0.16), with: .color(armed ? theme.accent : .primary.opacity(0.08)))
             let p = CGPoint(x: key.minX + (Double((d - 1) % 3) + 0.5) / 3 * key.width,
                             y: key.minY + (Double((d - 1) / 3) + 0.5) / 3 * key.height)
             let label = Text("\(d)").font(.system(size: cell * 0.3, weight: .semibold))

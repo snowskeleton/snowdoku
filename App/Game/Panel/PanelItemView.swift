@@ -4,6 +4,7 @@ import SudokuCore
 /// Draws one control panel item, as a pad key or as an icon in the bar. The only part of the
 /// panel that knows what a key does.
 struct PanelItemView: View {
+    @Environment(\.theme) private var theme
     enum Look {
         /// A pad key of this height.
         case key(height: Double)
@@ -59,7 +60,7 @@ struct PanelItemView: View {
             Button(action: action) {
                 Image(systemName: systemImage)
                     // Inside the label: the button style's own color would cover one set outside.
-                    .foregroundStyle(on ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.primary))
+                    .foregroundStyle(on ? AnyShapeStyle(theme.accent) : AnyShapeStyle(.primary))
                     .frame(width: 44, height: 36)
                     .barButtonBackground(on: on)
             }
@@ -67,7 +68,7 @@ struct PanelItemView: View {
             .accessibilityLabel(title)
         case .toolbar:
             Button(title, systemImage: systemImage, action: action)
-                .tint(on ? Color.accentColor : nil)
+                .tint(on ? theme.accent : nil)
         }
     }
 

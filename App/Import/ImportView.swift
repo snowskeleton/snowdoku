@@ -5,6 +5,7 @@ import SwiftUI
 /// Brings in a puzzle from a photo, a screenshot (pasted, dropped, chosen) or text, shows what
 /// was read next to the straightened photo for fixing, and plays it once it has one solution.
 struct ImportView: View {
+    @Environment(\.theme) private var theme
     @Environment(GameStore.self) private var store
     @State private var draft = ImportDraft()
     /// Narrow layouts show the grid or the photo, switched here; wide ones show both.
@@ -32,7 +33,7 @@ struct ImportView: View {
         .overlay {
             if dropTargeted {
                 RoundedRectangle(cornerRadius: 16)
-                    .strokeBorder(Color.accentColor, style: StrokeStyle(lineWidth: 3, dash: [10, 6]))
+                    .strokeBorder(theme.accent, style: StrokeStyle(lineWidth: 3, dash: [10, 6]))
                     .padding(8)
                     .allowsHitTesting(false)
             }

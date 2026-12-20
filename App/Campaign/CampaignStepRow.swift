@@ -3,6 +3,7 @@ import SudokuCore
 
 /// A step of a chapter: what it is, whether it's done, and whether it's the one suggested next.
 struct CampaignStepRow: View {
+    @Environment(\.theme) private var theme
     let chapter: CampaignChapter
     let step: CampaignStep
     @Environment(CampaignProgress.self) private var progress
@@ -42,10 +43,10 @@ struct CampaignStepRow: View {
         } else {
             switch step {
             case .boss: Image(systemName: "crown.fill").foregroundStyle(.orange)
-            case .race: Image(systemName: "stopwatch").foregroundStyle(Color.accentColor)
-            case .tutorial: Image(systemName: "graduationcap.fill").foregroundStyle(Color.accentColor)
-            case .endless: Image(systemName: "infinity").foregroundStyle(Color.accentColor)
-            default: Image(systemName: "play.circle.fill").foregroundStyle(Color.accentColor)
+            case .race: Image(systemName: "stopwatch").foregroundStyle(theme.accent)
+            case .tutorial: Image(systemName: "graduationcap.fill").foregroundStyle(theme.accent)
+            case .endless: Image(systemName: "infinity").foregroundStyle(theme.accent)
+            default: Image(systemName: "play.circle.fill").foregroundStyle(theme.accent)
             }
         }
     }

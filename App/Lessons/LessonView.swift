@@ -5,6 +5,7 @@ import SudokuCore
 /// a real example. It never links away; from the campaign it ends with a button that starts the
 /// chapter's next level.
 struct LessonView: View {
+    @Environment(\.theme) private var theme
     let chapter: CampaignChapter
     /// The technique to scroll to (a chapter with several techniques has one section each).
     var focus: Technique?
@@ -74,7 +75,7 @@ struct LessonView: View {
             }
             .padding()
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.accentColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
+            .background(theme.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
         case .example:
             if let drill = DrillBank.example(for: t) {
                 Text("In a real puzzle").font(.title2.bold()).padding(.top, 8)

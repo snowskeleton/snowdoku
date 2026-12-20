@@ -81,6 +81,7 @@ struct GameTitle: View {
 
 /// Guided mode is on: brings back the guide's card, or puts it away.
 struct GuideToggle: View {
+    @Environment(\.theme) private var theme
     let game: Game
 
     var body: some View {
@@ -88,13 +89,14 @@ struct GuideToggle: View {
             withAnimation { game.guideCardHidden.toggle() }
         }
         .labelStyle(.iconOnly)
-        .tint(game.guideCardHidden ? Color.accentColor : .secondary)
+        .tint(game.guideCardHidden ? theme.accent : .secondary)
         .accessibilityIdentifier("guideButton")
     }
 }
 
 /// Mistakes, a campaign technique's uses, and the time: a race's running total, or the game's clock.
 struct GameStatus: View {
+    @Environment(\.theme) private var theme
     let game: Game
     @AppStorage("showTimer") private var showTimer = true
     @AppStorage("mistakeMode") private var mistakeMode: MistakeMode = .conflicts
@@ -114,7 +116,7 @@ struct GameStatus: View {
         HStack(spacing: 10) {
             if let c = game.campaign, game.drill == nil, game.focusUses > 0 {
                 Text("\(focusName(c)) ×\(game.focusUses)")
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(theme.accent)
                     .contentTransition(.numericText())
                     .accessibilityLabel("\(focusName(c)) used \(counted(game.focusUses, "time"))")
             }

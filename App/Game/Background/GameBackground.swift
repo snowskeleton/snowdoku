@@ -1,14 +1,13 @@
 import SwiftUI
 
-/// Behind the game screen: the app icon's colors radiating out from the board, deep blue at its edge
-/// to light cyan at the screen's corners (in dark mode, a glow of the middle blue fading to black).
+/// Behind the game screen: the theme's colors (`Theme`, the app icon's unless the player picked
+/// another) radiating out from the board, the deep color at its edge to the light one at the screen's
+/// corners (in dark mode, a glow of the middle color fading to black).
 struct GameBackground: View {
     let board: Anchor<CGRect>?
     @Environment(\.colorScheme) private var colorScheme
 
-    private static let iconLight = Color(red: 99 / 255, green: 233 / 255, blue: 255 / 255)
-    private static let iconMiddle = Color(red: 50 / 255, green: 179 / 255, blue: 212 / 255)
-    private static let iconDeep = Color(red: 0 / 255, green: 124 / 255, blue: 169 / 255)
+    @Environment(\.theme) private var theme
 
     var body: some View {
         GeometryReader { geo in
@@ -27,8 +26,8 @@ struct GameBackground: View {
 
     private var colors: [Color] {
         if colorScheme == .dark {
-            return [Self.iconMiddle.opacity(0.35), Self.iconMiddle.opacity(0.10), .clear]
+            return [theme.middle.opacity(0.35), theme.middle.opacity(0.10), .clear]
         }
-        return [Self.iconDeep.opacity(0.55), Self.iconMiddle.opacity(0.30), Self.iconLight.opacity(0.10)]
+        return [theme.deep.opacity(0.55), theme.middle.opacity(0.30), theme.light.opacity(0.10)]
     }
 }

@@ -4,6 +4,7 @@ import SwiftUI
 /// Cells the reader wasn't sure of are tinted orange, clashing digits are red, and digits left
 /// out as another app's entries show faintly.
 struct ImportGridView: View {
+    @Environment(\.theme) private var theme
     let draft: ImportDraft
 
     var body: some View {
@@ -44,7 +45,7 @@ struct ImportGridView: View {
         return ZStack {
             Rectangle().fill(background(i))
             if selected {
-                Rectangle().strokeBorder(Color.accentColor, lineWidth: max(2, size * 0.05))
+                Rectangle().strokeBorder(theme.accent, lineWidth: max(2, size * 0.05))
             }
             if v != 0 {
                 Text("\(v)")
@@ -69,7 +70,7 @@ struct ImportGridView: View {
     }
 
     private func background(_ i: Int) -> Color {
-        if draft.selected == i { return Color.accentColor.opacity(0.22) }
+        if draft.selected == i { return theme.accent.opacity(0.22) }
         if draft.unsure.contains(i) { return Color.orange.opacity(0.25) }
         if clashes.contains(i) { return Color.red.opacity(0.12) }
         return Color.clear
