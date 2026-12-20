@@ -3,6 +3,7 @@ import SudokuCore
 
 struct BoardView: View {
     let game: Game
+    @Environment(\.colorScheme) private var colorScheme
     @AppStorage("mistakeMode") private var mistakeMode: MistakeMode = .conflicts
     @AppStorage("showNoteMistakes") private var showNoteMistakes = true
     @AppStorage("highlightSame") private var highlightSame = true
@@ -67,6 +68,8 @@ struct BoardView: View {
                 #endif
             }
             .frame(width: side, height: side)
+            // Solid under the cells, so the screen's colors stop at the board's edge.
+            .background(colorScheme == .dark ? Color.black : Color.white)
             // One tap handler for the whole board, mapped from the tap location to a cell.
             .contentShape(Rectangle())
             #if os(iOS)

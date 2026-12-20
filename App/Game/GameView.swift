@@ -23,6 +23,7 @@ struct GameView: View {
             if isWide {
                 HStack(spacing: 24) {
                     BoardView(game: game)
+                        .anchorPreference(key: BoardBoundsKey.self, value: .bounds) { $0 }
                     VStack(spacing: 16) {
                         Spacer(minLength: 0)
                         GameInputArea(game: game)
@@ -41,6 +42,7 @@ struct GameView: View {
                 VStack(spacing: 12) {
                     Spacer(minLength: 0)
                     BoardView(game: game)
+                        .anchorPreference(key: BoardBoundsKey.self, value: .bounds) { $0 }
                         .layoutPriority(2)
                     Spacer(minLength: 0)
                     GameInputArea(game: game)
@@ -51,6 +53,7 @@ struct GameView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .environment(\.panelBarInToolbar, barInToolbar)
+        .backgroundPreferenceValue(BoardBoundsKey.self) { GameBackground(board: $0) }
         .background {
             Color.clear
                 .ignoresSafeArea()
