@@ -44,6 +44,9 @@ struct CellView: View {
                 NotesView(game: game, cell: cell, ctx: ctx, size: size)
             }
             }
+            // Only the size springs; the contents (a note turning bold, its color) change at once,
+            // so they never trail the lens.
+            .transaction { $0.animation = nil }
             .scaleEffect(magnification)
             .animation(.spring(duration: 0.35, bounce: 0.4), value: magnification)
         }
