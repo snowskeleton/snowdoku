@@ -9,7 +9,7 @@ struct SolveReport: Codable, Identifiable, Equatable {
     enum Kind: String, Codable { case random, daily, practice, drill }
 
     /// Bump when the fields change, so the server can read old reports.
-    static let schema = 5
+    static let schema = 4
 
     var schema = SolveReport.schema
     /// The game's ID, so a report uploaded twice is counted once.
@@ -39,11 +39,6 @@ struct SolveReport: Codable, Identifiable, Equatable {
     /// Which build sent it (`BuildChannel`): "debug", "testflight", "app_store" or "unknown"
     /// (schema 4), so the developer's own Debug-build reports can be told from players'.
     var channel: String? = nil
-    /// Guided mode was on at some point (`Game.wasGuided`), so every move was shown its answer
-    /// (schema 5).
-    var guided: Bool? = nil
-    /// Cells Finish filled, which have no moves (schema 5).
-    var autoFilled: Int? = nil
 }
 
 extension SolveReport {
@@ -56,7 +51,7 @@ extension SolveReport {
                   start: g.drill?.values.string, difficulty: g.difficulty, hardest: g.hardest,
                   drillTechnique: g.drill?.technique, seconds: g.elapsed(), mistakes: g.mistakes,
                   hintsUsed: g.hintsUsed, moves: moves, solverLevel: solverLevel, rating: g.rating,
-                  channel: BuildChannel.current, guided: g.wasGuided, autoFilled: g.autoFilled)
+                  channel: BuildChannel.current)
     }
 
     private static var platform: String {

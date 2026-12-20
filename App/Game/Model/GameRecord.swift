@@ -40,7 +40,4 @@ struct GameRecord: Codable {
     /// Guided mode is on (`Game.guided`), and was on at some point (`Game.wasGuided`). Missing when not.
     var guided: Bool? = nil
     var wasGuided: Bool? = nil
-    /// Cells a move has been recorded for (`Game.credited`), missing when none. Older saves work
-    /// it out from the board.
-    var credited: [Int]? = nil
 }

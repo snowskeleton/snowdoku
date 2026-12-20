@@ -196,8 +196,6 @@ final class Game {
     private var progress = 0
     /// Moves whose technique is still being computed.
     private var pendingMoves: [Task<Void, Never>] = []
-    /// Cells a move has been recorded for. A correct digit taken out and put back is no new move.
-    private var credited = Set<Int>()
     /// Set once the moves have gone to the statistics, so they're counted once.
     var movesRecorded = false
     /// The player's 1–5 star rating from the completion card, if they gave one. Not saved.
@@ -283,8 +281,6 @@ final class Game {
         accumulated = r.elapsed
         resumedAt = r.completed ? nil : Date.now
         moves = r.moves ?? []
-        // Saves from before `credited` have every correct digit the player placed.
-        credited = Set(r.credited ?? (0..<81).filter { r.journal.start[$0].value == 0 && values[$0] != 0 && !isWrong($0) })
         firstRun = r.firstRun
         unrevealed = r.unrevealed
         if let h = r.highlights, h.count == 81 { highlights = h }
@@ -305,8 +301,7 @@ final class Game {
                    drill: drill, drillState: drill == nil ? nil : drillState, moves: moves, campaign: campaign,
                    spotlight: spotlight, firstRun: firstRun, unrevealed: unrevealed, imported: imported ? true : nil,
                    highlights: highlights.contains { $0 != 0 } ? highlights : nil,
-                   guided: guided ? true : nil, wasGuided: wasGuided ? true : nil,
-                   credited: credited.isEmpty ? nil : credited.sorted())
+                   guided: guided ? true : nil, wasGuided: wasGuided ? true : nil)
     }
 
     var title: String {
@@ -1449,8 +1444,6 @@ extension Game {
             technique = Task { t }
         } else {
             let filled = (0..<81).first { s.values[$0] == 0 && values[$0] != 0 && !isWrong($0) }
-            // A digit put back into a cell already credited is no new move; its time is dropped.
-            //REPRO if let filled { guard credited.insert(filled).inserted else { return } }
             let board = Board(Grid(cells: s.values))
             let solver = solver
             technique = Task.detached(priority: .utility) {
@@ -1471,15 +1464,6 @@ extension Game {
         guard var s = segment else { return }
         s.hintLevel = max(s.hintLevel ?? h.level, h.level)
         segment = s
-    }
-
-    /// Cells Finish filled: they have no moves, so the report says how many there were. Worked
-    /// out from the journal's auto-complete actions still on the timeline.
-    var autoFilled: Int {
-        journal.timeline.prefix(journal.cursor).reduce(0) { n, i in
-            guard case .action(let a) = journal.entries[i].kind, a.source == .autoComplete else { return n }
-            return n + a.changes.filter { $0.cause == .direct && $0.after.value != 0 }.count
-        }
     }
 
     /// Every move, once those still being computed are done, in the order they were made.
