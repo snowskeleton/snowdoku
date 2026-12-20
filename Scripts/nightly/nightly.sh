@@ -17,7 +17,7 @@ STATUS="$HOME/Library/Logs/snowdoku-nightly/status"
 status() { echo "$(date '+%F %T') $*" > "$STATUS"; echo "$(date '+%F %T') status: $*"; }
 fail() { status "failed $*"; exit 1; }
 
-cd "$(git rev-parse --show-toplevel)"
+cd "$(dirname "$0")/../.."
 sha=$(git rev-parse HEAD)
 last=$(git tag -l 'build-*' | grep -E '^build-[0-9]+$' | sort -t- -k2 -n | tail -1)
 set -a; source "$HOME/.config/snowdoku/asc.env"; set +a

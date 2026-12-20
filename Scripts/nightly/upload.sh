@@ -13,7 +13,7 @@ tag="${1:?usage: upload.sh build-<N>}"
 build="${tag#build-}"
 [[ "$tag" == build-* && "$build" =~ ^[0-9]+$ ]] || { echo "$tag is not build-<number>" >&2; exit 2; }
 
-cd "$(git rev-parse --show-toplevel)"
+cd "$(dirname "$0")/../.."
 [[ "$(git rev-parse HEAD)" == "$(git rev-parse "$tag^{commit}")" ]] || { echo "check out $tag first" >&2; exit 2; }
 [[ -z "$(git status --porcelain --untracked-files=no)" ]] || { echo "the checkout has changes" >&2; exit 2; }
 git fetch --quiet --force --tags origin
