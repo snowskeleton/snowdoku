@@ -2,8 +2,10 @@ import SwiftUI
 import SudokuCore
 
 /// The highlighted digit's cells as Liquid Glass (iOS / macOS 26): each cell a squircle, and cells
-/// side by side in the same box joined into one rounded shape (never across a box line). Shapes pop in with a spring, rippling out from the
-/// selected cell, and shrink away when another digit is picked. Earlier systems tint the cells instead.
+/// side by side in the same box joined into one piece (never across a box line). Picking a digit pops
+/// its glass in box by box, rippling out from the selected cell; picking another shrinks it away. While
+/// the digit stays, a cell that gains or loses it grows or shrinks alone and the rest stays still.
+/// Earlier systems tint the cells instead.
 struct GlassHighlights: View {
     let game: Game
     let ctx: BoardContext
@@ -16,8 +18,23 @@ struct GlassHighlights: View {
         return false
     }
 
+    /// The glass's tint, as a share of the flat tint it replaces, so the glass reads clearer.
+    static let tintShare = 0.75
+
     enum Kind { case value, note }
 
+    /// The kind of glass the highlighted digit puts on a cell, if any.
+    static func kind(of c: Int, game: Game, ctx: BoardContext) -> Kind? {
+        let d = ctx.highlightDigit
+        guard isAvailable, d != 0, !ctx.hintOnBoard else { return nil }
+        let v = game.value(c)
+        if ctx.highlightSame && v == d { return .value }
+        if ctx.highlightNotes && v == 0 && game.notes[c] & Mask.bit(d) != 0 { return .note }
+        return nil
+    }
+
+    /// One box's cells of one kind. Its identity is the digit, kind and box, not the cells, so a
+    /// change of cells animates inside it instead of replacing it.
     struct Region: Identifiable {
         let id: String
         let cells: Set<Int>
@@ -31,10 +48,9 @@ struct GlassHighlights: View {
             let t = CellTint(colorScheme: colorScheme, contrast: contrast)
             ZStack {
                 ForEach(regions) { r in
-                    Color.clear
-                        // Half the flat tint's strength, so the glass reads clear.
-                        .glassEffect(.regular.tint(.accentColor.opacity((r.kind == .value ? t.sameDigit : t.noteDigit) * 0.5)),
-                                     in: CellRegionShape(cells: r.cells))
+                    GlassTiles(presence: CellPresence(r.cells),
+                               tint: .accentColor.opacity((r.kind == .value ? t.sameDigit : t.noteDigit) * Self.tintShare))
+                        .animation(.spring(duration: 0.35, bounce: 0.3), value: r.cells)
                         .transition(.scale(scale: 0.4, anchor: r.anchor).combined(with: .opacity)
                             .animation(.spring(duration: 0.4, bounce: 0.4).delay(r.delay)))
                 }
@@ -46,42 +62,18 @@ struct GlassHighlights: View {
 
     var regions: [Region] {
         let d = ctx.highlightDigit
-        guard d != 0, !ctx.hintOnBoard else { return [] }
-        var values: Set<Int> = [], notes: Set<Int> = []
+        var boxes: [String: (kind: Kind, cells: Set<Int>)] = [:]
         for c in 0..<81 {
-            let v = game.value(c)
-            if ctx.highlightSame && v == d { values.insert(c) }
-            else if ctx.highlightNotes && v == 0 && game.notes[c] & Mask.bit(d) != 0 { notes.insert(c) }
+            guard let kind = Self.kind(of: c, game: game, ctx: ctx) else { continue }
+            let box = (c / 27) * 3 + (c % 9) / 3
+            boxes["\(d)-\(kind)-\(box)", default: (kind, [])].cells.insert(c)
         }
         let origin = ctx.selected ?? 40
         func distance(_ c: Int) -> Double { hypot(Double(c / 9 - origin / 9), Double(c % 9 - origin % 9)) }
-        return [(values, Kind.value), (notes, Kind.note)].flatMap { cells, kind in
-            Self.components(cells).map { group in
-                let rows = group.map { $0 / 9 }, cols = group.map { $0 % 9 }
-                let anchor = UnitPoint(x: Double(cols.min()! + cols.max()! + 1) / 18, y: Double(rows.min()! + rows.max()! + 1) / 18)
-                return Region(id: "\(d)\(kind)" + group.sorted().map(String.init).joined(separator: ","),
-                              cells: group, kind: kind, delay: (group.map(distance).min() ?? 0) * 0.025, anchor: anchor)
-            }
+        return boxes.sorted { $0.key < $1.key }.map { id, g in
+            let rows = g.cells.map { $0 / 9 }, cols = g.cells.map { $0 % 9 }
+            let anchor = UnitPoint(x: Double(cols.min()! + cols.max()! + 1) / 18, y: Double(rows.min()! + rows.max()! + 1) / 18)
+            return Region(id: id, cells: g.cells, kind: g.kind, delay: (g.cells.map(distance).min() ?? 0) * 0.025, anchor: anchor)
         }
-    }
-
-    /// Groups of cells joined side to side within a box.
-    static func components(_ cells: Set<Int>) -> [Set<Int>] {
-        var left = cells, groups: [Set<Int>] = []
-        while let start = left.first {
-            var group: Set<Int> = [start], stack = [start]
-            left.remove(start)
-            while let c = stack.popLast() {
-                var near: [Int] = []
-                let r = c / 9, col = c % 9
-                if r % 3 > 0 { near.append(c - 9) }
-                if r % 3 < 2 { near.append(c + 9) }
-                if col % 3 > 0 { near.append(c - 1) }
-                if col % 3 < 2 { near.append(c + 1) }
-                for n in near where left.contains(n) { left.remove(n); group.insert(n); stack.append(n) }
-            }
-            groups.append(group)
-        }
-        return groups
     }
 }
