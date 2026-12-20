@@ -4,6 +4,7 @@ import SwiftUI
 struct SnowdokuApp: App {
     @State private var stats = StatsStore()
     @State private var campaign = CampaignProgress()
+    @AppStorage("appearance") private var appearance: Appearance = .system
 
     init() {
         Prefs.migrate()
@@ -48,6 +49,7 @@ struct SnowdokuApp: App {
                 .environment(campaign)
                 .transaction { if Self.noAnimations { $0.animation = nil; $0.disablesAnimations = true } }
                 .task { GameCenter.shared.start(campaign: campaign, stats: stats) }
+                .preferredColorScheme(appearance.colorScheme)
         }
         #if os(macOS)
         .defaultSize(width: 900, height: 900)
@@ -58,6 +60,7 @@ struct SnowdokuApp: App {
             // A stack so the category links can open their pages in the Settings window.
             SettingsWindow()
                 .frame(width: 460, height: 620)
+                .preferredColorScheme(appearance.colorScheme)
         }
         #endif
     }

@@ -192,6 +192,7 @@ enum Metrics {
         p["solvingMethod"] = d.string(forKey: "solvingMethod") ?? SolvingMethod.standard.rawValue
         p["dragNotes"] = flag("dragNotes", true)
         p["showTimer"] = flag("showTimer", true)
+        p["appearance"] = d.string(forKey: "appearance") ?? Appearance.system.rawValue
         p["shiftClickNotes"] = flag("shiftClickNotes", true)
         p["autoCompleteThreshold"] = d.object(forKey: "autoCompleteThreshold") == nil ? 15 : d.integer(forKey: "autoCompleteThreshold")
         track("settings", p)

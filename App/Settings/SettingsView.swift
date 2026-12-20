@@ -5,6 +5,7 @@ import SudokuCore
 /// link (hidden in TestFlight builds), and the rest.
 struct SettingsView: View {
     @AppStorage("showTimer") private var showTimer = true
+    @AppStorage("appearance") private var appearance: Appearance = .system
     @State private var showWhatsNew = false
 
     /// The public TestFlight link of the "All Users - External" group.
@@ -41,7 +42,16 @@ struct SettingsView: View {
                 .buttonStyle(GlassRowStyle(chevron: true))
             }
             GlassSection(title: "Display") {
-                Toggle("Timer", isOn: $showTimer).glassRow()
+                Group {
+                    LabeledContent("Appearance") {
+                        Picker("Appearance", selection: $appearance) {
+                            ForEach(Appearance.allCases) { Text($0.label).tag($0) }
+                        }
+                        .labelsHidden()
+                    }
+                    Toggle("Timer", isOn: $showTimer)
+                }
+                .glassRow()
             }
             if BuildChannel.current != "testflight" {
                 GlassSection(footer: "Nightly builds on TestFlight.") {
