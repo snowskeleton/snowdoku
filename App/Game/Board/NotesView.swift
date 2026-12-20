@@ -13,18 +13,52 @@ struct NotesView: View {
         if centered { centeredNotes } else { grid }
     }
 
-    /// Each digit in its own spot: 1 top left … 9 bottom right.
+    /// Each digit in its own spot: 1 top left … 9 bottom right, drawn a little in from the cell's edges.
+    /// A hint's boxes sit under the digits, a bit wider than the spacing between them, so a box leaves its
+    /// digit some room and stays clear of the cell's edge.
     var grid: some View {
-        VStack(spacing: 0) {
-            ForEach(0..<3, id: \.self) { r in
-                HStack(spacing: 0) {
-                    ForEach(1...3, id: \.self) { k in
-                        let d = r * 3 + k
-                        note(d, shown: isShown(d), fontSize: size * 0.27)
+        ZStack {
+            // Boxes of one opacity are drawn opaque and faded together, so where two neighbours
+            // overlap the tint doesn't double up.
+            ForEach(boxGroups, id: \.alpha) { group in
+                ZStack {
+                    ForEach(group.boxes, id: \.digit) { box in
+                        RoundedRectangle(cornerRadius: size * 0.07)
+                            .fill(box.color)
+                            .frame(width: gridBox, height: gridBox)
+                            .position(spot(box.digit))
                     }
                 }
+                .compositingGroup()
+                .opacity(group.alpha)
+            }
+            ForEach(1...9, id: \.self) { d in
+                note(d, shown: isShown(d), fontSize: size * 0.27)
+                    .position(spot(d))
             }
         }
+        .frame(width: size, height: size)
+    }
+
+    /// The distance between grid notes' centres: a third of the cell, less the pull toward the middle.
+    var gridPitch: CGFloat { size * 0.285 }
+    /// A grid note's box: a little wider than the pitch, so a digit has room around it.
+    var gridBox: CGFloat { size * 0.3 }
+
+    /// Where digit `d`'s note sits in the grid.
+    func spot(_ d: Int) -> CGPoint {
+        let col = CGFloat((d - 1) % 3 - 1), row = CGFloat((d - 1) / 3 - 1)
+        return CGPoint(x: size / 2 + col * gridPitch, y: size / 2 + row * gridPitch)
+    }
+
+    /// The shown grid notes' boxes, grouped by opacity.
+    var boxGroups: [(alpha: Double, boxes: [(digit: Int, color: Color)])] {
+        let roles = roles
+        var groups: [Double: [(digit: Int, color: Color)]] = [:]
+        for d in 1...9 where isShown(d) {
+            if let (color, alpha) = noteBox(d, roles, Candidate(cell, d)) { groups[alpha, default: []].append((d, color)) }
+        }
+        return groups.keys.sorted().map { (alpha: $0, boxes: groups[$0]!) }
     }
 
     /// The shown digits side by side in the middle, on two lines past five.
@@ -66,12 +100,11 @@ struct NotesView: View {
             // Restored notes are green; underline them too when color can't be relied on.
             .underline(differentiateWithoutColor && ctx.hintMissing.contains(cand), color: .green)
             .foregroundStyle(noteColor(d, roles, cand))
-            // A grid note fills its third of the cell (so a hint's role tint does); a centered one hugs the digit.
-            .frame(width: centered ? nil : size / 3, height: centered ? nil : size / 3)
+            // A grid note's box is drawn under the grid (`boxGroups`); a centered one hugs the digit.
+            .frame(width: centered ? nil : gridBox, height: centered ? nil : gridBox)
             .padding(.horizontal, centered ? size * 0.015 : 0)
-            .background(noteBackground(d, roles, cand), in: RoundedRectangle(cornerRadius: size * 0.06))
+            .background(centered ? noteBackground(d, roles, cand) : .clear, in: RoundedRectangle(cornerRadius: size * 0.06))
             .overlay { if isGhost(d) { ghostOutline } }
-
     }
 
     /// The dashed outline around a ghost note, in the pattern's color (deepened in light mode,
@@ -87,7 +120,7 @@ struct NotesView: View {
     func noteWeight(_ d: Int, _ roles: [Int: Highlight.Role]) -> Font.Weight {
         if isGhost(d) { return .regular }
         if ctx.rayNotes[Candidate(cell, d)] != nil { return .heavy }
-        return (roles[d] != nil || (ctx.highlightNotes && d == ctx.highlightDigit)) ? .heavy : .regular
+        return (roles[d] != nil || (ctx.highlightNotes && d == ctx.highlightDigit)) ? .heavy : .medium
     }
 
     func noteColor(_ d: Int, _ roles: [Int: Highlight.Role], _ cand: Candidate) -> Color {
@@ -102,9 +135,14 @@ struct NotesView: View {
     }
 
     func noteBackground(_ d: Int, _ roles: [Int: Highlight.Role], _ cand: Candidate) -> Color {
-        if let role = roles[d] { return role.color.opacity(0.45) }
-        if let color = ctx.rayNotes[cand] { return color.opacity(0.2) }
-        if isGhost(d) { return Highlight.Role.ghost.color.opacity(0.15) }
-        return .clear
+        noteBox(d, roles, cand).map { $0.color.opacity($0.alpha) } ?? .clear
+    }
+
+    /// The tint behind a note, and how strong: a hint's role, a ray's cause, a ghost.
+    func noteBox(_ d: Int, _ roles: [Int: Highlight.Role], _ cand: Candidate) -> (color: Color, alpha: Double)? {
+        if let role = roles[d] { return (role.color, 0.45) }
+        if let color = ctx.rayNotes[cand] { return (color, 0.2) }
+        if isGhost(d) { return (Highlight.Role.ghost.color, 0.15) }
+        return nil
     }
 }
