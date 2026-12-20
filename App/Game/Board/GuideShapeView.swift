@@ -73,8 +73,8 @@ private struct ShapeCanvas: View, Animatable {
 
     func frame(_ c: Int, color: Color, alpha: Double, in context: inout GraphicsContext) {
         guard alpha > 0 else { return }
-        let r = rect(c).insetBy(dx: cell * 0.06, dy: cell * 0.06)
-        context.stroke(Path(roundedRect: r, cornerRadius: cell * 0.14), with: .color(color.opacity(alpha)),
+        let r = rect(c).insetBy(dx: cell * 0.04, dy: cell * 0.04)
+        context.stroke(Path(roundedRect: r, cornerRadius: cell * 0.12), with: .color(color.opacity(alpha)),
                        style: StrokeStyle(lineWidth: width * 0.9))
     }
 
@@ -87,7 +87,7 @@ private struct ShapeCanvas: View, Animatable {
         guard length > 0 else { return }
         let ux = (pb.x - pa.x) / length, uy = (pb.y - pa.y) / length
         // From frame to frame: the distance from a cell's centre to its border along the line.
-        let edge = cell * 0.44 / max(abs(ux), abs(uy))
+        let edge = cell * 0.46 / max(abs(ux), abs(uy))
         let total = length - 2 * edge
         guard total > 0 else { return }
         let reach = total * f
