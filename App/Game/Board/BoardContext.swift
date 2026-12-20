@@ -19,6 +19,9 @@ struct BoardContext {
     /// Tint the empty cells with `highlightDigit` among their notes, and draw that note bold.
     var highlightNotes: Bool
     var highlightPeers: Bool
+    /// Draw the highlighted digit's cells under glass (`GlassHighlights`) instead of tinting them:
+    /// Settings → Display → Glass, on iOS / macOS 26.
+    var glass: Bool
     // Hint overlay
     var hintHouses: CellSet = CellSet()
     var hintRoles: [Int: [Int: Highlight.Role]] = [:]   // cell -> digit (0 = cell) -> role
@@ -89,7 +92,7 @@ struct BoardContext {
     func isSelected(_ c: Int) -> Bool { multiSelection.isEmpty ? selected == c : multiSelection.contains(c) }
 
     @MainActor
-    init(game: Game, mistakeMode: MistakeMode, showNoteMistakes: Bool = false, highlightSame: Bool, highlightNotes: Bool = true, highlightPeers: Bool) {
+    init(game: Game, mistakeMode: MistakeMode, showNoteMistakes: Bool = false, highlightSame: Bool, highlightNotes: Bool = true, highlightPeers: Bool, glass: Bool = false) {
         selected = game.selected
         multiSelection = game.multiSelection
         // With several cells selected, no one cell's digit or peers stands out.
@@ -107,6 +110,7 @@ struct BoardContext {
         self.highlightSame = highlightSame
         self.highlightNotes = highlightNotes
         self.highlightPeers = highlightPeers
+        self.glass = glass && GlassHighlights.isAvailable
         if game.spotlightActive, let sp = game.spotlight, sp.cells.count < 81 { spotlight = sp.cells }
         if let c = game.coach, game.hint == nil {
             clash = c.clash

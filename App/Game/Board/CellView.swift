@@ -9,6 +9,7 @@ struct CellView: View {
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let v = game.value(cell)
@@ -48,7 +49,8 @@ struct CellView: View {
             // so they never trail the lens.
             .transaction { $0.animation = nil }
             .scaleEffect(magnification)
-            .animation(.spring(duration: 0.35, bounce: 0.4), value: magnification)
+            // With Reduce Motion the lens doesn't spring: the size just changes.
+            .animation(reduceMotion ? nil : .spring(duration: 0.35, bounce: 0.4), value: magnification)
         }
         // Red alone marks a mistake; with Differentiate Without Color, add a shape too.
         .overlay(alignment: .topTrailing) {
@@ -76,7 +78,7 @@ struct CellView: View {
         if ctx.conflicts.contains(cell) { return .red.opacity(t.conflict) }
         // The player's colors give way only to a hint's, so the two never mix.
         if !ctx.hintOnBoard, let h = game.highlight(cell) { return h.color.opacity(t.player) }
-        if ctx.highlightDigit != 0 && !GlassHighlights.isAvailable {
+        if ctx.highlightDigit != 0 && !ctx.glass {
             if ctx.highlightSame && v == ctx.highlightDigit { return .accentColor.opacity(t.sameDigit) }
             if ctx.highlightNotes && v == 0 && game.notes[cell] & Mask.bit(ctx.highlightDigit) != 0 { return .accentColor.opacity(t.noteDigit) }
         }

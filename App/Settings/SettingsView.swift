@@ -6,6 +6,7 @@ import SudokuCore
 struct SettingsView: View {
     @AppStorage("showTimer") private var showTimer = true
     @AppStorage("appearance") private var appearance: Appearance = .system
+    @AppStorage(GlassHighlights.key) private var glass = true
     @State private var showWhatsNew = false
 
     /// The public TestFlight link of the "All Users - External" group.
@@ -49,6 +50,7 @@ struct SettingsView: View {
                         }
                         .labelsHidden()
                     }
+                    if GlassHighlights.isAvailable { Toggle("Glass", isOn: $glass) }
                     Toggle("Timer", isOn: $showTimer)
                 }
                 .glassRow()

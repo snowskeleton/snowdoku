@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// A pad key's face: solid like the board (white, or black in dark mode), edged and shadowed so it
-/// stands out from the colors behind the game, and filled with the accent while armed. On iOS /
-/// macOS 26 an armed key stays solid: the highlighted digit's key wears `PadKeyGlass` instead.
+/// stands out from the colors behind the game, and filled with the accent while armed. (With glass
+/// highlights on, an armed key isn't filled: it wears `PadKeyGlass` instead, from `PadKeyStyle`.)
 struct PadKeyFace: ViewModifier {
     var armed: Bool
     var pressed: Bool
@@ -11,7 +11,7 @@ struct PadKeyFace: ViewModifier {
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: 12)
         let dark = colorScheme == .dark
-        let fill = (armed && !GlassHighlights.isAvailable) ? Color.accentColor
+        let fill = armed ? Color.accentColor
             : pressed ? Color(white: dark ? 0.18 : 0.9) : Color(white: dark ? 0 : 1)
         content
             .background(fill, in: shape)

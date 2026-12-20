@@ -14,6 +14,7 @@ struct DigitKey: View {
     /// When a hold entered the digit, so the tap the same touch ends with is skipped. A time, not
     /// a flag, so a touch that slid off the key (no tap) can't swallow a later tap.
     @State private var heldAt: Date?
+    @AppStorage(GlassHighlights.key) private var glass = true
     @ScaledMetric(relativeTo: .title) private var digitSize = 28.0
     @ScaledMetric(relativeTo: .body) private var noteSize = 15.0
     @ScaledMetric(relativeTo: .caption2) private var countSize = 11.0
@@ -51,7 +52,8 @@ struct DigitKey: View {
         }
         // The highlighted digit's key wears the board's glass too (`GlassHighlights`).
         .buttonStyle(PadKeyStyle(armed: armed, small: looksSmall, finished: left == 0,
-                                 lit: GlassHighlights.isAvailable && BoardContext.highlightDigit(of: game) == digit))
+                                 glass: glass && GlassHighlights.isAvailable,
+                                 lit: glass && GlassHighlights.isAvailable && BoardContext.highlightDigit(of: game) == digit))
         // The smart pad: holding the key with a cell selected enters the digit there as a digit,
         // whatever Smart Entry would make of a tap (`Game.holdKey`). (A simultaneous gesture:
         // `onLongPressGesture` on a Button never fires.)

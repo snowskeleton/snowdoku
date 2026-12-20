@@ -8,8 +8,11 @@ struct PadKeyStyle: ButtonStyle {
     var small: Bool
     /// All nine of this digit are placed. Notes keys show it too, so it stays visible in Notes mode.
     var finished: Bool
+    /// Glass highlights are on (Settings → Display → Glass): an armed key is lit, not filled.
+    var glass = false
     /// The board highlights this key's digit, and draws it under glass (`GlassHighlights`).
     var lit = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -17,11 +20,13 @@ struct PadKeyStyle: ButtonStyle {
             // Only the size springs; the color changes at once, as on the board.
             .transaction { $0.animation = nil }
             .scaleEffect(lit ? 1.15 : 1)
+            // With Reduce Motion the digit doesn't spring, and the glass only fades.
+            .transaction { if reduceMotion { $0.animation = nil } }
             // The glass is the label's own, so the digit sits on it: the panel is a glass container,
             // which draws any other glass over the views in it.
             .modifier(PadKeyGlass(lit: lit, armed: armed))
-            .animation(.spring(duration: 0.4, bounce: 0.4), value: lit)
-        .padKeyBackground(armed: armed, pressed: configuration.isPressed)
+            .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.4, bounce: 0.4), value: lit)
+        .padKeyBackground(armed: armed && !glass, pressed: configuration.isPressed)
         .contentShape(.rect)
     }
 
