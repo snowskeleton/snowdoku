@@ -42,6 +42,12 @@ struct SnowdokuApp: App {
         #endif
     }()
 
+    #if os(iOS)
+    private var giftNoticeShown: Binding<Bool> {
+        Binding { Gift.shared.notice != nil } set: { if !$0 { Gift.shared.notice = nil } }
+    }
+    #endif
+
     var body: some Scene {
         WindowGroup {
             RootView(stats: stats, campaign: campaign)
@@ -49,6 +55,16 @@ struct SnowdokuApp: App {
                 .environment(campaign)
                 .transaction { if Self.noAnimations { $0.animation = nil; $0.disablesAnimations = true } }
                 .task { GameCenter.shared.start(campaign: campaign, stats: stats) }
+                #if os(iOS)
+                // Gift links (`Gift`): no ads, no subscription. Universal links and snowdoku:// both arrive here.
+                .task { await Gift.shared.refresh() }
+                .onOpenURL { Gift.shared.open($0) }
+                .alert(Gift.shared.notice?.title ?? "", isPresented: giftNoticeShown) {
+                    Button("OK") {}
+                } message: {
+                    Text(Gift.shared.notice?.message ?? "")
+                }
+                #endif
                 .preferredColorScheme(appearance.colorScheme)
         }
         #if os(macOS)

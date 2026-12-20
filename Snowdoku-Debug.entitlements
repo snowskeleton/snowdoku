@@ -4,6 +4,11 @@
 <dict>
 	<key>com.apple.developer.game-center</key>
 	<true/>
+	<!-- Gift links (App/Shared/Gift.swift): reports.lyonslabs.net/gift/* opens the app. -->
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>applinks:reports.lyonslabs.net</string>
+	</array>
 	<!-- Debug builds only: the developer move log (MoveLog) writes to ~/Library/Logs/Snowdoku,
 	     outside the sandbox container, so it can be read while playing. -->
 	<key>com.apple.security.temporary-exception.files.home-relative-path.read-write</key>

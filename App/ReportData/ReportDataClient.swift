@@ -40,19 +40,41 @@ struct ReportDataClient {
         _ = try await send("DELETE", "rejections", [])
     }
 
+    /// Gift links (`Gift`), newest first.
+    func gifts() async throws -> [GiftLink] {
+        struct List: Decodable { var gifts: [GiftLink] }
+        let list: List = try await get("gifts", [])
+        return list.gifts
+    }
+
+    /// A new gift link: forever, or through `expires` (YYYY-MM-DD, UTC).
+    func createGift(expires: String?, note: String) async throws -> GiftLink {
+        struct Body: Encodable { var expires: String?; var note: String }
+        let data = try await send("POST", "gifts", [], body: try JSONEncoder().encode(Body(expires: expires, note: note)))
+        return try JSONDecoder().decode(GiftLink.self, from: data)
+    }
+
+    func revokeGift(_ code: String) async throws {
+        _ = try await send("DELETE", "gifts/\(code)", [])
+    }
+
     private func get<T: Decodable>(_ path: String, _ query: [URLQueryItem]) async throws -> T {
         try JSONDecoder().decode(T.self, from: await send("GET", path, query))
     }
 
-    private func send(_ method: String, _ path: String, _ query: [URLQueryItem]) async throws -> Data {
+    private func send(_ method: String, _ path: String, _ query: [URLQueryItem], body: Data? = nil) async throws -> Data {
         var url = Self.base.appending(path: path)
         if !query.isEmpty { url.append(queryItems: query) }
         var request = URLRequest(url: url)
         request.httpMethod = method
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        if let body {
+            request.httpBody = body
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        }
         let (data, response) = try await Self.session.data(for: request)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-        guard status == 200 else { throw ServerError(status: status) }
+        guard (200..<300).contains(status) else { throw ServerError(status: status) }
         return data
     }
 }
