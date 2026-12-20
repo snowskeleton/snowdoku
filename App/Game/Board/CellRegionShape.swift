@@ -5,8 +5,8 @@ import SwiftUI
 /// outer and inner, rounded. Cells that only touch at a corner stay apart. Drawn in a board-sized rect.
 struct CellRegionShape: Shape {
     let cells: Set<Int>
-    /// Gap from the grid line, as a fraction of a cell.
-    var inset: CGFloat = 0.05
+    /// Gap from the grid line, as a fraction of a cell (none: the glass fills its cells).
+    var inset: CGFloat = 0
     /// Corner radius, as a fraction of a cell.
     var radius: CGFloat = 0.3
 

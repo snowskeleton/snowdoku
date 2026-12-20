@@ -32,7 +32,8 @@ struct GlassHighlights: View {
             ZStack {
                 ForEach(regions) { r in
                     Color.clear
-                        .glassEffect(.regular.tint(.accentColor.opacity(r.kind == .value ? t.sameDigit : t.noteDigit)),
+                        // Half the flat tint's strength, so the glass reads clear.
+                        .glassEffect(.regular.tint(.accentColor.opacity((r.kind == .value ? t.sameDigit : t.noteDigit) * 0.5)),
                                      in: CellRegionShape(cells: r.cells))
                         .transition(.scale(scale: 0.4, anchor: r.anchor).combined(with: .opacity)
                             .animation(.spring(duration: 0.4, bounce: 0.4).delay(r.delay)))
