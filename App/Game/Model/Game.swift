@@ -816,6 +816,8 @@ final class Game {
         var paint: UInt8?
     }
     private var stroke: Stroke?
+    /// A drag is under the finger; the board's glass keeps up with it (`GlassHighlights`).
+    var isStroking: Bool { stroke != nil }
 
     /// Starts a drag at cell `c`. A drag only ever enters notes: with a big digit armed, it first
     /// switches the pads to notes (`switchToNotes`). The first cell decides whether the drag adds
