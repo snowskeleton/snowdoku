@@ -10,7 +10,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
-DD=.build/xcode
+DD="${SNOWDOKU_DD:-.build/xcode}"
 PRIMARY="Snowdoku SE"
 SIZES=("iPad mini (A20 Pro)")
 args=(-project Snowdoku.xcodeproj -scheme Snowdoku -derivedDataPath "$DD")
