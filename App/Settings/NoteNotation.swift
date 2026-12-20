@@ -6,7 +6,8 @@ import SudokuCore
 enum NoteNotation: String, CaseIterable, Identifiable {
     /// Always the 3x3 grid; centered notes only from the Center key.
     case manual
-    /// Centered for up to three notes, the grid from four, changing as notes come and go.
+    /// Centered for a naked single, pair, triple or quad (`Game.isLocked`), the grid otherwise,
+    /// changing as notes come and go.
     case auto
     /// The style for players who never picked one (see `PadLayout.standard`).
     static let standard: NoteNotation = .auto

@@ -68,7 +68,7 @@ struct EntrySettingsView: View {
             // }
 
             GlassSection(title: "Notes", footer: noteNotation == .auto
-                         ? "Up to 3 notes sit in the middle. 4 or more go in a grid."
+                         ? "Pairs, triples and quads sit in the middle. Other notes go in a grid."
                          : "Notes always go in a grid. A Center key puts them in the middle.") {
                 LabeledContent("Note style") {
                     Picker("Note style", selection: $noteNotation) {

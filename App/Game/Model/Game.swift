@@ -403,7 +403,23 @@ final class Game {
         switch noteKind(c) {
         case .grid: false
         case .center: true
-        case .auto: notes[c].nonzeroBitCount <= 3
+        case .auto: isLocked(c)
+        }
+    }
+
+    /// Whether the cell's notes are all in a naked single, pair, triple or quad: up to four
+    /// empty cells of one house whose notes, together, are that many digits.
+    func isLocked(_ c: Int) -> Bool {
+        let mine = notes[c]
+        guard values[c] == 0, mine != 0, mine.nonzeroBitCount <= 4 else { return false }
+        // Every set of up to four digits that holds this cell's notes.
+        var sets = [mine]
+        for d in 1...9 where mine & Mask.bit(d) == 0 {
+            sets += sets.filter { $0.nonzeroBitCount < 4 }.map { $0 | Mask.bit(d) }
+        }
+        return Geometry.housesOfCell[c].contains { h in
+            let cells = Geometry.houses[h].filter { values[$0] == 0 && notes[$0] != 0 }
+            return sets.contains { set in cells.count(where: { notes[$0] & ~set == 0 }) >= set.nonzeroBitCount }
         }
     }
 
