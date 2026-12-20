@@ -36,9 +36,12 @@ struct SettingsView: View {
                     NavigationLink(value: SettingsRoute.autoComplete) {
                         RowLabel("Auto-complete", systemImage: "flag.checkered")
                     }
-                    NavigationLink(value: SettingsRoute.appearance) {
-                        RowLabel("Appearance", systemImage: "circle.lefthalf.filled")
-                    }
+                }
+                .buttonStyle(GlassRowStyle(chevron: true))
+            }
+            GlassSection {
+                NavigationLink(value: SettingsRoute.appearance) {
+                    RowLabel("Appearance", systemImage: "circle.lefthalf.filled")
                 }
                 .buttonStyle(GlassRowStyle(chevron: true))
             }
