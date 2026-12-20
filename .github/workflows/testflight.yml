@@ -1,6 +1,8 @@
-# Uploads an iOS build to TestFlight when a build-<N> tag is pushed, or when
-# nightly.yml starts it on a build-<N> tag it made (workflow_dispatch; tags
-# pushed with the Actions token start no workflows by themselves).
+# Fallback uploader, on GitHub's Mac runner, for when nugget (the Mac mini
+# that makes every build, Scripts/nightly/) is down: Actions -> TestFlight ->
+# Run workflow, on a build-<N> tag (`gh workflow run testflight.yml --ref
+# build-<N>`). Pushing a tag no longer starts it; nugget's nightly uploads any
+# build-<N> tag that isn't in App Store Connect yet.
 #
 # Locked down:
 # - Runs only from build-* tags, and only in the app-store environment, which
@@ -12,16 +14,11 @@
 #   the tag must point at a commit on dev (nightly builds) or main (hotfixes).
 #   N is the build number: the archive gets CURRENT_PROJECT_VERSION=N, so
 #   project.yml's number is only for local builds.
-# - It runs on nugget, the self-hosted Mac mini, which signs the archive with
-#   its own development certificate from its login keychain. A runner without
-#   one would make a certificate ("Created via API") on every run; the run
+# - Archiving makes a development certificate on every fresh runner; the run
 #   revokes those (revoke-dev-certs.sh) so they never reach the account's limit.
-#   The repo is public: never give this workflow a pull_request trigger.
 name: TestFlight
 
 on:
-  push:
-    tags: ['build-*']
   workflow_dispatch:
 
 permissions:
@@ -33,11 +30,11 @@ concurrency:
 
 jobs:
   upload:
-    runs-on: nugget
+    runs-on: xcode-27
     environment: app-store
     timeout-minutes: 90
     env:
-      XCODE: /Applications/Xcode.app
+      XCODE: /Applications/Xcode_27.2.app
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -81,7 +78,6 @@ jobs:
           xcodebuild archive -project Snowdoku.xcodeproj -scheme Snowdoku \
             -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/Snowdoku.xcarchive" \
-            -derivedDataPath "$HOME/Library/Caches/snowdoku-ci/archive-dd" \
             -allowProvisioningUpdates \
             -authenticationKeyPath "$ASC_KEY_FILE" \
             -authenticationKeyID "$ASC_KEY_ID" \
