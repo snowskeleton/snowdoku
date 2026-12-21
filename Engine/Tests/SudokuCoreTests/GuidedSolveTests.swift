@@ -161,9 +161,9 @@ import Testing
                     }
                     let placed = r.from.count == 1 && values[r.from[0]] == UInt8(d)
                     if !placed {
-                        // Marks or a lock: noted cells in one box.
+                        // Marks or a lock: noted cells in one box, or a subset written in one row or column.
                         #expect(r.from.allSatisfy { values[$0] == 0 && notes[$0] != 0 }, "\(m.text): \(r)")
-                        #expect(Set(r.from.map { Geometry.boxOf[$0] }).count == 1, "\(m.text): \(r)")
+                        #expect(!Geometry.sharedHouses(r.from).isEmpty, "\(m.text): \(r)")
                     }
                     #expect(r.crossed.allSatisfy { values[$0] == 0 }, "\(m.text): \(r)")
                     if let line = r.line {

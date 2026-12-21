@@ -17,25 +17,38 @@ public struct HumanSolver: Sendable {
     /// BUG+1 come before the single-digit patterns and wings, and finned fish only after the wings
     /// and the uniqueness family, so a plain X-Wing is always found before a finned one. Levels still
     /// gate everything (see the type's comment).
-    public static let allStrategies: [any Strategy] = snyderSingles + afterSingles
+    /// After the singles, hidden subsets come before naked ones of the same size: a Snyder player
+    /// scans where the digits can go, not what each cell can hold, so in a house with both (they
+    /// always come together) the hidden one is what they find.
+    public static let allStrategies: [any Strategy] = snyderSingles + snyderSubsets + afterSubsets
 
     /// The full-notes order (`SolvingMethod.fullNotes`): the same strategies, with the singles in the
     /// order a player with every candidate noted sees them (naked singles first).
     public static let fullNotesStrategies: [any Strategy] = [
         FullHouse(), NakedSingle(), HiddenSingle(inBox: true), HiddenSingle(inBox: false),
         PairSingle(inBox: true), PairSingle(inBox: false),
-    ] + afterSingles
+    ] + fullNotesSubsets + afterSubsets
 
     static let snyderSingles: [any Strategy] = [
         FullHouse(), HiddenSingle(inBox: true), PairSingle(inBox: true),
         HiddenSingle(inBox: false), PairSingle(inBox: false), NakedSingle(),
     ]
 
-    static let afterSingles: [any Strategy] = [
-        // Box/line intersections and subsets.
+    /// Box/line intersections and subsets, hidden first (see `allStrategies`).
+    static let snyderSubsets: [any Strategy] = [
+        Pointing(), Claiming(), HiddenSubset(size: 2), LockedSubset(size: 2), NakedSubset(size: 2),
+        HiddenSubset(size: 3), LockedSubset(size: 3), NakedSubset(size: 3),
+        HiddenSubset(size: 4), NakedSubset(size: 4),
+    ]
+
+    /// Box/line intersections and subsets, as HoDoKu orders them: what a cell holds first.
+    static let fullNotesSubsets: [any Strategy] = [
         Pointing(), Claiming(), LockedSubset(size: 2), NakedSubset(size: 2), LockedSubset(size: 3),
         HiddenSubset(size: 2), NakedSubset(size: 3), HiddenSubset(size: 3),
         NakedSubset(size: 4), HiddenSubset(size: 4),
+    ]
+
+    static let afterSubsets: [any Strategy] = [
         // Basic fish, then Remote Pair and BUG+1 (cheap to spot, early in HoDoKu's order too).
         Fish(size: 2, kind: .basic), Fish(size: 3, kind: .basic), Fish(size: 4, kind: .basic),
         RemotePair(), BUGPlusOne(),

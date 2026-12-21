@@ -145,9 +145,10 @@ public struct Spotlight: Hashable, Codable, Sendable {
 public enum SpotlightFeedback: Hashable, Sendable {
     /// The digit already appears in a house of the cell: `seenAt` is where.
     case conflict(digit: Int, house: Int, seenAt: Int)
-    /// A wrong digit a pair rules out (Pair Singles): a box's spots for it on one line (`line`),
-    /// or two digits locking two cells of `box` (`line` nil, `locked` the two digits).
-    case blocked(digit: Int, box: Int, cells: [Int], line: Int?, locked: [Int])
+    /// A wrong digit a pair rules out (Pair Singles): the spots for it in `house`, a box, on one
+    /// line (`line`), or two digits locking two cells of `house`, a box, row or column (`line`
+    /// nil, `locked` the two digits).
+    case blocked(digit: Int, house: Int, cells: [Int], line: Int?, locked: [Int])
     /// A wrong digit with no visible conflict (it's ruled out by deeper logic).
     case wrong(digit: Int)
     /// The right digit, made by a different single than the one asked for.
@@ -160,9 +161,10 @@ public enum SpotlightFeedback: Hashable, Sendable {
     public var message: String {
         switch self {
         case let .conflict(d, h, _): "There's already a \(d) in \(Geometry.houseName(h))."
-        case let .blocked(d, box, _, line?, _): "Box \(box + 1)'s \(d) is in \(Geometry.houseName(line)), so there's no \(d) here."
-        case let .blocked(d, box, cells, nil, locked):
-            "\(PairSingle.and(cells.map(Geometry.cellName))) hold box \(box + 1)'s \(PairSingle.and(locked.map(String.init))), so there's no \(d) here."
+        case let .blocked(d, house, _, line?, _):
+            "\(Reasons.capitalized(Geometry.houseName(house)))'s \(d) is in \(Geometry.houseName(line)), so there's no \(d) here."
+        case let .blocked(d, house, cells, nil, locked):
+            "\(PairSingle.and(cells.map(Geometry.cellName))) hold \(Geometry.houseName(house))'s \(PairSingle.and(locked.map(String.init))), so there's no \(d) here."
         case let .wrong(d): "\(d) doesn't go there."
         case let .otherTechnique(found, asked): "Right, but that's a \(found.name). Find a \(asked.name)."
         case let .notForced(d): "\(d) is right, but you can't be sure yet. Find a spot with only one choice."
@@ -181,8 +183,8 @@ public enum SpotlightFeedback: Hashable, Sendable {
                 }
             }
             switch PairSingle.reason(cell, digit, marks: PairSingle.marks(board, digit), locks: PairSingle.locks(board), preferring: []) {
-            case let .mark(box, line, cells)?: return .blocked(digit: digit, box: box, cells: cells, line: line, locked: [])
-            case let .lock(box, cells, digits)?: return .blocked(digit: digit, box: box, cells: cells, line: nil, locked: digits)
+            case let .mark(box, line, cells)?: return .blocked(digit: digit, house: 18 + box, cells: cells, line: line, locked: [])
+            case let .lock(house, cells, digits)?: return .blocked(digit: digit, house: house, cells: cells, line: nil, locked: digits)
             case nil: return .wrong(digit: digit)
             }
         }
