@@ -41,12 +41,13 @@ import Testing
                 let digits = s.digit.map { [$0] } ?? Array(1...9)
                 for digit in digits where !(c == answer.cell && digit == answer.digit) && solution[c] != digit {
                     let f = SpotlightFeedback.judge(digit: digit, at: c, board: b, solution: solution, asked: d.technique)
-                    if case let .blocked(dd, box, cells, line, locked) = f {
+                    if case let .blocked(dd, house, cells, line, locked) = f {
                         // Pair Singles: a mark elsewhere on the cell's line, or a lock on the cell itself.
                         #expect([.pairSingleBox, .pairSingleLine].contains(d.technique) && dd == digit)
                         if let line { #expect(!cells.contains(c) && Geometry.houseSets[line].contains(c)) }
                         else { #expect(cells.contains(c) && !locked.contains(digit)) }
-                        #expect(cells.allSatisfy { Geometry.boxOf[$0] == box })
+                        #expect(cells.allSatisfy { Geometry.houseSets[house].contains($0) })
+                        if line != nil { #expect(house >= 18) }
                         continue
                     }
                     guard case let .conflict(dd, h, seen) = f else {
