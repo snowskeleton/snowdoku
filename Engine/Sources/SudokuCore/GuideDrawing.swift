@@ -41,7 +41,14 @@ public struct GuideDrawing: Sendable, Equatable {
                     left.removeAll { crossed.contains($0) }
                 }
             }
-            for lock in byBox(secondary.filter { $0.digit != pl.digit }) where lock.digits.count == 2 {
+            // Locks: the cells sharing the same two digits, in one box or across two on a line.
+            var lockCells: [[Int]: [Int]] = [:]
+            for hl in secondary where hl.digit != pl.digit {
+                let ds = secondary.filter { $0.cell == hl.cell && $0.digit != pl.digit }.map(\.digit).sorted()
+                if !(lockCells[ds] ?? []).contains(hl.cell) { lockCells[ds, default: []].append(hl.cell) }
+            }
+            let locks = lockCells.keys.sorted { $0.lexicographicallyPrecedes($1) }.map { (cells: lockCells[$0]!, digits: $0) }
+            for lock in locks where lock.digits.count == 2 {
                 let crossed = left.filter { lock.cells.contains($0) }
                 guard !crossed.isEmpty else { continue }
                 rays.append(GuideRay(from: lock.cells, line: nil, crossed: crossed, digits: lock.digits.sorted()))
@@ -49,6 +56,31 @@ public struct GuideDrawing: Sendable, Equatable {
             }
             guard !rays.isEmpty else { return nil }
             self.init(digit: pl.digit, rays: rays, shape: nil)
+        case .hiddenPair, .hiddenTriple, .hiddenQuad:
+            // Why each digit of the subset is kept out of the house's other cells: the rays of
+            // every digit in turn, the way a player without full notes finds the subset.
+            guard let h = s.houses.first else { return nil }
+            let cells = Set(s.highlights.filter { $0.role == .pattern }.map(\.cell))
+            var digits: [Int] = []
+            for hl in s.highlights where hl.role == .pattern && !digits.contains(hl.digit) { digits.append(hl.digit) }
+            let p = GuidedSolve.Position(values: values, notes: notes, ruledOut: ruledOut,
+                                         everNoted: notes, givens: CellSet(), solution: Grid(cells: values))
+            let cand = GuidedSolve.candidates(values: values, notes: notes, ruledOut: ruledOut)
+            let others = Geometry.houses[h].filter { !cells.contains($0) && values[$0] == 0 }
+            var rays: [GuideRay] = []
+            for d in digits.sorted() {
+                let reasons = Reasons(d, p, cand, others, in: h)
+                // Every other cell must be explained, or the drawing would leave a spot open.
+                let crossed = Set(reasons.rays.flatMap(\.crossed))
+                guard others.allSatisfy(crossed.contains) else { return nil }
+                rays += reasons.rays.map { r in
+                    var r = r
+                    if r.digits.isEmpty { r.digits = [d] }
+                    return r
+                }
+            }
+            guard !rays.isEmpty else { return nil }
+            self.init(digit: digits.min() ?? 0, rays: rays, shape: nil)
         default:
             guard s.placements.isEmpty, let shape = GuideShape.all(s, notes: notes) else { return nil }
             self.init(digit: shape.digit, rays: [], shape: shape)

@@ -3,8 +3,9 @@
 ///
 /// - A **mark** is a digit's 2 or 3 spots in a box, all on one row or column. The digit must go on
 ///   that line inside the box, so the line's other cells, in other boxes, can't hold it.
-/// - A **lock** is two digits marked on the same two cells of a box. Those cells hold those two
-///   digits, so no other digit of the box can go there.
+/// - A **lock** is two digits whose only spots in a house are the same two cells: a box's two
+///   digits marked on the same two cells, or a row's or column's hidden pair, often across two
+///   boxes. Those cells hold those two digits, so no other digit can go there.
 ///
 /// When marks and locks leave a digit one spot in a box (or a row or column), it goes there. This
 /// is Pointing and a hidden single in one look, the way a player without full notes finds it. Marks
@@ -13,10 +14,10 @@ struct PairSingle: Strategy {
     let inBox: Bool
     var technique: Technique { inBox ? .pairSingleBox : .pairSingleLine }
 
-    /// What rules a spot out: a mark of the digit in another box, or a lock in the spot's own box.
+    /// What rules a spot out: a mark of the digit in another box, or a lock on the spot itself.
     enum Reason: Hashable {
         case mark(box: Int, line: Int, cells: [Int])
-        case lock(box: Int, cells: [Int], digits: [Int])
+        case lock(house: Int, cells: [Int], digits: [Int])
     }
 
     func find(_ b: Board, _ out: inout StepCollector) {
@@ -60,15 +61,18 @@ struct PairSingle: Strategy {
         return r
     }
 
-    /// Every box's locks: two digits whose only spots in the box are the same two cells.
+    /// Every house's locks: two digits whose only spots in the house are the same two cells. Boxes
+    /// first, the way a Snyder player sees them.
     static func locks(_ b: Board) -> [Reason] {
         var r: [Reason] = []
-        for box in 0..<9 {
-            let h = 18 + box
+        var seen = Set<[Int]>()
+        for h in Array(18..<27) + Array(0..<18) {
             let masks = (1...9).map { b.isPlaced($0, in: h) ? 0 : b.positionMask($0, h) }
             for i in 0..<9 where masks[i].nonzeroBitCount == 2 {
                 for j in (i + 1)..<9 where masks[j] == masks[i] {
-                    r.append(.lock(box: box, cells: Mask.indices(masks[i]).map { Geometry.houses[h][$0] }, digits: [i + 1, j + 1]))
+                    let cells = Mask.indices(masks[i]).map { Geometry.houses[h][$0] }
+                    guard seen.insert(cells + [i + 1, j + 1]).inserted else { continue }
+                    r.append(.lock(house: h, cells: cells, digits: [i + 1, j + 1]))
                 }
             }
         }
@@ -82,8 +86,8 @@ struct PairSingle: Strategy {
             switch r {
             case .mark(let box, let line, _):
                 return Geometry.boxOf[c] != box && Geometry.houseSets[line].contains(c)
-            case .lock(let box, let cells, let digits):
-                return Geometry.boxOf[c] == box && cells.contains(c) && !digits.contains(d)
+            case .lock(_, let cells, let digits):
+                return cells.contains(c) && !digits.contains(d)
             }
         }
         return used.first(where: rules) ?? marks.first(where: rules) ?? locks.first(where: rules)
@@ -99,10 +103,10 @@ struct PairSingle: Strategy {
                 highlights += cells.map { Highlight($0, d, .secondary) }
                 houses += [18 + box, line]
                 why.append("Box \(box + 1)'s \(d) is in \(Geometry.houseName(line)), at \(Self.or(cells.map(Geometry.cellName))).")
-            case .lock(let box, let cells, let digits):
+            case .lock(let house, let cells, let digits):
                 highlights += cells.flatMap { cell in digits.map { Highlight(cell, $0, .secondary) } }
-                houses.append(18 + box)
-                why.append("\(Self.and(cells.map(Geometry.cellName))) hold box \(box + 1)'s \(digits[0]) and \(digits[1]).")
+                houses.append(house)
+                why.append("\(Self.and(cells.map(Geometry.cellName))) hold \(Geometry.houseName(house))'s \(digits[0]) and \(digits[1]).")
             }
         }
         var seen = Set<Int>()
