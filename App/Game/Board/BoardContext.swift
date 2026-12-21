@@ -73,10 +73,10 @@ struct BoardContext {
     }
 
     /// A step's guide drawing in place of its highlights: a shape replaces them (ghosts stay), and
-    /// rays keep only the move's own cell.
+    /// rays keep only the move's own cell (a single's), or the pattern they explain (a hidden subset's).
     private mutating func adopt(_ d: GuideDrawing, step s: Step, arrows: Bool, values: [UInt8]) {
         let placed = Set(s.placements.map(\.cell))
-        hintRoles = hintRoles.filter { d.shape == nil && placed.contains($0.key) }
+        hintRoles = hintRoles.filter { d.shape == nil && (s.placements.isEmpty || placed.contains($0.key)) }
         draw(rays: d.rays, digit: d.digit, targets: Set(s.eliminations.map(\.cell)),
              shape: arrows ? d.shape : d.shape?.withoutArrows, values: values)
     }

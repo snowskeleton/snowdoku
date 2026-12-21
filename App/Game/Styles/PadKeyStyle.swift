@@ -4,6 +4,7 @@ import SwiftUI
 /// On iOS / macOS 26, the highlighted digit's key is lit instead: the board's glass bubble pops in
 /// under it and its digit grows in the accent color, as the digit's cells do on the board.
 struct PadKeyStyle: ButtonStyle {
+    @Environment(\.theme) private var theme
     var armed: Bool
     var small: Bool
     /// All nine of this digit are placed. Notes keys show it too, so it stays visible in Notes mode.
@@ -31,7 +32,7 @@ struct PadKeyStyle: ButtonStyle {
     }
 
     var foreground: AnyShapeStyle {
-        if lit { AnyShapeStyle(Color.accentColor) }
+        if lit { AnyShapeStyle(theme.accent) }
         else if armed { AnyShapeStyle(.white) }
         else if finished { small ? AnyShapeStyle(.quaternary) : AnyShapeStyle(.tertiary) }
         else if small { AnyShapeStyle(.secondary) }

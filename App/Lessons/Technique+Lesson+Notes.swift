@@ -138,6 +138,32 @@ extension Technique {
             row.mark("r7c4=58 r7c7=58", .key)
             var move = row
             move.remove("r7c4=129 r7c7=14")
+
+            // Without notes: row 9's 4 and 5 share r9c4 and r9c7, one in box 8 and one in box 9.
+            // Each step shows only the copies of the digit it scans, so no arrow runs through another digit.
+            var row9 = D.board(rows: 2...9)
+            row9.given("r9c1=7 r9c6=6 r9c8=9")
+            row9.tint(D.house("r9"), .house)
+            var scan = row9
+            scan.given("r2c9=4 r3c5=5 r3c9=2 r5c5=4 r5c9=5 r7c1=5 r7c3=4 r8c1=2")
+            var fours = row9
+            fours.given("r2c9=4 r5c5=4 r7c3=4")
+            fours.tint(D.cells("r9c2 r9c3 r9c5 r9c9"), .ruledOut)
+            fours.arrow("r7c3", "r9c2"); fours.arrow("r7c3", "r9c3")
+            fours.arrow("r5c5", "r9c5"); fours.arrow("r2c9", "r9c9")
+            fours.mark("r9c4=4 r9c7=4", .key)
+            var fives = row9
+            fives.given("r3c5=5 r5c9=5 r7c1=5")
+            fives.tint(D.cells("r9c2 r9c3 r9c5 r9c9"), .ruledOut)
+            fives.arrow("r7c1", "r9c2"); fives.arrow("r7c1", "r9c3")
+            fives.arrow("r3c5", "r9c5"); fives.arrow("r5c9", "r9c9")
+            fives.mark("r9c4=45 r9c7=45", .key)
+            var two = row9
+            two.given("r3c9=2 r8c1=2")
+            two.mark("r9c4=45 r9c7=45", .other)
+            two.tint(D.cells("r9c2 r9c3 r9c9"), .ruledOut)
+            two.arrow("r8c1", "r9c2"); two.arrow("r8c1", "r9c3"); two.arrow("r3c9", "r9c9")
+            two.solved("r9c5=2")
             return [
                 .heading("Hidden among other notes"),
                 .text("A naked pair is easy to see because the two cells hold only the two digits. A **hidden pair** is the same thing in disguise: two digits that can only go in the same two cells of a house, even though those cells have other notes too."),
@@ -150,6 +176,18 @@ extension Technique {
                 .heading("Naked and hidden go together"),
                 .text("In a house with several empty cells, a hidden pair and a naked group always come together. Here, once 5 and 8 own their two cells, the other four empty cells hold the other four digits. Sometimes the naked group is easier to see, sometimes the hidden pair. Look for whichever is smaller."),
                 .tip("In a house, go through the missing digits and count the cells each one can use. Two digits with exactly the same two cells are a hidden pair."),
+
+                .heading("Finding one without notes"),
+                .text("You don't need full notes to find a hidden pair. Pick a row or column that's missing a few digits, and cross off the cells each digit can't use."),
+                .diagram(scan, caption: "Row 9 needs a 4 and a 5. Where can they go?"),
+                .text("Start with the 4. Box 7 already has one, which rules out r9c2 and r9c3. Column 5 has one, so not r9c5, and column 9 has one, so not r9c9. That leaves the 4 with two cells."),
+                .diagram(fours, caption: "The 4 can only go in r9c4 or r9c7."),
+                .text("Now do the same with the 5. The 5s in box 7, column 5 and column 9 rule out the same cells, so the 5 has the same two spots."),
+                .diagram(fives, caption: "4 and 5 share r9c4 and r9c7. Write both digits in both cells."),
+                .text("This pair is hard to spot because its two cells sit in different boxes. Notes you make box by box never stack it in one cell, so you have to scan the row."),
+                .text("Nothing else fits in those two cells now, so check what else row 9 needs. The 2s in box 7 and column 9 rule out three more cells, which leaves r9c5 for the 2."),
+                .diagram(two, caption: "r9c5 is the 2."),
+                .tip("After you place a digit, check its row and column. A row with a few cells left often hides a pair across two boxes."),
             ]
 
         case .nakedTriple:
@@ -183,6 +221,7 @@ extension Technique {
                 .text("None of the three digits can go anywhere else in the row, and they only have three cells between them. So those three cells hold 3, 4, and 9, and their other notes can go."),
                 .diagram(move, caption: "The three cells keep only 3, 4, and 9."),
                 .diagram(move.applied(), caption: "And the other three cells are a naked triple: 5, 6, and 8."),
+                .text("You can find one without full notes too, the same way as a hidden pair: in a row or column, cross off the cells each missing digit can't use, and look for three digits left with the same three cells."),
                 .tip("In a house, list where each missing digit can go. If three digits only ever show up in the same three cells, you've found it."),
             ]
 

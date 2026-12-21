@@ -5,6 +5,7 @@ import SwiftUI
 /// plays a few times and then rests, so it doesn't nag; a new gesture starts it again (the board
 /// gives it a new identity). With Reduce Motion it stands still on the first cell.
 struct GuideFinger: View {
+    @Environment(\.theme) private var theme
     /// The cells the gesture goes through, in order; one cell is a tap or a hold.
     let path: [Int]
     let hold: Bool
@@ -45,7 +46,7 @@ struct GuideFinger: View {
             p.move(to: center(path[0]))
             for c in path.dropFirst() { p.addLine(to: center(c)) }
         }
-        .stroke(Color.accentColor.opacity(0.5), style: StrokeStyle(lineWidth: max(2, cell * 0.08), lineCap: .round, lineJoin: .round,
+        .stroke(theme.accent.opacity(0.5), style: StrokeStyle(lineWidth: max(2, cell * 0.08), lineCap: .round, lineJoin: .round,
                                                                    dash: [cell * 0.12, cell * 0.14]))
     }
 
@@ -103,13 +104,13 @@ struct GuideFinger: View {
         let size = cell * 0.8
         return ZStack(alignment: .topLeading) {
             Circle()
-                .fill(Color.accentColor.opacity(0.25))
+                .fill(theme.accent.opacity(0.25))
                 .frame(width: cell * 0.5, height: cell * 0.5)
                 .position(f.point)
                 .opacity(f.pressed ? 1 : 0)
             Image(systemName: "hand.point.up.left.fill")
                 .font(.system(size: size))
-                .foregroundStyle(Color.accentColor)
+                .foregroundStyle(theme.accent)
                 .shadow(color: .black.opacity(0.3), radius: 3, y: 1)
                 .scaleEffect(f.pressed ? 0.88 : 1, anchor: .topLeading)
                 // The symbol's fingertip is near its top-left corner.

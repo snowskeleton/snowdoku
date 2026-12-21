@@ -4,6 +4,7 @@ import SwiftUI
 /// stands out from the colors behind the game, and filled with the accent while armed. (With glass
 /// highlights on, an armed key isn't filled: it wears `PadKeyGlass` instead, from `PadKeyStyle`.)
 struct PadKeyFace: ViewModifier {
+    @Environment(\.theme) private var theme
     var armed: Bool
     var pressed: Bool
     @Environment(\.colorScheme) private var colorScheme
@@ -11,7 +12,7 @@ struct PadKeyFace: ViewModifier {
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: 12)
         let dark = colorScheme == .dark
-        let fill = armed ? Color.accentColor
+        let fill = armed ? theme.accent
             : pressed ? Color(white: dark ? 0.18 : 0.9) : Color(white: dark ? 0 : 1)
         content
             .background(fill, in: shape)

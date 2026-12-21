@@ -79,6 +79,42 @@ import Testing
         #expect(!u.afterPairs)
     }
 
+    /// Full notes read as Snyder marks: 2 and 7 are noted only in r7c8 and r9c8 of box 9, among
+    /// other notes. That's a hidden pair the player hasn't found, so it locks nothing. It once did,
+    /// and the hint was a 2-String Kite on 8 that called r3c8 and r8c8 the only 8s in column 8
+    /// while r7c8 and r9c8 still showed 8. Written as a pair (only 2 and 7 in both), it locks.
+    @Test func aPairLocksOnlyOnceWritten() throws {
+        // A placed digit, or a cell's notes after "n".
+        let cells = """
+            n346 n34 n234 5 n269 n2678 n67 1 n6789  n16 8 n12 n679 n269 3 5 4 n679
+            5 7 9 n68 4 1 3 n68 2  n23489 n2349 n348 1 7 n256 n246 n569 n456
+            n12479 n1249 n14 n36 n2356 n256 8 n569 n14567  n127 6 5 4 8 9 n27 3 n17
+            n289 n259 6 n789 n59 4 1 n2578 3  n139 n139 7 2 n139 n568 n46 n568 n4568
+            n12348 n12345 n1348 n3678 n1356 n5678 9 n25678 n568
+            """.split(whereSeparator: \.isWhitespace)
+        try #require(cells.count == 81)
+        var values = [UInt8](repeating: 0, count: 81), notes = [DigitMask](repeating: 0, count: 81)
+        for (c, s) in cells.enumerated() {
+            if s.hasPrefix("n") { for ch in s.dropFirst() { notes[c] |= Mask.bit(ch.wholeNumberValue!) } }
+            else { values[c] = UInt8(s)! }
+        }
+        let sol = try #require(BruteForce.solution(Grid(cells: values)))
+        let givens = Board(Grid(cells: values)).givens
+        let r7c8 = 61, r9c8 = 79, pair = Mask.bit(2) | Mask.bit(7)
+
+        let read = HintEngine.snyderCandidates(values: values, notes: notes, ruledOut: nil)
+        #expect(read[r7c8] & Mask.bit(8) != 0 && read[r9c8] & Mask.bit(8) != 0)
+        guard case .step(let s, _) = HintEngine.hint(values: values, notes: notes, everNoted: notes, givens: givens,
+                                                     solution: sol, method: .snyder, level: .hard1) else {
+            Issue.record("expected a step"); return
+        }
+        #expect(s.technique != .twoStringKite)
+
+        notes[r7c8] = pair; notes[r9c8] = pair
+        let locked = HintEngine.snyderCandidates(values: values, notes: notes, ruledOut: nil)
+        #expect(locked[r7c8] == pair && locked[r9c8] == pair)
+    }
+
     /// Snyder mode, where the next move is outside the Snyder toolkit: the hint asks for full notes
     /// in the box the move needs. Once that's done, it gives the move.
     @Test func asksForFullNotesWhenPairsRunOut() throws {

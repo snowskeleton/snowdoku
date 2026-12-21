@@ -4,6 +4,7 @@ import SwiftUI
 /// glides and taps (with a ripple), notes that pop away, and the last note growing into a digit.
 /// Every frame is worked out from the time alone, so there's no state to drift.
 struct SmartEntryDemoView: View {
+    @Environment(\.theme) private var theme
     let demo: SmartEntryDemo
     @State private var start = Date.now
     @Environment(\.colorScheme) private var colorScheme
@@ -44,19 +45,19 @@ struct SmartEntryDemoView: View {
         for c in 0..<9 {
             var fill: Color?
             if c == demo.selected {
-                fill = .accentColor.opacity(tint.selected)
+                fill = theme.accent.opacity(tint.selected)
             } else if let a = demo.armed {
-                if entered && c == entry.cell { fill = .accentColor.opacity(tint.sameDigit) }
-                else if demo.digits[c] == nil && hasNote(c, a) { fill = .accentColor.opacity(tint.noteDigit) }
+                if entered && c == entry.cell { fill = theme.accent.opacity(tint.sameDigit) }
+                else if demo.digits[c] == nil && hasNote(c, a) { fill = theme.accent.opacity(tint.noteDigit) }
             } else if demo.selected != nil {
-                fill = .accentColor.opacity(tint.peer)
+                fill = theme.accent.opacity(tint.peer)
             }
             if let fill { ctx.fill(Path(rect(c)), with: .color(fill)) }
         }
         // The new digit's flash, like the board's: snaps on and fades.
         if entered {
             let glow = max(0, 1 - (t - demo.entryTime) / 1.2)
-            ctx.fill(Path(rect(entry.cell)), with: .color(.accentColor.opacity(0.5 * glow)))
+            ctx.fill(Path(rect(entry.cell)), with: .color(theme.accent.opacity(0.5 * glow)))
         }
 
         // Grid.
@@ -70,7 +71,7 @@ struct SmartEntryDemoView: View {
         ctx.stroke(thick, with: .color(.primary.opacity(0.85)), lineWidth: 2)
         ctx.stroke(Path(CGRect(x: 0, y: 0, width: 9 * cell, height: cell)), with: .color(.primary.opacity(0.85)), lineWidth: 2)
         if let s = demo.selected {
-            ctx.stroke(Path(rect(s).insetBy(dx: cell * 0.025, dy: cell * 0.025)), with: .color(.accentColor), lineWidth: max(2, cell * 0.05))
+            ctx.stroke(Path(rect(s).insetBy(dx: cell * 0.025, dy: cell * 0.025)), with: .color(theme.accent), lineWidth: max(2, cell * 0.05))
         }
 
         // Givens and notes. A removed note swells and fades.
@@ -98,7 +99,7 @@ struct SmartEntryDemoView: View {
                 let text = Text("\(n)").font(.system(size: cell * 0.27 * scale, weight: bold ? .bold : .regular))
                 var layer = ctx
                 layer.opacity *= alpha
-                layer.draw(bold ? text.foregroundStyle(Color.accentColor) : text.foregroundStyle(.secondary), at: notePoint(c, n))
+                layer.draw(bold ? text.foregroundStyle(theme.accent) : text.foregroundStyle(.secondary), at: notePoint(c, n))
             }
         }
 
@@ -109,7 +110,7 @@ struct SmartEntryDemoView: View {
             let grow = backOut(u)
             let from = notePoint(entry.cell, entry.digit), to = CGPoint(x: rect(entry.cell).midX, y: rect(entry.cell).midY)
             let size = cell * (0.27 + (0.62 - 0.27) * grow)
-            ctx.draw(Text("\(entry.digit)").font(.system(size: max(1, size), weight: .regular, design: .rounded)).foregroundStyle(Color.accentColor),
+            ctx.draw(Text("\(entry.digit)").font(.system(size: max(1, size), weight: .regular, design: .rounded)).foregroundStyle(theme.accent),
                      at: CGPoint(x: from.x + (to.x - from.x) * move, y: from.y + (to.y - from.y) * move))
         }
 
@@ -126,7 +127,7 @@ struct SmartEntryDemoView: View {
                 return x < -0.05 ? 0 : max(0, 1 - max(0, x) / 0.35)
             }.max() ?? 0
             let armed = d == demo.armed
-            ctx.fill(shape, with: .color(armed ? .accentColor : .primary.opacity(0.08 + 0.18 * pressed)))
+            ctx.fill(shape, with: .color(armed ? theme.accent : .primary.opacity(0.08 + 0.18 * pressed)))
             // Small digits in their notes positions, as on the real notes pad.
             let p = CGPoint(x: key.minX + (Double((d - 1) % 3) + 0.5) / 3 * key.width,
                             y: key.minY + (Double((d - 1) / 3) + 0.5) / 3 * key.height)
@@ -140,7 +141,7 @@ struct SmartEntryDemoView: View {
             var arc = Path()
             arc.addArc(center: CGPoint(x: p.x * cell, y: p.y * cell), radius: cell * 0.46,
                        startAngle: .degrees(-90), endAngle: .degrees(-90 + 360 * u), clockwise: false)
-            ctx.stroke(arc, with: .color(.accentColor), style: StrokeStyle(lineWidth: max(2, cell * 0.07), lineCap: .round))
+            ctx.stroke(arc, with: .color(theme.accent), style: StrokeStyle(lineWidth: max(2, cell * 0.07), lineCap: .round))
         }
 
         // Ripples where the finger lands (a hold's, when its digit goes in).
@@ -151,7 +152,7 @@ struct SmartEntryDemoView: View {
                 let p = demo.point(tap), u = x / 0.55
                 let r = cell * (0.3 + 0.45 * u)
                 ctx.stroke(Path(ellipseIn: CGRect(x: p.x * cell - r, y: p.y * cell - r, width: 2 * r, height: 2 * r)),
-                           with: .color(.accentColor.opacity(0.7 * (1 - u))), lineWidth: max(1.5, cell * 0.05))
+                           with: .color(theme.accent.opacity(0.7 * (1 - u))), lineWidth: max(1.5, cell * 0.05))
             }
         }
 

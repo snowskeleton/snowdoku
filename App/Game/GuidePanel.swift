@@ -7,6 +7,7 @@ import SudokuCore
 /// of the player's own, and stops the guide. It's never taller than the controls and pads
 /// (`maxHeight`): a long explanation scrolls instead of covering the board.
 struct GuidePanel: View {
+    @Environment(\.theme) private var theme
     let game: Game
     let maxHeight: Double
 
@@ -15,7 +16,7 @@ struct GuidePanel: View {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(alignment: .firstTextBaseline) {
                     Image(systemName: "hand.point.up.left.fill")
-                        .foregroundStyle(Color.accentColor)
+                        .foregroundStyle(theme.accent)
                     Text(GuideInstruction.title(m))
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(.secondary)

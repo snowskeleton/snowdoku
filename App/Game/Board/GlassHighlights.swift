@@ -7,6 +7,7 @@ import SudokuCore
 /// the digit stays, a cell that gains or loses it grows or shrinks alone and the rest stays still.
 /// Earlier systems tint the cells instead.
 struct GlassHighlights: View {
+    @Environment(\.theme) private var theme
     let game: Game
     let ctx: BoardContext
     let side: CGFloat
@@ -58,7 +59,7 @@ struct GlassHighlights: View {
                 let live = game.isStroking
                 ForEach(regions) { r in
                     GlassTiles(presence: CellPresence(r.cells),
-                               tint: .accentColor.opacity((r.kind == .value ? t.sameDigit : t.noteDigit) * Self.tintShare))
+                               tint: theme.accent.opacity((r.kind == .value ? t.sameDigit : t.noteDigit) * Self.tintShare))
                         .animation(reduceMotion ? nil : .spring(duration: live ? 0.2 : 0.35, bounce: 0.3), value: r.cells)
                         .transition(reduceMotion
                             ? AnyTransition.opacity.animation(.easeInOut(duration: live ? 0.1 : 0.2))

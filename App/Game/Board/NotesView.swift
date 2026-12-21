@@ -2,6 +2,7 @@ import SwiftUI
 import SudokuCore
 
 struct NotesView: View {
+    @Environment(\.theme) private var theme
     let game: Game
     let cell: Int
     let ctx: BoardContext
@@ -130,7 +131,7 @@ struct NotesView: View {
         if let color = ctx.rayNotes[cand] { return color }
         if isGhost(d) { return .secondary.opacity(0.55) }
         if roles[d] != nil { return .primary }
-        if ctx.highlightNotes && d == ctx.highlightDigit { return .accentColor }
+        if ctx.highlightNotes && d == ctx.highlightDigit { return theme.accent }
         return .secondary
     }
 

@@ -3,6 +3,7 @@ import SwiftUI
 /// Settings → Highlighting: a small board under each toggle showing what it shades, in the board's
 /// own tints. The same position each time: the middle cell (a 5) is selected.
 struct HighlightExampleView: View {
+    @Environment(\.theme) private var theme
     enum Kind { case peers, sameDigit, notes }
     let kind: Kind
     @Environment(\.colorScheme) private var colorScheme
@@ -68,7 +69,7 @@ struct HighlightExampleView: View {
                 case .notes: if Self.value(i) == nil && Self.candidates(i).contains(d) { opacity = tint.noteDigit }
                 }
             }
-            if let opacity { ctx.fill(Path(rect(i)), with: .color(.accentColor.opacity(opacity))) }
+            if let opacity { ctx.fill(Path(rect(i)), with: .color(theme.accent.opacity(opacity))) }
         }
 
         var thin = Path(), thick = Path()
@@ -80,7 +81,7 @@ struct HighlightExampleView: View {
         }
         ctx.stroke(thin, with: .color(.primary.opacity(0.25)), lineWidth: 0.5)
         ctx.stroke(thick, with: .color(.primary.opacity(0.85)), lineWidth: 1.5)
-        ctx.stroke(Path(rect(Self.selected).insetBy(dx: 1, dy: 1)), with: .color(.accentColor), lineWidth: 2)
+        ctx.stroke(Path(rect(Self.selected).insetBy(dx: 1, dy: 1)), with: .color(theme.accent), lineWidth: 2)
 
         for i in 0..<81 {
             let r = rect(i)
@@ -92,7 +93,7 @@ struct HighlightExampleView: View {
                 for n in Self.candidates(i) {
                     let p = CGPoint(x: r.minX + (Double((n - 1) % 3) + 0.5) / 3 * cell, y: r.minY + (Double((n - 1) / 3) + 0.5) / 3 * cell)
                     let text = Text("\(n)").font(.system(size: cell * 0.26, weight: n == d ? .bold : .regular))
-                    ctx.draw(n == d ? text.foregroundStyle(Color.accentColor) : text.foregroundStyle(.secondary), at: p)
+                    ctx.draw(n == d ? text.foregroundStyle(theme.accent) : text.foregroundStyle(.secondary), at: p)
                 }
             }
         }

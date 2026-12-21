@@ -97,43 +97,119 @@ public enum HintEngine {
                           explanation: "No technique works here. \(Geometry.cellName(c)) is \(solution[c])."), instances: 1)
     }
 
-    /// The candidates a Snyder player's notes say, read as box marks. A digit noted in some cells
-    /// of a box means the box's copy is in one of them: it's out of the box's other cells. Two
-    /// digits noted in exactly the same two cells of a box (and nowhere else in it) lock those
-    /// cells: no other digit goes there. A digit with no note in a box is open wherever the board
-    /// allows. On top of the board's candidates, less what the player took out (`ruledOut`).
+    /// The candidates a Snyder player's notes say, read as box marks and written subsets.
+    ///
+    /// - **Box marks.** A digit noted in some cells of a box means the box's copy is in one of
+    ///   them: it's out of the box's other cells.
+    /// - **Written subsets** (`notedSubsets`). Two or three cells of a house whose notes, together,
+    ///   are exactly two or three digits noted nowhere else in the house: those cells hold those
+    ///   digits, no other digit goes there, and in a row or column the digits leave its other
+    ///   cells. A box's two digits marked on the same two cells are one. So is a hidden pair a
+    ///   player found in a row across two boxes and wrote in, "45" in both cells; its notes aren't
+    ///   box marks (`markNotes`), or the 4 would read as box 8's only spot for a 4. A subset only
+    ///   counts once the player has written it, so the hint never leans on one they haven't found
+    ///   and explains itself with notes their board still has.
+    ///
+    /// A digit with no note in a box is open wherever the board allows. On top of the board's
+    /// candidates, less what the player took out (`ruledOut`).
     public static func snyderCandidates(values: [UInt8], notes: [DigitMask], ruledOut: [DigitMask]?) -> [DigitMask] {
         var cand = Board(Grid(cells: values)).candidates
         if let ruledOut { for c in 0..<81 { cand[c] &= ~ruledOut[c] } }
+        let subsets = notedSubsets(values: values, notes: notes)
+        let marks = markNotes(values: values, notes: notes, subsets: subsets)
         for h in 18..<27 {
             let cells = Geometry.houses[h].filter { values[$0] == 0 }
-            var marked: [Int: [Int]] = [:]
             for d in 1...9 {
                 let bit = Mask.bit(d)
-                let noted = cells.filter { notes[$0] & bit != 0 }
+                let noted = cells.filter { marks[$0] & bit != 0 }
                 guard !noted.isEmpty else { continue }
                 for c in cells where !noted.contains(c) { cand[c] &= ~bit }
-                marked[d] = noted
             }
-            for (d, a) in marked where a.count == 2 {
-                for (e, b) in marked where e > d && b == a {
-                    for c in a { cand[c] &= Mask.bit(d) | Mask.bit(e) }
-                }
+        }
+        for sub in subsets {
+            for c in Geometry.houses[sub.house] where values[c] == 0 {
+                cand[c] &= sub.cells.contains(c) ? sub.digits : ~sub.digits
             }
         }
         return cand
     }
 
-    /// Snyder marks that leave out the cell where their digit really goes in the box.
+    /// A subset the player wrote in a house: `cells` (two or three) whose notes, together, are
+    /// exactly `digits`, which no other cell of the house has noted. In a row or column the cells
+    /// span two boxes or more (in one box they'd read as that box's marks), and no other cell of
+    /// those boxes has the digits noted (else they're box marks that happen to line up).
+    public struct NotedSubset: Sendable, Equatable {
+        public let house: Int
+        public let cells: [Int]
+        public let digits: DigitMask
+    }
+
+    /// Every subset of two or three cells written in the player's notes (see `NotedSubset`).
+    public static func notedSubsets(values: [UInt8], notes: [DigitMask]) -> [NotedSubset] {
+        var out: [NotedSubset] = []
+        for h in 0..<27 {
+            let noted = Geometry.houses[h].filter { values[$0] == 0 && notes[$0] != 0 }
+            for size in 2...3 where noted.count >= size {
+                let pool = noted.filter { notes[$0].nonzeroBitCount <= size }
+                guard pool.count >= size else { continue }
+                _ = forEachCombination(pool.count, size) { idx in
+                    let cells = idx.map { pool[$0] }
+                    let u = cells.reduce(DigitMask(0)) { $0 | notes[$1] }
+                    guard u.nonzeroBitCount == size,
+                          !noted.contains(where: { !cells.contains($0) && notes[$0] & u != 0 }) else { return true }
+                    if h < 18 {
+                        // Across boxes, and not box marks lining up by chance: in each box it
+                        // touches, its digits are noted only in its own cells.
+                        let boxes = Set(cells.map { Geometry.boxOf[$0] })
+                        guard boxes.count > 1, boxes.allSatisfy({ b in
+                            Geometry.houses[18 + b].allSatisfy { c in cells.contains(c) || values[c] != 0 || notes[c] & u == 0 }
+                        }) else { return true }
+                    }
+                    out.append(NotedSubset(house: h, cells: cells, digits: u))
+                    return true
+                }
+            }
+        }
+        return out
+    }
+
+    /// The notes that are box marks: all of them, except those of subsets written in a row or
+    /// column. Those say where the line's copies go, not the box's.
+    static func markNotes(values: [UInt8], notes: [DigitMask], subsets: [NotedSubset]) -> [DigitMask] {
+        var inLine = [DigitMask](repeating: 0, count: 81)
+        for sub in subsets where sub.house < 18 { for c in sub.cells { inLine[c] |= sub.digits } }
+        var marks = notes
+        for h in 18..<27 {
+            for d in 1...9 {
+                let bit = Mask.bit(d)
+                let noted = Geometry.houses[h].filter { values[$0] == 0 && notes[$0] & bit != 0 }
+                if !noted.isEmpty && noted.allSatisfy({ inLine[$0] & bit != 0 }) {
+                    for c in noted { marks[c] &= ~bit }
+                }
+            }
+        }
+        return marks
+    }
+
+    /// Snyder marks that leave out the cell where their digit really goes in the box, and written
+    /// subsets with a cell whose notes leave out its answer.
     static func snyderMissing(values: [UInt8], notes: [DigitMask], solution: Grid) -> [Candidate] {
+        let subsets = notedSubsets(values: values, notes: notes)
+        let marks = markNotes(values: values, notes: notes, subsets: subsets)
         var missing: [Candidate] = []
         for h in 18..<27 {
             for d in 1...9 {
                 let bit = Mask.bit(d)
                 let cells = Geometry.houses[h].filter { values[$0] == 0 }
-                guard cells.contains(where: { notes[$0] & bit != 0 }),
+                guard cells.contains(where: { marks[$0] & bit != 0 }),
                       let answer = cells.first(where: { solution[$0] == d }), notes[answer] & bit == 0 else { continue }
                 missing.append(Candidate(answer, d))
+            }
+        }
+        for sub in subsets {
+            for c in sub.cells where notes[c] & Mask.bit(solution[c]) == 0 {
+                let x = Candidate(c, solution[c])
+                if !missing.contains(x) { missing.append(x) }
             }
         }
         return missing
@@ -143,8 +219,13 @@ public enum HintEngine {
     /// isn't noted can't be removed, so it's kept the Snyder way, as marks: the digit is noted in
     /// every spot it has left in that box. (Read back as marks, `snyderCandidates`, they rule the
     /// eliminated cells out.) Notes already there stay; the eliminations of noted digits are
-    /// removed as usual.
+    /// removed as usual. A hidden subset is written as itself instead: its digits, in its cells,
+    /// which read back as a written subset (`notedSubsets`).
     public static func snyderMarks(for step: Step, values: [UInt8], notes: [DigitMask], ruledOut: [DigitMask]?) -> [Candidate] {
+        if [.hiddenPair, .hiddenTriple, .hiddenQuad].contains(step.technique) {
+            return step.highlights.filter { $0.role == .pattern && notes[$0.cell] & Mask.bit($0.digit) == 0 }
+                .map { Candidate($0.cell, $0.digit) }
+        }
         let read = snyderCandidates(values: values, notes: notes, ruledOut: ruledOut)
         let unnoted = step.eliminations.filter { notes[$0.cell] & Mask.bit($0.digit) == 0 }
         var add: [Candidate] = []

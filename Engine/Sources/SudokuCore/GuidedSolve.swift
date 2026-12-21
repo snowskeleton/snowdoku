@@ -77,8 +77,8 @@ public struct GuideRay: Sendable, Equatable {
     public var line: Int?
     /// The cells it rules out.
     public var crossed: [Int]
-    /// For a lock, its two digits, whose notes in `from` are the cause. Empty otherwise: the cause
-    /// is the move's own digit.
+    /// For a lock, its two digits, whose notes in `from` are the cause. For a hidden subset's ray,
+    /// the one digit it's about. Empty otherwise: the cause is the move's own digit.
     public var digits: [Int]
 
     public init(from: [Int], line: Int?, crossed: [Int], digits: [Int] = []) {
@@ -538,6 +538,9 @@ public struct GuidedSolve: Sendable {
     /// column put the box's copy on that line, so no other cell of the line can hold it.
     public static func candidates(values: [UInt8], notes: [DigitMask], ruledOut: [DigitMask]) -> [DigitMask] {
         var cand = HintEngine.snyderCandidates(values: values, notes: notes, ruledOut: ruledOut)
+        // A subset written in a row or column isn't a box's marks.
+        let notes = HintEngine.markNotes(values: values, notes: notes,
+                                         subsets: HintEngine.notedSubsets(values: values, notes: notes))
         var changed = true
         while changed {
             changed = false
@@ -766,6 +769,8 @@ struct Reasons {
         case boxMarks(box: Int)
         case lineMarks(box: Int, line: Int)
         case lock(cells: [Int], digits: [Int])
+        /// A subset written in a row or column holds the line's copy of the digit, in `cells`.
+        case lineSubset(line: Int, cells: [Int])
         case ruledOut
     }
 
@@ -778,8 +783,13 @@ struct Reasons {
     init(_ d: Int, _ p: GuidedSolve.Position, _ cand: [DigitMask], _ cells: [Int], in house: Int?) {
         var found: [Reason] = []
         var covers: [Reason: [Int]] = [:]
+        // Box marks are read without the subsets written in a row or column (`HintEngine.markNotes`).
+        let subsets = HintEngine.notedSubsets(values: p.values, notes: p.notes)
+        let written = p.notes
+        var p = p
+        p.notes = HintEngine.markNotes(values: p.values, notes: p.notes, subsets: subsets)
         for x in cells {
-            guard let r = Self.reason(d, x, p, cand, skipping: house) else { continue }
+            guard let r = Self.reason(d, x, p, cand, subsets: subsets, written: written, skipping: house) else { continue }
             if covers[r] == nil { found.append(r) }
             covers[r, default: []].append(x)
         }
@@ -805,7 +815,15 @@ struct Reasons {
                 sentences.append("The \(d)s noted in box \(box + 1) are all in \(Geometry.houseName(line)).")
             case .lock(let lc, let digits):
                 rs.append(GuideRay(from: lc, line: nil, crossed: covers[r] ?? [], digits: digits))
-                sentences.append("\(GuidedSolve.list(lc.map(Geometry.cellName))) hold \(digits[0]) and \(digits[1]).")
+                sentences.append("\(GuidedSolve.list(lc.map(Geometry.cellName))) hold \(GuidedSolve.list(digits.map(String.init))).")
+            case .lineSubset(let line, let sc):
+                // Along the line, unless a crossed cell sits between the subset's cells.
+                let crossed = covers[r] ?? []
+                let index: (Int) -> Int = { line < 9 ? $0 % 9 : $0 / 9 }
+                let lo = sc.map(index).min()!, hi = sc.map(index).max()!
+                let outside = crossed.allSatisfy { index($0) < lo || index($0) > hi }
+                rs.append(GuideRay(from: sc, line: outside ? line : nil, crossed: crossed))
+                sentences.append("\(Self.capitalized(Geometry.houseName(line)))'s \(d) is in \(PairSingle.or(sc.map(Geometry.cellName))).")
             case .ruledOut:
                 rs.append(GuideRay(from: [], line: nil, crossed: covers[r] ?? []))
             }
@@ -816,7 +834,9 @@ struct Reasons {
 
     static func capitalized(_ s: String) -> String { s.prefix(1).uppercased() + s.dropFirst() }
 
-    static func reason(_ d: Int, _ x: Int, _ p: GuidedSolve.Position, _ cand: [DigitMask], skipping house: Int?) -> Reason? {
+    /// `p.notes` are the box marks; `subsets` are the subsets the player wrote, in `written`.
+    static func reason(_ d: Int, _ x: Int, _ p: GuidedSolve.Position, _ cand: [DigitMask],
+                       subsets: [HintEngine.NotedSubset], written: [DigitMask], skipping house: Int?) -> Reason? {
         let bit = Mask.bit(d)
         for h in Geometry.housesOfCell[x] where h != house {
             if let c = Geometry.houses[h].first(where: { p.values[$0] == UInt8(d) }) { return .placed(cell: c, house: h) }
@@ -831,12 +851,14 @@ struct Reasons {
                 return .lineMarks(box: b, line: line)
             }
         }
-        // A lock: two other digits noted in exactly the same two cells of the box, one of them x.
-        let cellsOf = (1...9).map { e in Geometry.houses[18 + box].filter { p.values[$0] == 0 && p.notes[$0] & Mask.bit(e) != 0 } }
-        for e in 1..<9 where e != d && cellsOf[e - 1].count == 2 && cellsOf[e - 1].contains(x) {
-            for f in (e + 1)...9 where f != d && cellsOf[f - 1] == cellsOf[e - 1] {
-                return .lock(cells: cellsOf[e - 1], digits: [e, f])
-            }
+        // A lock: a subset of other digits the player wrote, in a box or a line, x one of its cells.
+        if let sub = subsets.first(where: { $0.cells.contains(x) && $0.digits & bit == 0 }) {
+            return .lock(cells: sub.cells, digits: Mask.digits(sub.digits))
+        }
+        // A subset written in a row or column of x holding the line's copy of d.
+        if let sub = subsets.first(where: { $0.house < 18 && $0.house != house && $0.digits & bit != 0
+                                            && Geometry.houseSets[$0.house].contains(x) && !$0.cells.contains(x) }) {
+            return .lineSubset(line: sub.house, cells: sub.cells.filter { written[$0] & bit != 0 })
         }
         // Last: the player took it out themselves, for a reason the board no longer shows.
         if p.ruledOut[x] & bit != 0 { return .ruledOut }

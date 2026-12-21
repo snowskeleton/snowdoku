@@ -11,6 +11,18 @@
 	<!-- Debug builds only (Config/Debug.xcconfig): the report server's admin key. Empty in Release. -->
 	<key>SnowdokuReportAdminToken</key>
 	<string>$(SNOWDOKU_REPORT_ADMIN_TOKEN)</string>
+	<!-- Gift links (App/Shared/Gift.swift): snowdoku://gift/<code>, the button on the server's gift page. -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>net.snowskeleton.snowdoku</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>snowdoku</string>
+			</array>
+		</dict>
+	</array>
 	<key>SKAdNetworkItems</key>
 	<array>
 		<dict>
