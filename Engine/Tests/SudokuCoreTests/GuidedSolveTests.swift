@@ -187,6 +187,33 @@ import Testing
         GuidedSolve.candidates(values: p.journal.values, notes: p.journal.notes, ruledOut: p.journal.ruledOut)
     }
 
+    /// With every candidate noted, a single whose house still has the digit noted elsewhere waits:
+    /// the guide first crosses out those notes, then places the single.
+    @Test func notedSpotsAreCrossedOutBeforeTheSingle() throws {
+        var crossed = 0
+        for b in try Self.sample().filter({ $0.level <= .medium2 }) {
+            guard case .unique(let solution) = BruteForce.analyze(b.puzzle) else { continue }
+            var p = Player(b.puzzle, solution: solution)
+            let board = Board(b.puzzle)
+            for d in 1...9 {
+                let cells = (0..<81).filter { board.has($0, d) }
+                if !cells.isEmpty { p.run(.setNote(digit: d, cells: cells, adding: true, kind: .grid)) }
+            }
+            var moves = 0
+            while moves < 200, let m = p.next(level: b.rating.techniqueLevel), m.stage == .single || m.stage == .pair {
+                moves += 1
+                if m.kind == .place, let h = m.houses.first {
+                    let bit = Mask.bit(m.digit)
+                    let others = Geometry.houses[h].filter { $0 != m.cells[0] && p.journal.values[$0] == 0 && p.journal.notes[$0] & bit != 0 }
+                    #expect(others.isEmpty, "placed \(m.digit) in \(Geometry.cellName(m.cells[0])) with notes in \(others.map(Geometry.cellName))")
+                }
+                if m.kind == .removeNotes { crossed += 1 }
+                p.perform(m)
+            }
+        }
+        #expect(crossed > 0)
+    }
+
     /// A pair noted in one cell only isn't read as a single: the guide finishes the pair first.
     @Test func halfAPairIsFinishedFirst() throws {
         let b = try Self.sample().first { $0.level == .easy1 }!

@@ -84,7 +84,14 @@ public enum HintEngine {
                 board = Board(values: values, candidates: kept, givens: givens)
             }
         }
-        if let s = solver.nextStep(board, level: level) {
+        var solver = solver
+        if var s = solver.nextStep(board, level: level) {
+            // A Pair Single in a house where the player already noted the digit: their notes show
+            // its spots, so the move is crossing one out (Pointing), then a plain hidden single.
+            if let notes, Self.notesShowSpots(of: s, notes) {
+                let rest = HumanSolver(strategies: solver.strategies.filter { ![.pairSingleBox, .pairSingleLine].contains($0.technique) })
+                if let other = rest.nextStep(board, level: level) { s = other; solver = rest }
+            }
             if method == .snyder, let notes, !SolvingMethod.snyderToolkit.contains(s.technique),
                let full = UnfinishedNotes(needing: s, notes: notes, candidates: board.candidates) {
                 return .unfinishedNotes(full)
@@ -95,6 +102,13 @@ public enum HintEngine {
         return .step(Step(.bruteForce, placements: [Candidate(c, solution[c])], houses: Geometry.housesOfCell[c],
                           highlights: [Highlight(c, solution[c], .pattern)],
                           explanation: "No technique works here. \(Geometry.cellName(c)) is \(solution[c])."), instances: 1)
+    }
+
+    /// Whether `s` is a Pair Single whose house already has its digit noted outside the target.
+    static func notesShowSpots(of s: Step, _ notes: [DigitMask]) -> Bool {
+        guard s.technique == .pairSingleBox || s.technique == .pairSingleLine,
+              let p = s.placements.first, let h = s.houses.first else { return false }
+        return Geometry.houses[h].contains { $0 != p.cell && notes[$0] & Mask.bit(p.digit) != 0 }
     }
 
     /// The candidates a Snyder player's notes say, read as box marks. A digit noted in some cells
