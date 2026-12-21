@@ -117,6 +117,33 @@ import Testing
 
     /// Snyder mode, where the next move is outside the Snyder toolkit: the hint asks for full notes
     /// in the box the move needs. Once that's done, it gives the move.
+    /// A Pair Single where the player already noted the digit's spots is Pointing on their board:
+    /// the hint names the note to cross out, not the placement.
+    @Test func pairSingleOverNotedSpotsIsPointing() throws {
+        var rng = SplitMix64(seed: 9)
+        var checked = 0
+        let solver = HumanSolver()
+        for _ in 0..<40 where checked < 5 {
+            let (p, sol) = Generator.makePuzzle(using: &rng)
+            var board = Board(p)
+            var level = Level.beginner1
+            while !board.isSolved, let step = solver.nextStep(board, level: level) {
+                level = max(level, step.level)
+                if step.technique == .pairSingleBox || step.technique == .pairSingleLine {
+                    let full = board.candidates
+                    guard case .step(let s, _) = HintEngine.hint(values: board.values, notes: full, everNoted: full,
+                                                                 givens: board.givens, solution: sol, solver: solver,
+                                                                 method: .snyder, level: level) else { Issue.record("expected a step"); break }
+                    #expect(s.technique != .pairSingleBox && s.technique != .pairSingleLine)
+                    checked += 1
+                    break
+                }
+                board.apply(step)
+            }
+        }
+        #expect(checked == 5)
+    }
+
     @Test func asksForFullNotesWhenPairsRunOut() throws {
         var rng = SplitMix64(seed: 5)
         var checked = 0
