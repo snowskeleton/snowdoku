@@ -25,8 +25,7 @@ struct PanelItemView: View {
         switch item {
         case .digit(let d):
             DigitKey(game: game, digit: d, mode: EntryInterpreter.mode(for: .mainPad, in: context), height: height,
-                     // Only digits that always enter values count down; the others keep one look in every mode.
-                     showsRemaining: context.style == .twoPads, drawnBig: context.style == .smart)
+                     drawnBig: context.style == .smart)
         case .note(let d):
             DigitKey(game: game, digit: d, mode: EntryInterpreter.mode(for: .notesPad, in: context), height: height)
         case .mode(let m):

@@ -7,14 +7,14 @@ struct DigitKey: View {
     /// What the key enters (`EntryInterpreter.mode(for:in:)`, worked out by the pad).
     let mode: EntryMode
     let height: Double
-    /// The count of this digit still to place, under a big digit.
-    var showsRemaining = true
     /// A notes key drawn as a big digit: the Smart Entry pad, whose notes become digits when earned.
     var drawnBig = false
     /// When a hold entered the digit, so the tap the same touch ends with is skipped. A time, not
     /// a flag, so a touch that slid off the key (no tap) can't swallow a later tap.
     @State private var heldAt: Date?
     @AppStorage(GlassHighlights.key) private var glass = true
+    /// The count of this digit still to place, under every big digit (Settings → Appearance).
+    @AppStorage("digitCounts") private var showsCounts = true
     @ScaledMetric(relativeTo: .title) private var digitSize = 28.0
     @ScaledMetric(relativeTo: .body) private var noteSize = 15.0
     @ScaledMetric(relativeTo: .caption2) private var countSize = 11.0
@@ -68,8 +68,8 @@ struct DigitKey: View {
 
     var looksSmall: Bool { small && !drawnBig }
 
-    /// Shows how many of the digit are left to place.
-    var counts: Bool { showsRemaining && game.remaining(digit) > 0 }
+    /// Shows how many of the digit are left to place. Small (notes) keys never do.
+    var counts: Bool { showsCounts && !looksSmall && game.remaining(digit) > 0 }
 
     /// Small digits sit where they'd appear in a cell's notes.
     var notePosition: Alignment {
