@@ -41,10 +41,13 @@ struct GlassHighlights: View {
         return nil
     }
 
-    /// One box's cells of one kind. Its identity is the digit, kind and box, not the cells, so a
-    /// change of cells animates inside it instead of replacing it.
+    /// One box's cells of one kind. Its identity is the kind and box, not the digit or the cells, so
+    /// picking another digit changes the cells inside it: the old digit's cells shrink to their
+    /// centres while the new digit's grow from theirs, and none of it is replaced as a whole. (With
+    /// Reduce Motion the digit is part of it too, so a new digit's glass fades in as a new piece.)
     struct Region: Identifiable {
         let id: String
+        let digit: Int
         let cells: Set<Int>
         let kind: Kind
         let delay: Double
@@ -57,17 +60,15 @@ struct GlassHighlights: View {
                 // Under a drag, glass keeps up with the finger: each cell pops in quickly and at once,
                 // so the stroke is drawn by the time the finger lifts.
                 let live = game.isStroking
+                let spring = Animation.spring(duration: live ? 0.2 : 0.35, bounce: 0.3)
                 ForEach(regions) { r in
                     GlassTiles(presence: CellPresence(r.cells),
                                tint: theme.accent.opacity((r.kind == .value ? t.sameDigit : t.noteDigit) * Self.tintShare))
-                        .animation(reduceMotion ? nil : .spring(duration: live ? 0.2 : 0.35, bounce: 0.3), value: r.cells)
-                        .transition(reduceMotion
-                            ? AnyTransition.opacity.animation(.easeInOut(duration: live ? 0.1 : 0.2))
-                            : live
-                            ? AnyTransition.modifier(active: GlassGrow(amount: 0.6), identity: GlassGrow(amount: 1))
-                                .animation(.spring(duration: 0.2, bounce: 0.3))
-                            : AnyTransition.modifier(active: GlassGrow(amount: 0), identity: GlassGrow(amount: 1))
-                                .animation(.spring(duration: 0.4, bounce: 0.4).delay(r.delay)))
+                        // A new digit ripples out box by box from the selected cell; a cell changing
+                        // under the same digit moves at once. The inner one wins when both change.
+                        .animation(reduceMotion ? nil : live ? spring : spring.delay(r.delay), value: r.digit)
+                        .animation(reduceMotion ? nil : spring, value: r.cells)
+                        .transition(AnyTransition.opacity.animation(.easeInOut(duration: live ? 0.1 : 0.2)))
                 }
             }
             .frame(width: side, height: side)
@@ -77,16 +78,26 @@ struct GlassHighlights: View {
 
     var regions: [Region] {
         let d = ctx.highlightDigit
-        var boxes: [String: (kind: Kind, cells: Set<Int>)] = [:]
+        var cells: [String: Set<Int>] = [:]
         for c in 0..<81 {
             guard let kind = Self.kind(of: c, game: game, ctx: ctx) else { continue }
-            let box = (c / 27) * 3 + (c % 9) / 3
-            boxes["\(d)-\(kind)-\(box)", default: (kind, [])].cells.insert(c)
+            cells["\(kind)-\(Self.box(of: c))", default: []].insert(c)
         }
         let origin = ctx.selected ?? 40
-        func distance(_ c: Int) -> Double { hypot(Double(c / 9 - origin / 9), Double(c % 9 - origin % 9)) }
-        return boxes.sorted { $0.key < $1.key }.map { id, g in
-            Region(id: id, cells: g.cells, kind: g.kind, delay: (g.cells.map(distance).min() ?? 0) * 0.025)
+        var regions: [Region] = []
+        for kind in [Kind.value, .note] {
+            for box in 0..<9 {
+                let inside = cells["\(kind)-\(box)"] ?? []
+                // An empty piece stays, so its cells can shrink away; Reduce Motion fades pieces instead.
+                if reduceMotion && inside.isEmpty { continue }
+                let centre = (box / 3 * 3 + 1) * 9 + box % 3 * 3 + 1
+                let distance = hypot(Double(centre / 9 - origin / 9), Double(centre % 9 - origin % 9))
+                regions.append(Region(id: reduceMotion ? "\(d)-\(kind)-\(box)" : "\(kind)-\(box)",
+                                      digit: d, cells: inside, kind: kind, delay: distance * 0.025))
+            }
         }
+        return regions
     }
+
+    static func box(of c: Int) -> Int { (c / 27) * 3 + (c % 9) / 3 }
 }
