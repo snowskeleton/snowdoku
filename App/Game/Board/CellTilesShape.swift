@@ -30,6 +30,9 @@ struct CellTilesShape: Shape {
         var path = Path()
         // Inner corners: the bit of tile poking into the corner, and the curve that replaces it.
         var notches = Path(), fillets = Path()
+        // Whether any two tiles touch. Until then (cells growing or shrinking on their own) the tiles
+        // stand apart, and the path needs none of the merging below.
+        var joined = false
         for c in 0..<81 {
             let p = min(max(presence[c], 0), 1.1)
             guard p > 0.001 else { continue }
@@ -44,6 +47,7 @@ struct CellTilesShape: Shape {
                 return CGFloat(min(max((both - Self.joinsFrom) / (1 - Self.joinsFrom), 0), 1))
             }
             let up = near(-1, 0), down = near(1, 0), left = near(0, -1), right = near(0, 1)
+            if up + down + left + right > 0 { joined = true }
             let w = size * CGFloat(p)
             var tile = CGRect(x: rect.minX + (CGFloat(col) + 0.5) * size - w / 2,
                               y: rect.minY + (CGFloat(r) + 0.5) * size - w / 2, width: w, height: w)
@@ -89,6 +93,7 @@ struct CellTilesShape: Shape {
                     Path(ellipseIn: CGRect(x: centre.x - f, y: centre.y - f, width: 2 * f, height: 2 * f))))
             }
         }
+        guard joined else { return path }
         let merged = notches.isEmpty ? path.normalized(eoFill: false) : path.subtracting(notches).union(fillets)
         return Self.withoutEmptyLines(merged)
     }

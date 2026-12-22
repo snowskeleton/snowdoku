@@ -63,7 +63,7 @@ struct GlassHighlights: View {
                 let spring = Animation.spring(duration: live ? 0.2 : 0.35, bounce: 0.3)
                 ForEach(regions) { r in
                     GlassTiles(presence: CellPresence(r.cells),
-                               tint: theme.accent.opacity((r.kind == .value ? t.sameDigit : t.noteDigit) * Self.tintShare))
+                               tint: theme.accent.opacity((r.kind == .value ? t.sameDigit : t.noteDigit) * Self.tintShare), side: side)
                         // A new digit ripples out box by box from the selected cell; a cell changing
                         // under the same digit moves at once. The inner one wins when both change.
                         .animation(reduceMotion ? nil : live ? spring : spring.delay(r.delay), value: r.digit)

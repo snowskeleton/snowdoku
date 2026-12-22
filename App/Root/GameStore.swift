@@ -438,7 +438,7 @@ final class GameStore {
     /// Launch arguments run once per app launch (not per window).
     private static var appliedDebugArguments = false
 
-    /// Screenshot/test hooks: `-puzzle <81> [-prefill n [-wrong]] [-guided [moves] [-guidedTo technique]]`, `-demo <difficulty> [hintLevel] [-arm d]`,
+    /// Screenshot/test hooks: `-puzzle <81> [-prefill n [-wrong]] [-guided [moves] [-guidedTo technique]]`, `-demo <difficulty> [hintLevel] [-arm d | -cycleDigits ms]`,
     /// `-drill <technique> [-hint level]`. `-guided` turns guided mode on, and follows it `moves` moves in.
     func applyDebugArguments() async {
         guard !Self.appliedDebugArguments else { return }
@@ -497,6 +497,18 @@ final class GameStore {
         if let digit = value(after: "-arm").flatMap(Int.init) {
             g.selected = nil
             g.tapDigit(digit, small: false)
+        }
+        // Profiling: `-cycleDigits <ms>` arms 1…9 in turn, forever, to load the glass highlights.
+        if let ms = value(after: "-cycleDigits").flatMap(Int.init) {
+            g.selected = nil
+            Task { @MainActor in
+                var d = 1
+                while true {
+                    try? await Task.sleep(for: .milliseconds(ms))
+                    g.tapDigit(d, small: false)
+                    d = d % 9 + 1
+                }
+            }
         }
         if let i = args.firstIndex(of: "-demo"), i + 2 < args.count, let level = Int(args[i + 2]) {
             for _ in 0...level { g.requestHint() }
