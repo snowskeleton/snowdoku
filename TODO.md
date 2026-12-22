@@ -13,7 +13,7 @@ The banner code is done (`App/Shared/Ads.swift`, `App/Game/AdBanner.swift`). Rel
 - [x] **AdMob → Privacy & messaging:** the European regulations (GDPR) message for Snowdoku is published (since Dec 7, 2026): Consent and Manage options, English plus 31 languages.
 - [x] **app-ads.txt:** served at https://snowskeleton.github.io/app-ads.txt (repo `snowskeleton/snowskeleton.github.io`, GitHub Pages), which is the App Store listing's Marketing URL (Dec 7, 2026). The Support URL is this repo's Issues. Still to do: in AdMob → Apps → app-ads.txt, check that AdMob verified it (it crawls only after the App Store listing is live).
 - [x] **App Store Connect → App Privacy:** add the data Google collects (identifiers, usage data, coarse location, used for third-party advertising and tracking). The API can't edit these answers.
-- [ ] **Check on a real device** on a network without an ad-blocking DNS (the home network blocks Google's ad hosts).
+- [x] **Check on a real device** on a network without an ad-blocking DNS (the home network blocks Google's ad hosts).
 
 ## App Store 0.1 (iOS)
 

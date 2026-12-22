@@ -53,7 +53,7 @@ Engine/.build/release/sudokugen techniques | solve <81 chars> | rate <puzzles> |
 Engine/.build/release/sudokugen generate --count 50 --difficulty expert   # or --level expert2, or --technique xWing
 Engine/.build/release/sudokugen bank-stats    # puzzles per level and daily pool; per tier and technique: how many use it, and have it as hardest
 
-# App (simulators: "iPhone 18 Pro", "iPad Pro 13-inch (M5)"; runtime iOS 27.2)
+# App (simulators: "iPhone 18 Pro", "iPad Pro 13-inch (M5)"; runtime iOS 27.3)
 xcodebuild -project Snowdoku.xcodeproj -scheme Snowdoku -destination 'platform=iOS Simulator,name=iPhone 18 Pro' -derivedDataPath .build/xcode build
 xcodebuild -project Snowdoku.xcodeproj -scheme Snowdoku -destination 'platform=macOS' -derivedDataPath .build/xcode build CODE_SIGN_IDENTITY=- CODE_SIGN_ENTITLEMENTS=   # ad-hoc signing can't carry the Game Center entitlement
 ```
@@ -165,9 +165,9 @@ sleep 5; xcrun simctl io "$SIM" screenshot <scratchpad>/shot.png
 
 - `-demo <difficulty> [hintLevel]`: generate a game, fill notes, select a cell, and optionally advance the hint (0 = nudge … 4 = answer)
 - `-arm <digit>`: with `-demo`, arm a big digit (digit-first mode)
-- `-puzzle <81 chars>`: start a specific puzzle (no generation wait; UI tests use this)
+- `-puzzle <81 chars>`: start a specific puzzle (no generation wait; UI tests use this); `-guided [moves] [-guidedTo <technique>]`: with `-puzzle`, turn Guide Me on and follow it that many moves in (or up to a move of that technique)
 - `-prefill <n> [-wrong] [-leaveOnes]`: with `-puzzle`, fill all but the last n empty cells from the solution, optionally with one wrong value; `-leaveOnes` leaves cells whose answer is 1 instead, so a test that tries digits in order solves at once; `-allNotes`: with `-puzzle`, notes every digit in every empty cell (to see clashing notes drawn red)
-- `-technique <technique> [-startDrill]`: open that technique's page, optionally pressing its drill button a second later; `-techniquesTab` / `-statsTab`: open the library or Statistics tab; `-whatsNew`: open Settings and the What's New sheet; `-smartEntryPage [bottom]`: open the Smart Entry tutorial page, optionally scrolled to its last demo; `-smartEntryIntro`: show the first-launch introduction even if seen; `-plusPage`: open Settings → Snowdoku Plus (iOS); `-settingsPage [page]`: open Settings, or one of its pages (`entry`, `highlighting`, `mistakes`, `autoComplete`, `analytics`, `about`)
+- `-technique <technique> [-startDrill] [-techniqueExample]`: open that technique's page, optionally pressing its drill button a second later, or scrolled to its example; `-techniquesTab` / `-statsTab`: open the library or Statistics tab; `-sampleStats`: made-up statistics (four months of solves, a daily streak), never saved; `-whatsNew`: open Settings and the What's New sheet; `-smartEntryPage [bottom]`: open the Smart Entry tutorial page, optionally scrolled to its last demo; `-smartEntryIntro`: show the first-launch introduction even if seen; `-plusPage`: open Settings → Snowdoku Plus (iOS); `-settingsPage [page]`: open Settings, or one of its pages (`entry`, `highlighting`, `mistakes`, `autoComplete`, `analytics`, `about`)
 - `-drill <technique> [-hint level]`: start a drill from the bundled bank (raw technique name, e.g. `xWing`), optionally advancing the hint
 - `-campaign <chapterId> <stepKey>`: start a campaign step (`tutorial0`, `race`, `boss`, `endless`); works with `-prefill`
 - `-campaignPath [chapterId]`: open the campaign path, or a chapter's page

@@ -5,6 +5,7 @@
 #   Design/screenshots/capture.sh                 # build, then capture every scene on both devices
 #   Design/screenshots/capture.sh iphone 02-hint  # one device, only the scenes whose names start with 02-hint
 #   NO_BUILD=1 Design/screenshots/capture.sh      # reuse the last Debug build
+#   SCENES=<file> OUT=<dir> NO_BUILD=1 Design/screenshots/capture.sh iphone   # try other scenes without touching the set
 #
 # Output: .build/screenshots/raw/<device>/<scene>.png. The script makes its own simulators ("Snowdoku Screenshots …"),
 # so the clock can be set to 12-hour (this Mac forces 24-hour, which the status bar would copy) without touching
@@ -14,9 +15,13 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 
 BUNDLE=net.snowskeleton.snowdoku
-RUNTIME=com.apple.CoreSimulator.SimRuntime.iOS-27-2
-OUT=.build/screenshots/raw
-SCENES=Design/screenshots/scenes.tsv
+# The newest iOS runtime installed (Xcode updates replace them, so a fixed one goes missing).
+RUNTIME=$(xcrun simctl list runtimes -j | python3 -c '
+import json, sys
+rs = [r for r in json.load(sys.stdin)["runtimes"] if r["platform"] == "iOS" and r["isAvailable"]]
+print(max(rs, key=lambda r: [int(x) for x in r["version"].split(".")])["identifier"])')
+OUT=${OUT:-.build/screenshots/raw}
+SCENES=${SCENES:-Design/screenshots/scenes.tsv}   # SCENES=<file> tries other scenes
 SETTLE=${SETTLE:-7}   # seconds from launch to screenshot
 
 # name | simulator name | device type | expected size

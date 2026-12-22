@@ -1,11 +1,13 @@
 # App Store screenshots, in listing order: file name, then the DEBUG launch arguments that open the screen
 # (GameStore.applyDebugArguments; see "Looking at the app" in CLAUDE.md). Blank lines and # lines are skipped.
 # Every scene starts from a fresh install, so progress from one scene never shows in the next.
-01-tutorial	-campaign xWing tutorial0
+01-guide	-puzzle 530070000600195000098000060800060003400803001700020006060000280000419005000080079 -guided 5
 02-hint	-drill xWing -hint 4
-03-lesson	-lesson xWing
-04-chapter	-campaignPath xWing -campaignDone 10
-05-campaign	-campaignPath -campaignDone 9
-06-techniques	-techniquesTab
-07-play	-demo hard
-08-home
+03-pair-single	-drill pairSingleBox -hint 4
+04-statistics	-statsTab -sampleStats
+05-techniques	-techniquesTab
+06-technique	-technique xyWing -techniqueExample
+07-tutorial	-campaign skyscraper tutorial0
+08-lesson	-lesson xWing
+09-campaign	-campaignPath -campaignDone 9
+10-play	-demo medium -arm 5
