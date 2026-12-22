@@ -78,13 +78,36 @@ struct CellTilesShape: Shape {
                                        width: reach, height: reach))
                 let f = innerRadius * size * amount
                 guard f > 0.01 else { continue }
-                let square = CGRect(x: min(inner.x, inner.x + sx * f), y: min(inner.y, inner.y + sy * f), width: f, height: f)
+                // The curve's piece reaches a point back into the tiles, so it merges with them
+                // into one outline; flush with their edges, it stays a separate piece with a seam.
+                let back: CGFloat = 1
+                let from = CGPoint(x: inner.x - sx * back, y: inner.y - sy * back)
+                let square = CGRect(x: min(from.x, from.x + sx * (f + back)), y: min(from.y, from.y + sy * (f + back)),
+                                    width: f + back, height: f + back)
                 let centre = CGPoint(x: inner.x + sx * f, y: inner.y + sy * f)
                 fillets.addPath(Path(square).subtracting(
                     Path(ellipseIn: CGRect(x: centre.x - f, y: centre.y - f, width: 2 * f, height: 2 * f))))
             }
         }
-        if notches.isEmpty { return path.normalized(eoFill: false) }
-        return path.subtracting(notches).union(fillets)
+        let merged = notches.isEmpty ? path.normalized(eoFill: false) : path.subtracting(notches).union(fillets)
+        return Self.withoutEmptyLines(merged)
+    }
+
+    /// The path without the zero-length lines the merging leaves where pieces meet: each puts a
+    /// kink in the rim's stroke.
+    static func withoutEmptyLines(_ path: Path) -> Path {
+        var clean = Path(), last = CGPoint.zero
+        path.forEach { element in
+            switch element {
+            case .move(let p): clean.move(to: p); last = p
+            case .line(let p):
+                guard hypot(p.x - last.x, p.y - last.y) > 0.01 else { return }
+                clean.addLine(to: p); last = p
+            case .quadCurve(let p, let c): clean.addQuadCurve(to: p, control: c); last = p
+            case .curve(let p, let c1, let c2): clean.addCurve(to: p, control1: c1, control2: c2); last = p
+            case .closeSubpath: clean.closeSubpath()
+            }
+        }
+        return clean
     }
 }
