@@ -3,7 +3,8 @@ import SudokuCore
 
 /// The highlighted digit's cells as Liquid Glass (iOS / macOS 26): each cell a squircle, and cells
 /// side by side in the same box joined into one piece (never across a box line). Picking a digit pops
-/// its glass in box by box, rippling out from the selected cell; picking another shrinks it away. While
+/// its glass in box by box, rippling out from the selected cell, each cell a bubble growing from its
+/// own centre that joins its neighbours as they meet; picking another shrinks them away. While
 /// the digit stays, a cell that gains or loses it grows or shrinks alone and the rest stays still.
 /// Earlier systems tint the cells instead.
 struct GlassHighlights: View {
@@ -47,7 +48,6 @@ struct GlassHighlights: View {
         let cells: Set<Int>
         let kind: Kind
         let delay: Double
-        let anchor: UnitPoint
     }
 
     var body: some View {
@@ -64,9 +64,9 @@ struct GlassHighlights: View {
                         .transition(reduceMotion
                             ? AnyTransition.opacity.animation(.easeInOut(duration: live ? 0.1 : 0.2))
                             : live
-                            ? AnyTransition.scale(scale: 0.6, anchor: r.anchor).combined(with: .opacity)
+                            ? AnyTransition.modifier(active: GlassGrow(amount: 0.6), identity: GlassGrow(amount: 1))
                                 .animation(.spring(duration: 0.2, bounce: 0.3))
-                            : AnyTransition.scale(scale: 0.4, anchor: r.anchor).combined(with: .opacity)
+                            : AnyTransition.modifier(active: GlassGrow(amount: 0), identity: GlassGrow(amount: 1))
                                 .animation(.spring(duration: 0.4, bounce: 0.4).delay(r.delay)))
                 }
             }
@@ -86,9 +86,7 @@ struct GlassHighlights: View {
         let origin = ctx.selected ?? 40
         func distance(_ c: Int) -> Double { hypot(Double(c / 9 - origin / 9), Double(c % 9 - origin % 9)) }
         return boxes.sorted { $0.key < $1.key }.map { id, g in
-            let rows = g.cells.map { $0 / 9 }, cols = g.cells.map { $0 % 9 }
-            let anchor = UnitPoint(x: Double(cols.min()! + cols.max()! + 1) / 18, y: Double(rows.min()! + rows.max()! + 1) / 18)
-            return Region(id: id, cells: g.cells, kind: g.kind, delay: (g.cells.map(distance).min() ?? 0) * 0.025, anchor: anchor)
+            Region(id: id, cells: g.cells, kind: g.kind, delay: (g.cells.map(distance).min() ?? 0) * 0.025)
         }
     }
 }
