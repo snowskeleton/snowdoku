@@ -1,12 +1,13 @@
 import SwiftUI
 
 /// Settings → Appearance: light or dark, the theme's color (`Theme`), the board's glass
-/// (iOS / macOS 26) and the timer.
+/// (iOS / macOS 26), the timer and the digit keys' counts.
 struct AppearanceSettingsView: View {
     @AppStorage("appearance") private var appearance: Appearance = .system
     @AppStorage(Theme.key) private var themeColor = ""
     @AppStorage(GlassHighlights.key) private var glass = true
     @AppStorage("showTimer") private var showTimer = true
+    @AppStorage("digitCounts") private var digitCounts = true
 
     var body: some View {
         GlassPage(spacing: 24) {
@@ -25,6 +26,7 @@ struct AppearanceSettingsView: View {
                 Group {
                     if GlassHighlights.isAvailable { Toggle("Glass", isOn: $glass) }
                     Toggle("Timer", isOn: $showTimer)
+                    Toggle("Digit counts", isOn: $digitCounts)
                 }
                 .glassRow()
             }
