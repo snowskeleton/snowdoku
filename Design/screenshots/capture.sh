@@ -6,6 +6,10 @@
 #   Design/screenshots/capture.sh iphone 02-hint  # one device, only the scenes whose names start with 02-hint
 #   NO_BUILD=1 Design/screenshots/capture.sh      # reuse the last Debug build
 #   SCENES=<file> OUT=<dir> NO_BUILD=1 Design/screenshots/capture.sh iphone   # try other scenes without touching the set
+#   Design/screenshots/capture.sh duo             # the iPhone Duo unfolded, upright; duo-landscape lies it down
+#
+# The Duo runs only when named: App Store Connect has no screenshot size for it (its main screen, 2007x2853, is
+# closest to the 11" iPad's 1668x2388), so upload.py doesn't take it either.
 #
 # Output: .build/screenshots/raw/<device>/<scene>.png. The script makes its own simulators ("Snowdoku Screenshots …"),
 # so the clock can be set to 12-hour (this Mac forces 24-hour, which the status bar would copy) without touching
@@ -24,10 +28,14 @@ OUT=${OUT:-.build/screenshots/raw}
 SCENES=${SCENES:-Design/screenshots/scenes.tsv}   # SCENES=<file> tries other scenes
 SETTLE=${SETTLE:-7}   # seconds from launch to screenshot
 
-# name | simulator name | device type | expected size
+# name | simulator name | device type | expected size | screen to capture (a Duo has two) | orientation
 DEVICES=(
   "iphone|Snowdoku Screenshots iPhone|com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro-Max|1320x2868"
   "ipad|Snowdoku Screenshots iPad|com.apple.CoreSimulator.SimDeviceType.iPad-Pro-13-inch-M5-12GB|2064x2752"
+)
+ON_REQUEST=(   # only when named
+  "duo|Snowdoku Screenshots Duo|com.apple.CoreSimulator.SimDeviceType.iPhone-Duo|2007x2853|LCD-1|portrait"
+  "duo-landscape|Snowdoku Screenshots Duo|com.apple.CoreSimulator.SimDeviceType.iPhone-Duo|2853x2007|LCD-1|landscape"
 )
 
 want_device=${1:-}
@@ -50,7 +58,7 @@ for devs in json.load(sys.stdin)["devices"].values():
         if d["name"] == name and d.get("isAvailable", True): print(d["udid"]); sys.exit()' "$1"
 }
 
-prepare() {  # simulator name, device type → prints the booted simulator's UDID
+prepare() {  # simulator name, device type, orientation → prints the booted simulator's UDID
   local udid; udid=$(udid_of "$1")
   if [[ -z $udid ]]; then
     udid=$(xcrun simctl create "$1" "$2" "$RUNTIME")
@@ -71,17 +79,25 @@ prepare() {  # simulator name, device type → prints the booted simulator's UDI
       -only-testing:SnowdokuUITests/ScreenshotSetupTests -quiet >&2
     touch "$marker"
   fi
+  # The Duo boots folded, on its cover screen. Only a UI test can open the hinge, and every boot folds it again.
+  if [[ $2 == *Duo* ]]; then
+    TEST_RUNNER_SNOWDOKU_SCREENSHOT_SETUP=1 TEST_RUNNER_SNOWDOKU_SCREENSHOT_ORIENTATION=$3 \
+      nice -n 15 taskpolicy -b xcodebuild test-without-building \
+      -project Snowdoku.xcodeproj -scheme Snowdoku -destination "id=$udid" -derivedDataPath .build/xcode \
+      -only-testing:SnowdokuUITests/ScreenshotSetupTests/testUnfold -quiet >&2
+  fi
   xcrun simctl ui "$udid" appearance light
   xcrun simctl status_bar "$udid" override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 \
     --cellularMode active --cellularBars 4 --operatorName "" --batteryState discharging --batteryLevel 100
   echo "$udid"
 }
 
-for dev in "${DEVICES[@]}"; do
-  IFS='|' read -r key name type size <<<"$dev"
-  [[ -n $want_device && $want_device != "$key" ]] && continue
+for dev in "${DEVICES[@]}" "${ON_REQUEST[@]}"; do
+  IFS='|' read -r key name type size display orientation <<<"$dev"
+  if [[ -n $want_device ]]; then [[ $want_device == "$key" ]] || continue
+  else [[ " ${DEVICES[*]} " == *" $dev "* ]] || continue; fi
   echo "== $key ($name)"
-  udid=$(prepare "$name" "$type")
+  udid=$(prepare "$name" "$type" "$orientation")
   mkdir -p "$OUT/$key"
   while IFS=$'\t' read -r scene args || [[ -n $scene ]]; do
     [[ -z $scene || $scene == \#* ]] && continue
@@ -94,7 +110,7 @@ for dev in "${DEVICES[@]}"; do
     SIMCTL_CHILD_SNOWDOKU_SKIP_INTRO=1 xcrun simctl launch "$udid" "$BUNDLE" -noAds $args >/dev/null
     sleep "$SETTLE"
     file="$OUT/$key/$scene.png"
-    xcrun simctl io "$udid" screenshot "$file" >/dev/null 2>&1
+    xcrun simctl io "$udid" screenshot ${display:+--display="$display"} "$file" >/dev/null 2>&1
     got=$(sips -g pixelWidth -g pixelHeight "$file" | awk '/pixelWidth/{w=$2} /pixelHeight/{h=$2} END{print w "x" h}')
     [[ $got == "$size" ]] || echo "  warning: $scene is $got, App Store Connect wants $size" >&2
     echo "  $scene"
