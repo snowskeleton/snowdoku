@@ -8,6 +8,22 @@ struct TechniqueDetailView: View {
     @Environment(GameStore.self) private var store
 
     var body: some View {
+        ScrollViewReader { proxy in
+            page
+                #if DEBUG
+                // `-techniqueExample`: scroll the example into the middle, clear of the tab bar, for screenshots.
+                .task {
+                    guard ProcessInfo.processInfo.arguments.contains("-techniqueExample") else { return }
+                    try? await Task.sleep(for: .milliseconds(500))   // after the push has laid the page out
+                    proxy.scrollTo("example", anchor: .center)
+                }
+                #endif
+        }
+        .navigationTitle(technique.name)
+        .onAppear { Metrics.techniqueOpened(technique) }
+    }
+
+    var page: some View {
         GlassPage(spacing: 24) {
             GlassSection {
                 Text(technique.summary).font(.headline).glassRow()
@@ -41,11 +57,10 @@ struct TechniqueDetailView: View {
                 GlassSection(title: "Example") {
                     TechniqueExample(drill: drill).glassRow()
                 }
+                .id("example")
             }
             if showsPractice { practice }
         }
-        .navigationTitle(technique.name)
-        .onAppear { Metrics.techniqueOpened(technique) }
     }
 
     /// Ways to practice: split-out tiles, like Home's, side by side when they fit.

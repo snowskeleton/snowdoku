@@ -120,7 +120,8 @@ final class StatsStore {
         ]
         for day in (0..<120).reversed() {
             let date = Date.now.addingTimeInterval(-Double(day) * 86_400)
-            if Int.random(in: 0..<10, using: &rng) < 7 { s.dailyCompleted.insert(DailySchedule.key(for: date)) }
+            // A current streak worth showing (the last two weeks), then a missed day or two now and then.
+            if day < 14 || Int.random(in: 0..<10, using: &rng) < 7 { s.dailyCompleted.insert(DailySchedule.key(for: date)) }
             for _ in 0..<Int.random(in: 0...1, using: &rng) {
                 let (d, base, techniques) = tiers.randomElement(using: &rng)!
                 let progress = 1 - 0.35 * Double(120 - day) / 120
