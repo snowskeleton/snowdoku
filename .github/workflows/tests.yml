@@ -48,11 +48,18 @@ jobs:
         run: |
           echo "DEVELOPER_DIR=/Applications/Xcode_27.2.app" >> "$GITHUB_ENV"
           echo "SNOWDOKU_DD=$RUNNER_TEMP/dd" >> "$GITHUB_ENV"
-      - name: nugget's caches
+      - name: nugget's caches and simulators
         if: inputs.runner != 'github'
         run: |
-          echo "SNOWDOKU_DD=$HOME/Library/Caches/snowdoku-ci/DerivedData" >> "$GITHUB_ENV"
-          echo "SNOWDOKU_ENGINE_BUILD=$HOME/Library/Caches/snowdoku-ci/engine" >> "$GITHUB_ENV"
+          .github/scripts/ci-sims.sh start
+          {
+            echo "SNOWDOKU_DD=$HOME/Library/Caches/snowdoku-ci/DerivedData"
+            echo "SNOWDOKU_ENGINE_BUILD=$HOME/Library/Caches/snowdoku-ci/engine"
+            echo "SNOWDOKU_DEST=platform=iOS Simulator,name=CI iPhone"
+            echo "SNOWDOKU_UI_PRIMARY=CI SE"
+            echo "SNOWDOKU_UI_IPAD=CI iPad mini"
+            echo "SNOWDOKU_UI_SHUTDOWN=1"
+          } >> "$GITHUB_ENV"
       - name: Tests
         env:
           GH_TOKEN: ${{ github.token }}
@@ -61,3 +68,6 @@ jobs:
           args=(--post)
           [[ "$UI" == true ]] && args+=(--ui)
           .github/scripts/tests.sh "${args[@]}"
+      - name: nugget's cleanup
+        if: always() && inputs.runner != 'github'
+        run: .github/scripts/ci-sims.sh stop

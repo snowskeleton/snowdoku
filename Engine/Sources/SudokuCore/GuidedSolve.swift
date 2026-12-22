@@ -339,7 +339,9 @@ struct Wing {
 /// 2. **One digit at a time**, the most placed first. For that digit: every single it has (a box,
 ///    row or column with one spot left for it), then its marks (the digit noted in a box where it
 ///    has two spots, or three on one line). A box's marks rule the digit out of the rest of their
-///    line, so they can open new singles of the same digit, which come next. A single of another
+///    line, so they can open new singles of the same digit, which come next. A note of the digit
+///    left in a single's house, in a cell the marks rule out, is crossed out before the single is
+///    placed: the player sees that spot, so it's the move to make. A single of another
 ///    digit waits for that digit's turn, as it would for a player scanning one digit at a time.
 ///    Once a digit is done, the next is one with a single in the box a digit was last placed in,
 ///    else in the box before that, and so on; with none, the next most placed.
@@ -598,7 +600,25 @@ public struct GuidedSolve: Sendable {
 
     /// The next thing to do for digit `d`: a single, else a box's marks to write or tidy.
     static func work(_ d: Int, _ p: Position, _ cand: [DigitMask]) -> GuideMove? {
-        single(d, p, cand) ?? marks(d, p, cand)
+        if let s = single(d, p, cand) { return staleInHouse(of: s, p, cand) ?? s }
+        return marks(d, p, cand)
+    }
+
+    /// Notes of a single's digit still in its house, in cells it can no longer go: the player sees
+    /// those spots, so crossing them out comes first, and the single is then plain to see.
+    static func staleInHouse(of s: GuideMove, _ p: Position, _ cand: [DigitMask]) -> GuideMove? {
+        let d = s.digit, bit = Mask.bit(d)
+        guard let h = s.houses.first, let target = s.cells.first else { return nil }
+        let stale = Geometry.houses[h].filter {
+            $0 != target && p.values[$0] == 0 && p.notes[$0] & bit != 0 && cand[$0] & bit == 0
+        }
+        guard let first = stale.first else { return nil }
+        let why = Reasons(d, p, cand, [first], in: nil)
+        let same = stale.filter { Reasons(d, p, cand, [$0], in: nil).reasons == why.reasons }
+        let text = "\(d) can't go in \(list(same.map(Geometry.cellName))) any more." + why.text
+        let rays = Reasons(d, p, cand, same, in: nil).rays
+        return GuideMove(.removeNotes, .pair, digit: d, cells: same, text: text,
+                         houses: [18 + Geometry.boxOf[first]], rays: rays)
     }
 
     /// A box, row or column where `d` has one spot left. Boxes first, as a player scans them.
