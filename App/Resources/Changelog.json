@@ -1,5 +1,22 @@
 [
   {
+    "version": "0.2",
+    "date": "2026-12-21",
+    "summary": "Guide Me, hints that draw on the board, and a new look.",
+    "items": [
+      "Guide Me, in the game menu (•••), walks you through a puzzle one move at a time and draws why each move works on the board.",
+      "Hints draw their move the same way: a frame around the pattern, arrows to the notes it removes, and a line for each reason.",
+      "Hints follow the Snyder method, so you note a digit in a box only when it has two spots there.",
+      "New technique: Pair Single, with its own chapter, drills and library page.",
+      "A new look, with glass buttons and panels in the blue of the app icon.",
+      "Settings → Appearance: Light, Dark or System, and any color for the app.",
+      "One Number pad choice (Smart Entry, Mode switch or Two pads), and every pad has the same keys in the same places.",
+      "The board keeps its size at every text size.",
+      "Snowdoku Plus: subscribe to remove the ads.",
+      "Taking a photo of a puzzle works. The camera used to show a black screen."
+    ]
+  },
+  {
     "version": "0.1",
     "date": "2026-12-13",
     "summary": "The first release.",
