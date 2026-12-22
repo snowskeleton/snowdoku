@@ -3,7 +3,7 @@ import XCTest
 /// The app starts, every tab opens, and a game starts from Home, is played and comes back.
 /// The one test that goes through the app the way a player does; everything else is layout,
 /// gestures, or logic tested without the UI.
-final class SmokeTests: XCTestCase {
+@MainActor final class SmokeTests: XCTestCase {
     func testTheAppStartsAndAGamePlays() {
         continueAfterFailure = false
         let app = XCUIApplication.forTesting()

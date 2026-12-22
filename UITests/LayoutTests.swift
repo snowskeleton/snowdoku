@@ -12,7 +12,8 @@ import XCTest
     static let hard = "...165...6.....7......93.........3.98.19...7...5..7.1.........61.8.3...4..95.4.3."
 
     override func setUp() { continueAfterFailure = false }
-    override func tearDown() { XCUIDevice.shared.orientation = .portrait }
+    // XCTest calls it on the main thread.
+    override func tearDown() { MainActor.assumeIsolated { XCUIDevice.shared.orientation = .portrait } }
 
     var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
     /// iPhone is portrait-only; iPad checks portrait, then turns to landscape.

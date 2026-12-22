@@ -69,14 +69,23 @@ extension Daily {
     /// a level of the tier, each equally likely, then a puzzle among the first `poolSize` of
     /// that level. Levels with no puzzles are skipped.
     public static func pick(from tier: [BankedPuzzle], difficulty: Difficulty, seed: UInt64) -> GeneratedPuzzle? {
-        let pools = Level.levels(in: difficulty).map { l in
-            let all = tier.filter { $0.level == l }
-            return Array(all.prefix(poolSize[l] ?? all.count))
-        }.filter { !$0.isEmpty }
+        let byLevel = Dictionary(grouping: tier, by: \.level)
+        return pick(difficulty: difficulty, seed: seed, count: { byLevel[$0]?.count ?? 0 }, puzzle: { byLevel[$0]?[$1] })
+    }
+
+    /// As above, for a bank read a puzzle at a time (`BankIndex`): `count` is how many puzzles a level
+    /// has, `puzzle` the level's nth, in bank order.
+    static func pick(difficulty: Difficulty, seed: UInt64, count: (Level) -> Int, puzzle: (Level, Int) -> BankedPuzzle?) -> GeneratedPuzzle? {
+        let pools: [(level: Level, size: Int)] = Level.levels(in: difficulty).compactMap { l in
+            let n = count(l)
+            let size = min(n, poolSize[l] ?? n)
+            return size > 0 ? (l, size) : nil
+        }
         guard !pools.isEmpty else { return nil }
         var rng = SplitMix64(seed: seed)
         let pool = pools[Int(rng.next() % UInt64(pools.count))]
-        return pick(from: pool, using: &rng)
+        let index = Int(rng.next() % UInt64(pool.size))
+        return puzzle(pool.level, index)?.generated(.random(using: &rng))
     }
 
     /// Today's pick from a pool of the bank: the same puzzle and transform for everyone on `seed`'s

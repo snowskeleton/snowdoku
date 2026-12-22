@@ -3,7 +3,7 @@ import XCTest
 /// Touches reach the right cells: taps all over the board, a drag across a row, a long press, and
 /// the near-miss tap that adaptive targets steer. What each gesture then does to the board is
 /// logic, tested in `SnowdokuTests` and the engine; these only check that the gestures arrive.
-final class BoardGestureTests: XCTestCase {
+@MainActor final class BoardGestureTests: XCTestCase {
     /// Row 1 is 5 3 . . 7 . . . .; r9c9 is a given 9.
     static let puzzle = "530070000600195000098000060800060003400803001700020006060000280000419005000080079"
     var app: XCUIApplication!

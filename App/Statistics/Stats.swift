@@ -24,20 +24,24 @@ struct Stats: Codable, Equatable {
 
     init() {}
 
-    /// Missing keys fall back to their defaults, so stats saved by older versions still load.
+    /// Missing keys fall back to their defaults, so stats saved by older versions still load, and an
+    /// entry this build can't read is dropped on its own (`decodeEach`).
     init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        started = try c.decodeIfPresent([Difficulty: Int].self, forKey: .started) ?? [:]
-        completed = try c.decodeIfPresent([Difficulty: Int].self, forKey: .completed) ?? [:]
-        bestTime = try c.decodeIfPresent([Difficulty: Double].self, forKey: .bestTime) ?? [:]
-        totalTime = try c.decodeIfPresent([Difficulty: Double].self, forKey: .totalTime) ?? [:]
-        dailyCompleted = try c.decodeIfPresent(Set<String>.self, forKey: .dailyCompleted) ?? []
+        started = try c.decodeEach([Difficulty: Int].self, forKey: .started)
+        completed = try c.decodeEach([Difficulty: Int].self, forKey: .completed)
+        bestTime = try c.decodeEach([Difficulty: Double].self, forKey: .bestTime)
+        totalTime = try c.decodeEach([Difficulty: Double].self, forKey: .totalTime)
+        dailyCompleted = try c.decodeEach(Set<String>.self, forKey: .dailyCompleted)
         streak = try c.decodeIfPresent(Int.self, forKey: .streak) ?? 0
         lastDaily = try c.decodeIfPresent(String.self, forKey: .lastDaily)
-        solves = (try? c.decodeIfPresent([SolveRecord].self, forKey: .solves)) ?? []
-        skills = (try? c.decodeIfPresent([Technique: TechniqueSkill].self, forKey: .skills)) ?? [:]
-        drilled = (try? c.decodeIfPresent(Set<Technique>.self, forKey: .drilled)) ?? []
-        digitsFirst = (try? c.decodeIfPresent(Set<Int>.self, forKey: .digitsFirst)) ?? []
-        solverLevel = (try? c.decodeIfPresent(SolverLevel.self, forKey: .solverLevel)) ?? SolverLevel()
+        solves = try c.decodeEach([SolveRecord].self, forKey: .solves)
+        skills = try c.decodeEach([Technique: TechniqueSkill].self, forKey: .skills)
+        drilled = try c.decodeEach(Set<Technique>.self, forKey: .drilled)
+        digitsFirst = try c.decodeEach(Set<Int>.self, forKey: .digitsFirst)
+        do { solverLevel = try c.decodeIfPresent(SolverLevel.self, forKey: .solverLevel) ?? SolverLevel() } catch {
+            Metrics.report(SavedDataError("stats.solverLevel", error))
+            solverLevel = SolverLevel()
+        }
     }
 }

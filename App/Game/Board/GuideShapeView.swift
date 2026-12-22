@@ -13,8 +13,8 @@ struct GuideShapeView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var progress = 0.0
 
-    static let coreColor = Color.orange
-    static let endColor = Color.teal
+    nonisolated static let coreColor = Color.orange
+    nonisolated static let endColor = Color.teal
 
     var body: some View {
         ShapeCanvas(shape: shape, occupied: occupied, cell: cell, progress: progress)
@@ -30,7 +30,7 @@ struct GuideShapeView: View {
     }
 
     /// The pattern's notes in their tones' colors, for `NotesView`.
-    static func notes(_ shape: GuideShape) -> [Candidate: Color] {
+    nonisolated static func notes(_ shape: GuideShape) -> [Candidate: Color] {
         shape.notes.mapValues { $0 == .core ? coreColor : endColor }
     }
 }

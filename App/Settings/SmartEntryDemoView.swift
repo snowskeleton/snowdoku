@@ -12,9 +12,9 @@ struct SmartEntryDemoView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        TimelineView(.animation) { timeline in
-            let t = max(0, timeline.date.timeIntervalSince(start)).truncatingRemainder(dividingBy: demo.loop)
-            Canvas { ctx, size in draw(&ctx, size: size, t: t) }
+        DemoTimeline { date in
+            let t = max(0, date.timeIntervalSince(start)).truncatingRemainder(dividingBy: demo.loop)
+            Canvas { ctx, size in draw(&ctx, size: size, t: t) } symbols: { DemoGlyph.symbols(accent: theme.accent) }
         }
         .aspectRatio(SmartEntryDemo.width / SmartEntryDemo.height, contentMode: .fit)
         .frame(maxWidth: 46 * SmartEntryDemo.width)
@@ -77,8 +77,7 @@ struct SmartEntryDemoView: View {
         // Givens and notes. A removed note swells and fades.
         for c in 0..<9 {
             if let v = demo.digits[c] {
-                ctx.draw(Text("\(v)").font(.system(size: cell * 0.62, weight: .semibold, design: .rounded)).foregroundStyle(.primary),
-                         at: CGPoint(x: rect(c).midX, y: rect(c).midY))
+                ctx.draw(.given(v), cell: cell, at: CGPoint(x: rect(c).midX, y: rect(c).midY))
                 continue
             }
             for n in demo.allNotes(c) {
@@ -95,11 +94,9 @@ struct SmartEntryDemoView: View {
                     guard u < 1 else { continue }
                     alpha = 1 - u; scale = 1 + 0.8 * u
                 }
-                let bold = n == demo.armed
-                let text = Text("\(n)").font(.system(size: cell * 0.27 * scale, weight: bold ? .bold : .regular))
                 var layer = ctx
                 layer.opacity *= alpha
-                layer.draw(bold ? text.foregroundStyle(theme.accent) : text.foregroundStyle(.secondary), at: notePoint(c, n))
+                layer.draw(n == demo.armed ? .armedNote(n) : .note(n), cell: cell, at: notePoint(c, n), scale: scale)
             }
         }
 
@@ -109,14 +106,12 @@ struct SmartEntryDemoView: View {
             let move = 1 - pow(1 - u, 3)
             let grow = backOut(u)
             let from = notePoint(entry.cell, entry.digit), to = CGPoint(x: rect(entry.cell).midX, y: rect(entry.cell).midY)
-            let size = cell * (0.27 + (0.62 - 0.27) * grow)
-            ctx.draw(Text("\(entry.digit)").font(.system(size: max(1, size), weight: .regular, design: .rounded)).foregroundStyle(theme.accent),
-                     at: CGPoint(x: from.x + (to.x - from.x) * move, y: from.y + (to.y - from.y) * move))
+            ctx.draw(.entry(entry.digit), cell: cell, at: CGPoint(x: from.x + (to.x - from.x) * move, y: from.y + (to.y - from.y) * move),
+                     scale: max(0.01, (0.27 + (0.62 - 0.27) * grow) / 0.62))
         }
 
         // The notes pad.
-        ctx.draw(Text("Notes pad").font(.system(size: cell * 0.26, weight: .medium)).foregroundStyle(.secondary),
-                 at: CGPoint(x: 0.05 * cell, y: (SmartEntryDemo.padTop - 0.2) * cell), anchor: .leading)
+        ctx.draw(.notesPad, cell: cell, at: CGPoint(x: 0.05 * cell, y: (SmartEntryDemo.padTop - 0.2) * cell), anchor: .leading)
         for d in 1...9 {
             let key = CGRect(x: (Double(d - 1) + 0.06) * cell, y: SmartEntryDemo.padTop * cell,
                              width: cell * 0.88, height: SmartEntryDemo.keyHeight * cell)
@@ -131,8 +126,7 @@ struct SmartEntryDemoView: View {
             // Small digits in their notes positions, as on the real notes pad.
             let p = CGPoint(x: key.minX + (Double((d - 1) % 3) + 0.5) / 3 * key.width,
                             y: key.minY + (Double((d - 1) / 3) + 0.5) / 3 * key.height)
-            let label = Text("\(d)").font(.system(size: cell * 0.3, weight: .semibold))
-            ctx.draw(armed ? label.foregroundStyle(.white) : label.foregroundStyle(.primary), at: p)
+            ctx.draw(armed ? .armedKey(d) : .key(d), cell: cell, at: p)
         }
 
         // A hold: a ring fills around the fingertip until the digit goes in.

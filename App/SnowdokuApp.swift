@@ -10,9 +10,6 @@ struct SnowdokuApp: App {
         Prefs.migrate()
         Metrics.start()
         ReportAdmin.shared.start()
-        #if os(iOS)
-        Plus.shared.start()
-        #endif
         #if DEBUG
         // UI tests (`SNOWDOKU_CLASSIC_PADS`) default to the pads without Smart Entry and to Manual notes,
         // so the Digits / Notes / Center switch and the notes pad are there, and without notes marked as
@@ -50,12 +47,13 @@ struct SnowdokuApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView(stats: stats, campaign: campaign)
+            WindowRoot(stats: stats, campaign: campaign)
                 .environment(stats)
                 .environment(campaign)
                 .transaction { if Self.noAnimations { $0.animation = nil; $0.disablesAnimations = true } }
                 .task { GameCenter.shared.start(campaign: campaign, stats: stats) }
                 #if os(iOS)
+                .task { Plus.shared.start() }
                 // Gift links (`Gift`): no ads, no subscription. Universal links and snowdoku:// both arrive here.
                 .task { await Gift.shared.refresh() }
                 .onOpenURL { Gift.shared.open($0) }

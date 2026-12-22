@@ -135,7 +135,7 @@ extension View {
                 if let s = store.savedGame(.random(level)) {
                     Text("Replace \(s.title) (\(formatTime(s.record.elapsed)))?")
                 }
-            case .all(let d):
+            case .all:
                 Text("Replace a game in progress?")
             }
         }

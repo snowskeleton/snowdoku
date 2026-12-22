@@ -36,9 +36,9 @@ struct DragNotesDemoView: View {
     }
 
     var body: some View {
-        TimelineView(.animation) { timeline in
-            let t = max(0, timeline.date.timeIntervalSince(start)).truncatingRemainder(dividingBy: Self.loop)
-            Canvas { ctx, size in draw(&ctx, size: size, t: t) }
+        DemoTimeline { date in
+            let t = max(0, date.timeIntervalSince(start)).truncatingRemainder(dividingBy: Self.loop)
+            Canvas { ctx, size in draw(&ctx, size: size, t: t) } symbols: { DemoGlyph.symbols(accent: theme.accent) }
         }
         .aspectRatio(SmartEntryDemo.width / SmartEntryDemo.height, contentMode: .fit)
         .frame(maxWidth: 46 * SmartEntryDemo.width)
@@ -91,25 +91,22 @@ struct DragNotesDemoView: View {
         // Givens, the notes already there, and the armed digit's notes popping in.
         for c in 0..<9 {
             if let v = Self.digits[c] {
-                ctx.draw(Text("\(v)").font(.system(size: cell * 0.62, weight: .semibold, design: .rounded)).foregroundStyle(.primary),
-                         at: CGPoint(x: rect(c).midX, y: rect(c).midY))
+                ctx.draw(.given(v), cell: cell, at: CGPoint(x: rect(c).midX, y: rect(c).midY))
                 continue
             }
             for n in Self.notes[c] ?? [] {
-                ctx.draw(Text("\(n)").font(.system(size: cell * 0.27)).foregroundStyle(.secondary), at: notePoint(c, n))
+                ctx.draw(.note(n), cell: cell, at: notePoint(c, n))
             }
             if let at = Self.noteTime(c, smooth: smooth), t >= at {
                 let u = min(1, (t - at) / 0.2)
                 var layer = ctx
                 layer.opacity *= u
-                layer.draw(Text("\(Self.armed)").font(.system(size: cell * 0.27 * (0.4 + 0.6 * backOut(u)), weight: .bold))
-                    .foregroundStyle(theme.accent), at: notePoint(c, Self.armed))
+                layer.draw(.armedNote(Self.armed), cell: cell, at: notePoint(c, Self.armed), scale: 0.4 + 0.6 * backOut(u))
             }
         }
 
         // The notes pad, with the 4 armed.
-        ctx.draw(Text("Notes pad").font(.system(size: cell * 0.26, weight: .medium)).foregroundStyle(.secondary),
-                 at: CGPoint(x: 0.05 * cell, y: (SmartEntryDemo.padTop - 0.2) * cell), anchor: .leading)
+        ctx.draw(.notesPad, cell: cell, at: CGPoint(x: 0.05 * cell, y: (SmartEntryDemo.padTop - 0.2) * cell), anchor: .leading)
         for d in 1...9 {
             let key = CGRect(x: (Double(d - 1) + 0.06) * cell, y: SmartEntryDemo.padTop * cell,
                              width: cell * 0.88, height: SmartEntryDemo.keyHeight * cell)
@@ -117,8 +114,7 @@ struct DragNotesDemoView: View {
             ctx.fill(Path(roundedRect: key, cornerRadius: cell * 0.16), with: .color(armed ? theme.accent : .primary.opacity(0.08)))
             let p = CGPoint(x: key.minX + (Double((d - 1) % 3) + 0.5) / 3 * key.width,
                             y: key.minY + (Double((d - 1) / 3) + 0.5) / 3 * key.height)
-            let label = Text("\(d)").font(.system(size: cell * 0.3, weight: .semibold))
-            ctx.draw(armed ? label.foregroundStyle(.white) : label.foregroundStyle(.primary), at: p)
+            ctx.draw(armed ? .armedKey(d) : .key(d), cell: cell, at: p)
         }
 
         // The fingertip: drifts in, presses, slides, lifts and drifts away.

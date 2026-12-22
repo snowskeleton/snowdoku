@@ -55,7 +55,7 @@ import SudokuCore
     }
 
     @Test func allPicksALevelWithNoGameInProgress() async throws {
-        try await withCleanDefaults {
+        await withCleanDefaults {
             let s = store()
             await s.newGame(.medium1)
             await s.newGame(.medium3)

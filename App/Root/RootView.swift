@@ -1,11 +1,12 @@
 import SwiftUI
 import SudokuCore
 
-/// One window: its own game and tab selection, sharing app-wide statistics.
+/// One window: its own game and tab selection, sharing app-wide statistics. Its store comes from
+/// `WindowRoot`, made once per window.
 struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(StatsStore.self) private var stats
-    @State private var store: GameStore
+    @Bindable var store: GameStore
     @State private var tab: AppTab = .play
     @State private var techniquePath: [Technique] = []
     @State private var playPath: [PlayRoute] = []
@@ -17,10 +18,6 @@ struct RootView: View {
     /// another app's, or behind another Snowdoku window, stops its clock.
     @Environment(\.appearsActive) private var appearsActive
     #endif
-
-    init(stats: StatsStore, campaign: CampaignProgress) {
-        _store = State(initialValue: GameStore(stats: stats, campaign: campaign))
-    }
 
     var body: some View {
         TabView(selection: $tab) {

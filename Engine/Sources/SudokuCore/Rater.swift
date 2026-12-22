@@ -22,14 +22,18 @@ public struct Rating: Hashable, Sendable, Codable {
 
     /// Whether the total score is over the technique level's tier's `maxScore` (a long, grinding
     /// solve), which moves the puzzle up one tier. The same idea as HoDoKu's rating.
-    public var isBumped: Bool {
+    public var isBumped: Bool { Self.isBumped(techniqueLevel: techniqueLevel, totalScore: totalScore) }
+    static func isBumped(techniqueLevel: Level, totalScore: Int) -> Bool {
         guard let max = techniqueLevel.tier.maxScore else { return false }
         return totalScore > max
     }
     /// The puzzle's level: its technique level, or the next tier's first level when the solve is
     /// bumped (it needs nothing new there, but plays like that tier).
-    public var level: Level {
-        guard isBumped, let up = Difficulty(rawValue: techniqueLevel.tier.rawValue + 1) else { return techniqueLevel }
+    public var level: Level { Self.level(techniqueLevel: techniqueLevel, totalScore: totalScore) }
+    /// The level a technique level and total score make (`BankIndex` works it out from a bank line's two fields).
+    static func level(techniqueLevel: Level, totalScore: Int) -> Level {
+        guard isBumped(techniqueLevel: techniqueLevel, totalScore: totalScore),
+              let up = Difficulty(rawValue: techniqueLevel.tier.rawValue + 1) else { return techniqueLevel }
         return Level.first(in: up)
     }
     /// The puzzle's tier: its level's tier.

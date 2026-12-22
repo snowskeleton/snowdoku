@@ -43,8 +43,9 @@ final class Ads {
         if ATTrackingManager.trackingAuthorizationStatus == .notDetermined {
             _ = await ATTrackingManager.requestTrackingAuthorization()
         }
-        // Consent from an earlier launch counts even if this launch's update failed (offline).
-        guard consent.canRequestAds else { return }
+        // Consent from an earlier launch counts even if this launch's update failed (offline). Without
+        // it, the next banner to appear asks again.
+        guard consent.canRequestAds else { preparing = false; return }
         await MobileAds.shared.start()
         canShow = true
     }
