@@ -11,7 +11,7 @@ struct NotesView: View {
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        if centered { centeredNotes } else { grid }
+        if game.drawsCentered(cell) { centeredNotes } else { grid }
     }
 
     /// Each digit in its own spot: 1 top left … 9 bottom right, drawn a little in from the cell's edges.
@@ -34,7 +34,7 @@ struct NotesView: View {
                 .opacity(group.alpha)
             }
             ForEach(1...9, id: \.self) { d in
-                note(d, shown: isShown(d), fontSize: size * 0.27)
+                note(d, shown: isShown(d), fontSize: size * 0.27, centered: false)
                     .position(spot(d))
             }
         }
@@ -70,7 +70,7 @@ struct NotesView: View {
         return VStack(spacing: 0) {
             ForEach(lines.indices, id: \.self) { i in
                 HStack(spacing: size * 0.01) {
-                    ForEach(lines[i], id: \.self) { d in note(d, shown: true, fontSize: fontSize) }
+                    ForEach(lines[i], id: \.self) { d in note(d, shown: true, fontSize: fontSize, centered: true) }
                 }
             }
         }
@@ -89,10 +89,9 @@ struct NotesView: View {
 
     var roles: [Int: Highlight.Role] { ctx.hintRoles[cell] ?? [:] }
 
-    /// Drawn centered: a Center note, or few notes under Auto.
-    var centered: Bool { game.drawsCentered(cell) }
-
-    func note(_ d: Int, shown: Bool, fontSize: CGFloat) -> some View {
+    /// `centered`: drawn centered (a Center note, or few notes under Auto), worked out once in `body`
+    /// because `Game.drawsCentered` looks at the cell's houses.
+    func note(_ d: Int, shown: Bool, fontSize: CGFloat, centered: Bool) -> some View {
         let cand = Candidate(cell, d)
         let roles = roles
         return Text(shown ? "\(d)" : " ")
