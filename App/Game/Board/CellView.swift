@@ -50,8 +50,9 @@ struct CellView: View {
             // so they never trail the lens.
             .transaction { $0.animation = nil }
             .scaleEffect(magnification)
-            // With Reduce Motion the lens doesn't spring: the size just changes.
-            .animation(reduceMotion ? nil : .spring(duration: 0.35, bounce: 0.4), value: magnification)
+            // With Reduce Motion the lens doesn't spring: the size just changes. Under a drag it springs
+            // quickly, keeping up with the glass.
+            .animation(reduceMotion ? nil : .spring(duration: game.isStroking ? 0.2 : 0.35, bounce: 0.4), value: magnification)
         }
         // Red alone marks a mistake; with Differentiate Without Color, add a shape too.
         .overlay(alignment: .topTrailing) {

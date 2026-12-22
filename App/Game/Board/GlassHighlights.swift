@@ -54,12 +54,18 @@ struct GlassHighlights: View {
         if #available(iOS 26, macOS 26, *) {
             let t = CellTint(colorScheme: colorScheme, contrast: contrast)
             ZStack {
+                // Under a drag, glass keeps up with the finger: each cell pops in quickly and at once,
+                // so the stroke is drawn by the time the finger lifts.
+                let live = game.isStroking
                 ForEach(regions) { r in
                     GlassTiles(presence: CellPresence(r.cells),
                                tint: theme.accent.opacity((r.kind == .value ? t.sameDigit : t.noteDigit) * Self.tintShare))
-                        .animation(reduceMotion ? nil : .spring(duration: 0.35, bounce: 0.3), value: r.cells)
+                        .animation(reduceMotion ? nil : .spring(duration: live ? 0.2 : 0.35, bounce: 0.3), value: r.cells)
                         .transition(reduceMotion
-                            ? AnyTransition.opacity.animation(.easeInOut(duration: 0.2))
+                            ? AnyTransition.opacity.animation(.easeInOut(duration: live ? 0.1 : 0.2))
+                            : live
+                            ? AnyTransition.scale(scale: 0.6, anchor: r.anchor).combined(with: .opacity)
+                                .animation(.spring(duration: 0.2, bounce: 0.3))
                             : AnyTransition.scale(scale: 0.4, anchor: r.anchor).combined(with: .opacity)
                                 .animation(.spring(duration: 0.4, bounce: 0.4).delay(r.delay)))
                 }
