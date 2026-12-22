@@ -9,7 +9,7 @@ import SwiftUI
 struct CellTilesShape: Shape {
     var presence: CellPresence
     /// Outer corner radius, as a fraction of a cell.
-    var radius: CGFloat = 0.38
+    var radius: CGFloat = 0.28
     /// Inner (concave) corner radius, as a fraction of a cell.
     var innerRadius: CGFloat = 0.12
     /// Gap kept between a tile's free edges and its cell's edges, in points, so the glass's edge
