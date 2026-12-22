@@ -34,10 +34,10 @@ struct GuideRays: View {
 
     /// The colors, one per cause in turn. Green, blue and red already mean the move, the
     /// selection and removals.
-    static let palette: [Color] = [.orange, .purple, .teal, .pink, .indigo, .brown]
+    nonisolated static let palette: [Color] = [.orange, .purple, .teal, .pink, .indigo, .brown]
 
     /// Each ray's color, from `palette` in turn; gray (nil) for the player's own eliminations.
-    static func colors(_ rays: [GuideRay]) -> [Color?] {
+    nonisolated static func colors(_ rays: [GuideRay]) -> [Color?] {
         var i = 0
         return rays.map { ray in
             guard !ray.from.isEmpty else { return nil }
@@ -47,7 +47,7 @@ struct GuideRays: View {
     }
 
     /// The notes a ray starts from (box marks, a lock's digits), drawn by `NotesView` in the ray's color.
-    static func sourceNotes(_ rays: [GuideRay], digit: Int, values: [UInt8]) -> [Candidate: Color] {
+    nonisolated static func sourceNotes(_ rays: [GuideRay], digit: Int, values: [UInt8]) -> [Candidate: Color] {
         var out: [Candidate: Color] = [:]
         for (ray, color) in zip(rays, colors(rays)) {
             guard let color else { continue }

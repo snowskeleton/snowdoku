@@ -38,7 +38,9 @@ final class Plus {
         return true
     }()
 
-    /// At launch: configures RevenueCat and follows the subscription from then on.
+    /// Just after launch (the window's first `.task`, so it stays off the first frame): configures
+    /// RevenueCat and follows the subscription from then on. Anything that needs RevenueCat sooner
+    /// calls it first; it runs once.
     func start() {
         guard Self.isEnabled, !Purchases.isConfigured else { return }
         let key = Bundle.main.object(forInfoDictionaryKey: "SnowdokuRevenueCatKey") as? String ?? ""
@@ -60,6 +62,7 @@ final class Plus {
 
     func loadPackages() async {
         guard Self.isEnabled else { return }
+        start()
         do {
             let offering = try await Purchases.shared.offerings().current
             packages = (offering?.availablePackages ?? []).sorted { Self.months($0) < Self.months($1) }
@@ -72,12 +75,14 @@ final class Plus {
     /// Returns false if the player cancelled Apple's sheet.
     @discardableResult
     func buy(_ package: Package) async throws -> Bool {
+        start()
         let result = try await Purchases.shared.purchase(package: package)
         update(result.customerInfo)
         return !result.userCancelled
     }
 
     func restore() async throws {
+        start()
         update(try await Purchases.shared.restorePurchases())
     }
 

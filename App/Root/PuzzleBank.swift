@@ -3,28 +3,28 @@ import SudokuCore
 
 /// Puzzles bundled with the app (`Resources/Puzzles.tsv`, mined with `sudokugen bank`), already
 /// rated, so new games start instantly and Impossible is playable.
+///
+/// Read through a `BankIndex`: on first use one quick pass over the file finds each line's level,
+/// and only the puzzle served is parsed (parsing all ~11,000 lines took a noticeable moment on the
+/// first new game).
 enum PuzzleBank {
-    /// Puzzles by tier, in file order (dailies index into it). Loaded on first use.
-    static let all: [Difficulty: [BankedPuzzle]] = {
+    static let index: BankIndex = {
         guard let url = Bundle.main.url(forResource: "Puzzles", withExtension: "tsv") else {
-            Metrics.report(BundledDataError("Puzzles.tsv")); return [:]
+            Metrics.report(BundledDataError("Puzzles.tsv")); return BankIndex(data: Data())
         }
-        let text: String
-        do { text = try String(contentsOf: url, encoding: .utf8) } catch { Metrics.report(BundledDataError("Puzzles.tsv", error)); return [:] }
-        return Dictionary(grouping: BankedPuzzle.parse(text), by: \.difficulty)
+        do { return BankIndex(data: try Data(contentsOf: url, options: .alwaysMapped)) } catch {
+            Metrics.report(BundledDataError("Puzzles.tsv", error)); return BankIndex(data: Data())
+        }
     }()
 
-    /// Puzzles by level, in file order.
-    static let byLevel: [Level: [BankedPuzzle]] = Dictionary(grouping: all.values.joined(), by: \.level)
-
-    static func hasPuzzles(_ d: Difficulty) -> Bool { all[d]?.isEmpty == false }
-    static func hasPuzzles(_ l: Level) -> Bool { byLevel[l]?.isEmpty == false }
-    static func count(_ l: Level) -> Int { byLevel[l]?.count ?? 0 }
+    static func hasPuzzles(_ d: Difficulty) -> Bool { index.count(d) > 0 }
+    static func hasPuzzles(_ l: Level) -> Bool { index.count(l) > 0 }
+    static func count(_ l: Level) -> Int { index.count(l) }
 
     /// A random puzzle of the level, randomly transformed.
     static func random(_ l: Level) -> GeneratedPuzzle? {
         var rng = SystemRandomNumberGenerator()
-        return byLevel[l]?.randomElement(using: &rng)?.generated(.random(using: &rng))
+        return index.random(l, using: &rng)?.generated(.random(using: &rng))
     }
 
     /// A random puzzle from some levels (an "All" game): a level with puzzles, each equally likely
@@ -32,11 +32,11 @@ enum PuzzleBank {
     static func random(among levels: [Level]) -> GeneratedPuzzle? {
         var rng = SystemRandomNumberGenerator()
         guard let level = levels.filter(hasPuzzles).randomElement(using: &rng) else { return nil }
-        return byLevel[level]?.randomElement(using: &rng)?.generated(.random(using: &rng))
+        return index.random(level, using: &rng)?.generated(.random(using: &rng))
     }
 
     /// The daily puzzle for a `DailySchedule` day: the same for everyone, whatever the engine does.
     static func daily(_ d: Difficulty, seed: UInt64) -> GeneratedPuzzle? {
-        Daily.pick(from: all[d] ?? [], difficulty: d, seed: seed)
+        index.daily(d, seed: seed)
     }
 }

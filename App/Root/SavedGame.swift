@@ -28,7 +28,10 @@ enum SavedGames {
         guard let data = defaults.data(forKey: key) else { return [:] }
         let all: [String: SavedGame]
         do { all = try JSONDecoder().decode([String: SavedGame].self, from: data) } catch {
-            Metrics.report(SavedDataError(key, error)); return [:]
+            Metrics.report(SavedDataError(key, error))
+            // The next save replaces it; keep a copy to recover from.
+            defaults.set(data, forKey: key + ".unreadable")
+            return [:]
         }
         // Games of an older campaign's steps (`CampaignStep.retired`) are dropped.
         let moved = rekeyed(all.filter { $0.value.record.campaign?.step != .retired })

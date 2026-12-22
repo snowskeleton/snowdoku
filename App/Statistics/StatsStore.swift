@@ -12,7 +12,11 @@ final class StatsStore {
 
     init() {
         if let data = defaults.data(forKey: "stats") {
-            do { stats = try JSONDecoder().decode(Stats.self, from: data) } catch { Metrics.report(SavedDataError("stats", error)) }
+            do { stats = try JSONDecoder().decode(Stats.self, from: data) } catch {
+                Metrics.report(SavedDataError("stats", error))
+                // The next save replaces it; keep a copy to recover from.
+                defaults.set(data, forKey: "stats.unreadable")
+            }
         }
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-sampleStats") { stats = Self.sample() }

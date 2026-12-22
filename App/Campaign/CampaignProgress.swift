@@ -44,7 +44,11 @@ final class CampaignProgress {
 
     init() {
         if let data = defaults.data(forKey: Self.key) {
-            do { state = try JSONDecoder().decode(State.self, from: data) } catch { Metrics.report(SavedDataError(Self.key, error)) }
+            do { state = try JSONDecoder().decode(State.self, from: data) } catch {
+                Metrics.report(SavedDataError(Self.key, error))
+                // The next save replaces it; keep a copy to recover from.
+                defaults.set(data, forKey: Self.key + ".unreadable")
+            }
             // Steps of the older campaign (spotlights, practice, drill rounds, lessons) start over;
             // a beaten boss still finishes its chapter.
             state.completed = state.completed.filter { $0.split(separator: "/").last.map { CampaignStep(key: String($0)) != nil } ?? false }

@@ -86,13 +86,13 @@ struct HighlightExampleView: View {
         for i in 0..<81 {
             let r = rect(i)
             if let v = Self.value(i) {
-                ctx.draw(Text("\(v)").font(.system(size: cell * 0.6, weight: .semibold, design: .rounded)).foregroundStyle(.primary),
+                ctx.draw(Text(verbatim: "\(v)").font(.system(size: cell * 0.6, weight: .semibold, design: .rounded)).foregroundStyle(.primary),
                          at: CGPoint(x: r.midX, y: r.midY))
             } else if kind == .notes {
                 // Notes only in the notes picture, with the picked digit's in bold.
                 for n in Self.candidates(i) {
                     let p = CGPoint(x: r.minX + (Double((n - 1) % 3) + 0.5) / 3 * cell, y: r.minY + (Double((n - 1) / 3) + 0.5) / 3 * cell)
-                    let text = Text("\(n)").font(.system(size: cell * 0.26, weight: n == d ? .bold : .regular))
+                    let text = Text(verbatim: "\(n)").font(.system(size: cell * 0.26, weight: n == d ? .bold : .regular))
                     ctx.draw(n == d ? text.foregroundStyle(theme.accent) : text.foregroundStyle(.secondary), at: p)
                 }
             }

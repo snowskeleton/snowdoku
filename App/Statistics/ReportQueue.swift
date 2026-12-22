@@ -12,8 +12,11 @@ final class ReportQueue {
 
     init(directory: URL? = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first) {
         url = directory?.appending(path: "Snowdoku", directoryHint: .isDirectory).appending(path: "pending-reports.json")
+        // No file is the usual case: nothing was left queued.
         if let url, let data = try? Data(contentsOf: url) {
-            pending = (try? JSONDecoder().decode([SolveReport].self, from: data)) ?? []
+            do { pending = try JSONDecoder().decode(LenientArray<SolveReport>.self, from: data).items } catch {
+                Metrics.report(SavedDataError("pending-reports", error))
+            }
         }
     }
 
@@ -38,8 +41,13 @@ final class ReportQueue {
     }
 
     private func save() {
-        guard let url, let data = try? JSONEncoder().encode(pending) else { return }
-        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? data.write(to: url, options: .atomic)
+        guard let url else { return }
+        do {
+            let data = try JSONEncoder().encode(pending)
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try data.write(to: url, options: .atomic)
+        } catch {
+            Metrics.report(SavedDataError("pending-reports", error))
+        }
     }
 }

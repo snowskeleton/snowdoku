@@ -31,11 +31,11 @@ struct LessonDiagramView: View {
         if d.labels {
             let font = Font.system(size: cell * 0.28, weight: .medium)
             for c in d.cols {
-                ctx.draw(Text("\(c + 1)").font(font).foregroundStyle(.secondary),
+                ctx.draw(Text(verbatim: "\(c + 1)").font(font).foregroundStyle(.secondary),
                          at: CGPoint(x: (margin + CGFloat(c - d.cols.lowerBound) + 0.5) * cell, y: margin * cell / 2))
             }
             for r in d.rows {
-                ctx.draw(Text("\(r + 1)").font(font).foregroundStyle(.secondary),
+                ctx.draw(Text(verbatim: "\(r + 1)").font(font).foregroundStyle(.secondary),
                          at: CGPoint(x: margin * cell / 2, y: (margin + CGFloat(r - d.rows.lowerBound) + 0.5) * cell))
             }
             ctx.translateBy(x: margin * cell, y: margin * cell)
@@ -85,11 +85,11 @@ struct LessonDiagramView: View {
         // Digits, answers, questions and notes.
         for c in cells {
             if let v = d.digits[c] {
-                ctx.draw(Text("\(v)").font(.system(size: cell * 0.58, weight: .regular)).foregroundStyle(.primary), at: center(c))
+                ctx.draw(Text(verbatim: "\(v)").font(.system(size: cell * 0.58, weight: .regular)).foregroundStyle(.primary), at: center(c))
             } else if let v = d.answers[c] {
-                ctx.draw(Text("\(v)").font(.system(size: cell * 0.6, weight: .semibold)).foregroundStyle(.green), at: center(c))
+                ctx.draw(Text(verbatim: "\(v)").font(.system(size: cell * 0.6, weight: .semibold)).foregroundStyle(.green), at: center(c))
             } else if d.questions.contains(c) {
-                ctx.draw(Text("?").font(.system(size: cell * 0.55, weight: .semibold, design: .rounded)).foregroundStyle(theme.accent), at: center(c))
+                ctx.draw(Text(verbatim: "?").font(.system(size: cell * 0.55, weight: .semibold, design: .rounded)).foregroundStyle(theme.accent), at: center(c))
             } else if let ns = d.notes[c] {
                 for n in ns {
                     let p = notePoint(c, n)
@@ -101,7 +101,7 @@ struct LessonDiagramView: View {
                         let disc = CGRect(x: p.x - cell * 0.16, y: p.y - cell * 0.16, width: cell * 0.32, height: cell * 0.32)
                         ctx.fill(Path(ellipseIn: disc), with: .color(color(mark).opacity(colorScheme == .dark ? 0.75 : 0.6)))
                     }
-                    let text = Text("\(n)").font(.system(size: cell * 0.27, weight: mark == nil ? .regular : .bold))
+                    let text = Text(verbatim: "\(n)").font(.system(size: cell * 0.27, weight: mark == nil ? .regular : .bold))
                     switch mark {
                     case nil: ctx.draw(text.foregroundStyle(.secondary), at: p)
                     case .removed:

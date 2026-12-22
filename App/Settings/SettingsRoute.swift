@@ -17,7 +17,7 @@ enum SettingsRoute: Hashable {
     case plus
     #endif
 
-    @ViewBuilder var destination: some View {
+    @MainActor @ViewBuilder var destination: some View {
         switch self {
         case .entry: EntrySettingsView()
         case .smartEntry: SmartEntryView()
