@@ -13,8 +13,17 @@ extension HintSession {
     /// Whether the hint reveals itself in steps (Show more), rather than all at once.
     var steps: Bool {
         switch hint {
-        case .step, .unfinishedNotes, .clashingNotes: true
+        case .step, .move, .unfinishedNotes, .clashingNotes: true
         default: false
+        }
+    }
+
+    /// The technique it's about, if it has one: its lesson is a tap away.
+    var technique: Technique? {
+        switch hint {
+        case .step(let s, _): s.technique
+        case .move(let m): m.technique
+        default: nil
         }
     }
 }

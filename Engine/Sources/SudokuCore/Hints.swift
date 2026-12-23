@@ -24,7 +24,9 @@ public enum Hint: Sendable {
     case missingCandidates([Candidate])
     /// Some cells' notes never had their answer: the player hasn't finished noting them.
     case unfinishedNotes(UnfinishedNotes)
-    /// The next step, and how many distinct instances of its technique the position has
+    /// The next move on a board without full notes (`GuidedSolve`).
+    case move(GuideMove)
+    /// The next step, on a board with full notes, and how many distinct instances of its technique the position has
     /// (1 for chains and forcing, which aren't searched exhaustively).
     case step(Step, instances: Int)
 }
@@ -487,7 +489,7 @@ extension Step {
     /// Text for a given hint level. `instances` is how many places the technique applies
     /// (`Hint.step`); when it's more than one, the nudge and technique levels say so.
     public func hintText(_ level: HintLevel, instances: Int = 1) -> String {
-        let tier = difficulty.name.lowercased(), aTier = difficulty.article
+        let tier = difficulty.name.lowercased()
         switch level {
         case .nudge where instances > 1:
             return placements.isEmpty
@@ -496,11 +498,9 @@ extension Step {
         case .technique where instances > 1:
             return "Try \(technique.name). There are \(instances). \(technique.summary)"
         case .nudge:
-            return placements.isEmpty
-                ? "You can remove a note. Look for \(aTier) move."
-                : "You can place a digit. Look for \(aTier) move."
+            return GuideMove.nudge(places: !placements.isEmpty, difficulty)
         case .technique:
-            return "Try \(technique.name). \(technique.summary)"
+            return GuideMove.about(technique)
         case .region:
             let hs = houses.isEmpty ? Geometry.sharedHouses(patternCells.array) : houses
             if hs.isEmpty { return "Look around \(Geometry.cellsName(patternCells.array.prefix(3)))." }

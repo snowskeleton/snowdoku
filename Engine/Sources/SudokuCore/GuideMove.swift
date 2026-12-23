@@ -45,6 +45,33 @@ public struct GuideMove: Sendable, Equatable {
         self.nudge = nudge; self.about = about; self.text = text
     }
 
+    /// A technique's step to carry out, on a board that has every note it uses.
+    public init(_ s: Step, values: [UInt8], notes: [DigitMask]) {
+        let places = !s.placements.isEmpty, t = s.technique
+        self.init(places ? .place : .removeNotes, places ? s.placements : s.eliminations, title: t.name, technique: t,
+                  nudge: Self.nudge(places: places, s.difficulty), about: Self.about(t), text: s.explanation)
+        answer = s.explanation
+        houses = s.houses
+        highlights = s.highlights
+        links = s.links
+        guard let drawing = GuideDrawing(s, values: values, notes: notes) else { return }
+        // Drawn as its reasons or its shape, in place of the notes those already show.
+        rays = drawing.rays
+        shape = drawing.shape
+        if places { highlights.removeAll { h in !s.placements.contains { $0.cell == h.cell } } }
+        if shape != nil {
+            highlights.removeAll { $0.role != .ghost }
+            links = []
+            // A wing's text walks through its shape.
+            if let walk = GuideShape.text(s, digit: digit, notes: notes) { text = walk; answer = nil }
+        }
+    }
+
+    static func nudge(places: Bool, _ difficulty: Difficulty) -> String {
+        "You can \(places ? "place a digit" : "remove a note"). Look for \(difficulty.article) move."
+    }
+    static func about(_ t: Technique) -> String { "Try \(t.name). \(t.summary)" }
+
     /// The digit to enter now, and the cells still to change with it.
     public var digit: Int { items[0].digit }
     public var cells: [Int] { items.filter { $0.digit == digit }.map(\.cell) }
@@ -81,23 +108,25 @@ public struct GuideMove: Sendable, Equatable {
         return words(level)
     }
 
+    /// The cells a hint points at: the pattern's, or when it isn't drawn, the ones to change.
+    public var lookAt: [Int] {
+        let pattern = highlights.map(\.cell) + (shape.map { $0.core + $0.ends } ?? [])
+        return Set(pattern.isEmpty ? items.map(\.cell) : pattern).sorted()
+    }
+
     private func words(_ level: HintLevel) -> String {
-        let cells = Array(Set(items.map(\.cell))).sorted()
         switch level {
         case .nudge: return nudge
         case .technique: return about ?? nudge
         case .region:
-            let where_ = houses.isEmpty ? Geometry.sharedHouses(cells) : houses
-            return "Look at \(where_.isEmpty ? Geometry.cellsName(cells) : UnfinishedNotes.list(Set(where_).sorted().map(Geometry.houseName)))." + ghostNote
+            let look = Set(houses.isEmpty ? Geometry.sharedHouses(lookAt) : houses).sorted().map(Geometry.houseName)
+            return "Look at \(UnfinishedNotes.list(look.isEmpty ? lookAt.map(Geometry.cellName) : look))." + Highlight.ghostNote(highlights)
         case .pattern:
-            let pattern = Set(highlights.map(\.cell)).union(shape.map { $0.core + $0.ends } ?? [])
-            return "Look at \(Geometry.cellsName(pattern.isEmpty ? cells : pattern.sorted()))." + ghostNote
+            return "Look at \(UnfinishedNotes.list(lookAt.map(Geometry.cellName)))." + Highlight.ghostNote(highlights)
         case .answer:
             return answer ?? (instruction + " " + text)
         }
     }
-
-    private var ghostNote: String { Highlight.ghostNote(highlights) }
 
     /// What to do: "Note 4 and 5 in r9c4 and r9c7."
     var instruction: String {

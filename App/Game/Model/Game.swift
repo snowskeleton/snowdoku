@@ -1280,7 +1280,7 @@ final class Game {
 
     /// The planner's next move on the board as it is.
     private func nextMove(near: Int? = nil) -> GuideMove? {
-        planner.next(journal, givens: givens, solution: solution, solver: hintSolver(.fullNotes), level: techniqueLevel ?? .beginner1, near: near)
+        planner.next(journal, givens: givens, solution: solution, solver: hintSolver, level: techniqueLevel ?? .beginner1, near: near)
     }
 
     /// Arms the move's digit as its pad key would: a digit for a placement (or for taking a wrong one
@@ -1308,9 +1308,10 @@ final class Game {
         guard !isComplete, !guided else { return }
         if var h = hint {
             if var next = HintLevel(rawValue: h.level.rawValue + 1) {
-                // Unfinished notes have no technique to name: from the nudge, go straight to the box.
+                // With no technique to name, go straight from the nudge to where to look.
                 switch h.hint {
                 case .unfinishedNotes, .clashingNotes: if next == .technique { next = .region }
+                case .move(let m): if next == .technique && m.about == nil { next = .region }
                 default: break
                 }
                 h.level = next; hint = h; noteHint(h)
@@ -1330,11 +1331,13 @@ final class Game {
         let result: Hint
         if spotlightActive, let target = spotlightTargets.first {
             result = .step(target, instances: 1)
+        } else if readsFullNotes {
+            result = HintEngine.hint(values: values, notes: notes, everNoted: journal.everNoted, givens: givens, solution: solution,
+                                     solver: hintSolver, level: techniqueLevel ?? .beginner1, near: selected)
+        } else if (0..<81).contains(where: isWrong) {
+            result = .wrongValues((0..<81).filter(isWrong))
         } else {
-            let method = hintMethod
-            result = HintEngine.hint(values: values, notes: notes, everNoted: journal.everNoted, ruledOut: journal.ruledOut,
-                                     givens: givens, solution: solution, solver: hintSolver(method), method: method,
-                                     level: techniqueLevel ?? .beginner1, near: selected)
+            result = nextMove(near: selected).map(Hint.move) ?? .solved
         }
         journal.noteHint(at: elapsed())
         breakFirstRun()
@@ -1350,7 +1353,7 @@ final class Game {
         }
         let start: HintLevel
         switch result {
-        case .step, .unfinishedNotes, .clashingNotes: start = .nudge
+        case .step, .move, .unfinishedNotes, .clashingNotes: start = .nudge
         default: start = .answer
         }
         // The same step as last time (the board changed elsewhere): back to how far the player had got.
@@ -1386,12 +1389,10 @@ final class Game {
             u.additions.forEach(addNote)
         case .clashingNotes(let c):
             for x in c.notes { e.removeNote(x.digit, at: x.cell) }
+        case .move(let m):
+            e.apply(m, style: Prefs.noteNotation.kind)
+            if m.kind == .place { selected = m.items[0].cell }
         case .step(let s, _):
-            // A Snyder player keeps an elimination on a cell without the note as marks: the digit's
-            // spots left in that box (`HintEngine.snyderMarks`).
-            if hintMethod == .snyder {
-                HintEngine.snyderMarks(for: s, values: values, notes: notes, ruledOut: journal.ruledOut).forEach(addNote)
-            }
             for x in s.eliminations { e.removeNote(x.digit, at: x.cell) }
             for p in s.placements { e.place(p.digit, at: p.cell); selected = p.cell }
         }
@@ -1410,16 +1411,16 @@ extension Game {
     /// level may need, so hints never point past what the chapter has taught.
     var solver: HumanSolver { campaign.map { HumanSolver(allowing: $0.allowed) } ?? Game.bottleneckSolver }
 
-    /// How hints read this game's notes: the player's solving method (Settings → Entry), except in a
-    /// game that starts with notes on the board (drills, tutorials). Those notes are the position's
-    /// candidates, so hints read them as full notes.
-    var hintMethod: SolvingMethod {
-        journal.start.contains { $0.notes != 0 } ? .fullNotes : Prefs.solvingMethod
+    /// Whether hints take the notes on the board as every candidate (`HintEngine`), rather than planning with
+    /// the few a player writes as they go (`GuidedSolve`): in a game that starts with them (drills,
+    /// tutorials), or with the full-notes solving method.
+    var readsFullNotes: Bool {
+        journal.start.contains { $0.notes != 0 } || Prefs.solvingMethod == .fullNotes
     }
 
-    /// The solver hints use: `solver`'s techniques, in `method`'s order.
-    func hintSolver(_ method: SolvingMethod) -> HumanSolver {
-        campaign.map { HumanSolver(allowing: $0.allowed, method: method) } ?? HumanSolver(method: method)
+    /// The solver hints and the guide use: `solver`'s techniques, in the full-notes order.
+    var hintSolver: HumanSolver {
+        campaign.map { HumanSolver(allowing: $0.allowed, method: .fullNotes) } ?? HumanSolver(method: .fullNotes)
     }
 
     /// Moves so far whose bottleneck was one of the campaign level's techniques.
@@ -1487,7 +1488,11 @@ extension Game {
 
     /// A hint about the next step counts against the move being worked on.
     fileprivate func noteHint(_ h: HintSession) {
-        guard case .step = h.hint else { return }
+        switch h.hint {
+        case .step: break
+        case .move(let m) where !m.isFix: break
+        default: return
+        }
         // Read first: reading `segment` inside its own modify access is an exclusivity violation.
         guard var s = segment else { return }
         s.hintLevel = max(s.hintLevel ?? h.level, h.level)

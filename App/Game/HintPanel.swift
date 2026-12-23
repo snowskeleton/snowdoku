@@ -38,12 +38,12 @@ struct HintPanel: View {
                             .glassButton()
                     }
                     // Once the hint names the technique, link to its page.
-                    if case .step(let s, _) = h.hint, h.level >= .technique, s.technique != .bruteForce {
-                        Button { learning = s.technique } label: {
+                    if h.level >= .technique, let t = h.technique, t != .bruteForce {
+                        Button { learning = t } label: {
                             Label("Learn", systemImage: "book")
                         }
                         .glassButton()
-                        .accessibilityLabel("Learn \(s.technique.name)")
+                        .accessibilityLabel("Learn \(t.name)")
                     }
                 } trailing: {
                     if applicable(h) {
@@ -97,8 +97,9 @@ struct HintPanel: View {
             guard let n = game.undosToLastCorrect else { return what }
             return what + " The last board without \(cells.count == 1 ? "it" : "them") was \(counted(n, "move")) ago."
         case .missingCandidates(let cs):
-            // Removed by the player, or (Snyder) left out of a box's marks.
             return "\(cs.count == 1 ? "A note you need is" : "Notes you need are") missing: \(cs.prefix(4).map(\.description).formatted())\(cs.count > 4 ? "…" : "")."
+        case .move(let m):
+            return m.hintText(h.level)
         case .unfinishedNotes(let u):
             return u.hintText(h.level)
         case .clashingNotes(let c):
@@ -114,7 +115,7 @@ struct HintPanel: View {
     func applicable(_ h: HintSession) -> Bool {
         switch h.hint {
         case .solved: false
-        case .step, .unfinishedNotes, .clashingNotes: h.level == .answer
+        case .step, .move, .unfinishedNotes, .clashingNotes: h.level == .answer
         default: true
         }
     }
@@ -123,6 +124,8 @@ struct HintPanel: View {
         switch h.hint {
         case .wrongValues: game.undosToLastCorrect == nil ? "Clear them" : "Go back"
         case .missingCandidates: "Restore notes"
+        case .move(let m) where m.kind == .addNotes: m.isFix ? "Restore note" : m.items.count == 1 ? "Add note" : "Add notes"
+        case .move(let m) where m.kind == .removeNotes: m.items.count == 1 ? "Remove note" : "Remove notes"
         case .unfinishedNotes: "Add notes"
         case .clashingNotes(let c): c.notes.count == 1 ? "Remove note" : "Remove notes"
         default: "Apply"

@@ -13,6 +13,8 @@ extension Hint {
         switch (self, other) {
         case let (.step(a, _), .step(b, _)):
             a.technique == b.technique && Set(a.placements) == Set(b.placements) && Set(a.eliminations) == Set(b.eliminations)
+        case let (.move(a), .move(b)):
+            b.continues(a)
         case let (.unfinishedNotes(a), .unfinishedNotes(b)):
             Set(a.additions) == Set(b.additions)
         case let (.clashingNotes(a), .clashingNotes(b)):

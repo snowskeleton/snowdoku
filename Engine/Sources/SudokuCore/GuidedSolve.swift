@@ -117,7 +117,7 @@ public struct GuidedSolve: Sendable {
         guard let (c, h) = all.first(where: { Geometry.boxOf[$0.cell] == box }) ?? all.first else { return nil }
         let others = Geometry.houses[h].filter { $0 != c && read.values[$0] == 0 }
         let t: Technique = others.isEmpty ? .fullHouse : h >= 18 ? .hiddenSingleBox : .hiddenSingleLine
-        var m = GuideMove(.place, [Candidate(c, d)], title: "Single", technique: t, nudge: nudge(t, places: true), about: about(t),
+        var m = GuideMove(.place, [Candidate(c, d)], title: "Single", technique: t, nudge: GuideMove.nudge(places: true, t.difficulty), about: GuideMove.about(t),
                           text: "\(Geometry.cellName(c)) is the only spot left for \(d) in \(Geometry.houseName(h)).")
         m.explain(cands(others, d), read)
         m.answer = m.text
@@ -140,7 +140,7 @@ public struct GuidedSolve: Sendable {
             }
         case .placed, .crossedOut: return nil
         }
-        var m = GuideMove(.removeNotes, read.stale, title: t.name, technique: t, nudge: nudge(t, places: false), about: about(t), text: "")
+        var m = GuideMove(.removeNotes, read.stale, title: t.name, technique: t, nudge: GuideMove.nudge(places: false, t.difficulty), about: GuideMove.about(t), text: "")
         m.explain(read.stale, read)
         m.houses = why.houses
         return m
@@ -223,24 +223,11 @@ public struct GuidedSolve: Sendable {
             }
             return m
         }
-        let places = !s.placements.isEmpty
-        var m = GuideMove(places ? .place : .removeNotes, places ? s.placements : s.eliminations, title: t.name, technique: t,
-                          nudge: nudge(t, level: s.difficulty, places: places), about: about(t), text: s.explanation)
-        m.answer = s.explanation
-        if t == .nakedSingle, let x = s.placements.first {
-            m.explain((1...9).filter { $0 != x.digit }.map { Candidate(x.cell, $0) }, read)
+        var m = GuideMove(s, values: read.values, notes: read.notes)
+        if t == .nakedSingle {
+            m.explain((1...9).filter { $0 != m.digit }.map { Candidate(m.items[0].cell, $0) }, read)
             m.text += " Its row, column and box have \(m.text == s.explanation ? "every other digit" : "the rest")."
             m.answer = m.text
-        }
-        m.houses = s.houses
-        m.highlights = s.highlights
-        m.links = s.links
-        if !places, let shape = GuideShape.all(s, notes: read.notes) {
-            // Drawn as its shape, which a wing's text walks through.
-            m.shape = shape
-            m.links = []
-            m.highlights.removeAll { $0.role != .ghost }
-            if let walk = GuideShape.text(s, digit: m.digit, notes: read.notes) { m.text = walk; m.answer = nil }
         }
         return m
     }
@@ -253,13 +240,6 @@ public struct GuidedSolve: Sendable {
         m.answer = m.text
         return m
     }
-
-    // MARK: Words
-
-    private static func nudge(_ t: Technique, level: Difficulty? = nil, places: Bool) -> String {
-        "You can \(places ? "place a digit" : "remove a note"). Look for \((level ?? t.difficulty).article) move."
-    }
-    private static func about(_ t: Technique) -> String { "Try \(t.name). \(t.summary)" }
 }
 
 extension GuideMove {
