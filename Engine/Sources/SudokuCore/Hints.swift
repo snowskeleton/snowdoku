@@ -76,7 +76,7 @@ public enum HintEngine {
                 board = Board(values: values, candidates: merged, givens: givens)
             case .snyder:
                 // A box's marks that leave out where its copy really goes: that note is needed.
-                let unmarked = snyderMissing(values: values, notes: notes, solution: solution)
+                let unmarked = snyderMissing(values: values, notes: notes, ruledOut: ruledOut, solution: solution)
                 if !unmarked.isEmpty { return .missingCandidates(unmarked) }
                 let read = snyderCandidates(values: values, notes: notes, ruledOut: ruledOut)
                 // Never an answer: a removed one was caught above.
@@ -130,7 +130,7 @@ public enum HintEngine {
         var cand = Board(Grid(cells: values)).candidates
         if let ruledOut { for c in 0..<81 { cand[c] &= ~ruledOut[c] } }
         let subsets = notedSubsets(values: values, notes: notes)
-        let marks = markNotes(values: values, notes: notes, subsets: subsets)
+        let marks = markNotes(values: values, notes: notes, subsets: subsets, ruledOut: ruledOut)
         for h in 18..<27 {
             let cells = Geometry.houses[h].filter { values[$0] == 0 }
             for d in 1...9 {
@@ -161,7 +161,8 @@ public enum HintEngine {
     /// Every subset of two or three cells written in the player's notes (see `NotedSubset`).
     public static func notedSubsets(values: [UInt8], notes: [DigitMask]) -> [NotedSubset] {
         var out: [NotedSubset] = []
-        for h in 0..<27 {
+        // Boxes first: a line's subset may lean on a box's.
+        for h in Array(18..<27) + Array(0..<18) {
             let noted = Geometry.houses[h].filter { values[$0] == 0 && notes[$0] != 0 }
             for size in 2...3 where noted.count >= size {
                 let pool = noted.filter { notes[$0].nonzeroBitCount <= size }
@@ -173,10 +174,14 @@ public enum HintEngine {
                           !noted.contains(where: { !cells.contains($0) && notes[$0] & u != 0 }) else { return true }
                     if h < 18 {
                         // Across boxes, and not box marks lining up by chance: in each box it
-                        // touches, its digits are noted only in its own cells.
+                        // touches, its digits are noted only in its own cells, or its cells there
+                        // are locked to its digits by a subset written in that box (the box was
+                        // noted in full after the line's subset was written).
                         let boxes = Set(cells.map { Geometry.boxOf[$0] })
+                        let boxSubsets = out.filter { $0.house >= 18 && $0.digits == u && $0.cells.allSatisfy { notes[$0] == u } }
                         guard boxes.count > 1, boxes.allSatisfy({ b in
                             Geometry.houses[18 + b].allSatisfy { c in cells.contains(c) || values[c] != 0 || notes[c] & u == 0 }
+                                || boxSubsets.contains { $0.house == 18 + b && cells.filter { Geometry.boxOf[$0] == b }.allSatisfy($0.cells.contains) }
                         }) else { return true }
                     }
                     out.append(NotedSubset(house: h, cells: cells, digits: u))
@@ -188,28 +193,44 @@ public enum HintEngine {
     }
 
     /// The notes that are box marks: all of them, except those of subsets written in a row or
-    /// column. Those say where the line's copies go, not the box's.
-    static func markNotes(values: [UInt8], notes: [DigitMask], subsets: [NotedSubset]) -> [DigitMask] {
+    /// column (those say where the line's copies go, not the box's), and cell lists. A digit noted
+    /// in only one cell of its box, beside other notes there, is that cell's list ("38": this cell
+    /// is a 3 or an 8), not the box's mark: a real mark covers two or three cells, and a digit with
+    /// one spot gets placed. It is still a mark when it's what's left of one: the player crossed
+    /// the digit out of another cell of the box (`ruledOut`), unless the cell has a second lone
+    /// note (two digits can't both have only that cell). A lone note on its own stays a mark
+    /// (`snyderMarks` writes one when a move leaves one spot).
+    static func markNotes(values: [UInt8], notes: [DigitMask], subsets: [NotedSubset], ruledOut: [DigitMask]?) -> [DigitMask] {
         var inLine = [DigitMask](repeating: 0, count: 81)
         for sub in subsets where sub.house < 18 { for c in sub.cells { inLine[c] |= sub.digits } }
         var marks = notes
+        var lone = [DigitMask](repeating: 0, count: 81), remnant = lone
         for h in 18..<27 {
             for d in 1...9 {
                 let bit = Mask.bit(d)
                 let noted = Geometry.houses[h].filter { values[$0] == 0 && notes[$0] & bit != 0 }
                 if !noted.isEmpty && noted.allSatisfy({ inLine[$0] & bit != 0 }) {
                     for c in noted { marks[c] &= ~bit }
+                } else if noted.count == 1, notes[noted[0]] != bit {
+                    lone[noted[0]] |= bit
+                    if Geometry.houses[h].contains(where: { $0 != noted[0] && values[$0] == 0 && (ruledOut?[$0] ?? 0) & bit != 0 }) {
+                        remnant[noted[0]] |= bit
+                    }
                 }
             }
+        }
+        for c in 0..<81 where lone[c] != 0 {
+            let list = lone[c].nonzeroBitCount > 1 ? lone[c] : lone[c] & ~remnant[c]
+            marks[c] &= ~list
         }
         return marks
     }
 
     /// Snyder marks that leave out the cell where their digit really goes in the box, and written
     /// subsets with a cell whose notes leave out its answer.
-    static func snyderMissing(values: [UInt8], notes: [DigitMask], solution: Grid) -> [Candidate] {
+    static func snyderMissing(values: [UInt8], notes: [DigitMask], ruledOut: [DigitMask]?, solution: Grid) -> [Candidate] {
         let subsets = notedSubsets(values: values, notes: notes)
-        let marks = markNotes(values: values, notes: notes, subsets: subsets)
+        let marks = markNotes(values: values, notes: notes, subsets: subsets, ruledOut: ruledOut)
         var missing: [Candidate] = []
         for h in 18..<27 {
             for d in 1...9 {

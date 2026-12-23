@@ -49,7 +49,7 @@ import Testing
         // Box 8 can still have its 4 in row 8.
         #expect(cand[Self.r8c4] & Mask.bit(4) != 0)
         let solution = try #require(BruteForce.solution(Self.puzzle))
-        #expect(HintEngine.snyderMissing(values: b.values, notes: notes, solution: solution).isEmpty)
+        #expect(HintEngine.snyderMissing(values: b.values, notes: notes, ruledOut: nil, solution: solution).isEmpty)
     }
 
     /// Box marks that happen to line up in a row aren't a lock: another 4 noted in box 8 makes

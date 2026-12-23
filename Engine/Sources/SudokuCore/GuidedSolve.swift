@@ -542,7 +542,7 @@ public struct GuidedSolve: Sendable {
         var cand = HintEngine.snyderCandidates(values: values, notes: notes, ruledOut: ruledOut)
         // A subset written in a row or column isn't a box's marks.
         let notes = HintEngine.markNotes(values: values, notes: notes,
-                                         subsets: HintEngine.notedSubsets(values: values, notes: notes))
+                                         subsets: HintEngine.notedSubsets(values: values, notes: notes), ruledOut: ruledOut)
         var changed = true
         while changed {
             changed = false
@@ -584,7 +584,7 @@ public struct GuidedSolve: Sendable {
     /// A note the answer needs that the board lacks: one the player took out, or a box's marks
     /// that leave out where the digit really goes.
     static func missingAnswer(_ p: Position) -> GuideMove? {
-        var missing = HintEngine.snyderMissing(values: p.values, notes: p.notes, solution: p.solution)
+        var missing = HintEngine.snyderMissing(values: p.values, notes: p.notes, ruledOut: p.ruledOut, solution: p.solution)
         for c in 0..<81 where p.values[c] == 0 {
             let bit = Mask.bit(p.solution[c])
             if p.ruledOut[c] & bit != 0 && p.notes[c] & bit == 0 { missing.append(Candidate(c, p.solution[c])) }
@@ -807,7 +807,7 @@ struct Reasons {
         let subsets = HintEngine.notedSubsets(values: p.values, notes: p.notes)
         let written = p.notes
         var p = p
-        p.notes = HintEngine.markNotes(values: p.values, notes: p.notes, subsets: subsets)
+        p.notes = HintEngine.markNotes(values: p.values, notes: p.notes, subsets: subsets, ruledOut: p.ruledOut)
         for x in cells {
             guard let r = Self.reason(d, x, p, cand, subsets: subsets, written: written, skipping: house) else { continue }
             if covers[r] == nil { found.append(r) }
