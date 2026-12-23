@@ -15,17 +15,19 @@ The banner code is done (`App/Shared/Ads.swift`, `App/Game/AdBanner.swift`). Rel
 - [x] **App Store Connect → App Privacy:** add the data Google collects (identifiers, usage data, coarse location, used for third-party advertising and tracking). The API can't edit these answers.
 - [x] **Check on a real device** on a network without an ad-blocking DNS (the home network blocks Google's ad hosts).
 
-## App Store 0.1 (iOS)
+## App Store releases (iOS)
 
-Submitted for review Dec 13, 2026, 22:46 EST: build 22, tagged `v0.1`, released automatically once approved. Watch for App Review's answer; after release, check AdMob's app-ads.txt verification.
+- **0.1:** build 22, tagged `v0.1`, released Dec 2026.
+- **0.2:** build 30, tagged `v0.2`, submitted and released Dec 22, 2026, with both Snowdoku Plus subscriptions (approved). `main` is on it; `dev` is on 0.3.
+- [ ] **AdMob:** check that AdMob → Apps → app-ads.txt shows the file as verified (it crawls only once the listing is live).
 
 ## Mac App Store release
 
-0.1 shipped for iOS only (Dec 13, 2026). Mac build 22 was archived the same night but not uploaded: the export failed because Xcode's saved Apple ID sign-in had expired ("missing Xcode-Token"; sign in again in Xcode → Settings → Accounts). The archive is in `.build/release/Snowdoku-macOS.xcarchive`. Still to do: a macOS 0.1 version in App Store Connect (same listing text, minus the ad line: the Mac app has no ads; review notes without the ad prompts), and Mac screenshots (1440×900 or 2880×1800). Capturing them from a script needs the Screen Recording permission for Claude (`screencapture -l <window>` fails without it); then size the window from the app's saved frame and capture like `Design/screenshots/capture.sh`. It's reviewed as its own submission.
+0.1 and 0.2 shipped for iOS only. Mac build 22 (0.1) was archived the same night but not uploaded: the export failed because Xcode's saved Apple ID sign-in had expired ("missing Xcode-Token"; sign in again in Xcode → Settings → Accounts). That archive is out of date now: make a fresh one from the current version. Still to do: a macOS version in App Store Connect (same listing text, minus the ad line: the Mac app has no ads; review notes without the ad prompts), and Mac screenshots (1440×900 or 2880×1800). Capturing them from a script needs the Screen Recording permission for Claude (`screencapture -l <window>` fails without it); then size the window from the app's saved frame and capture like `Design/screenshots/capture.sh`. It's reviewed as its own submission.
 
-## Snowdoku Plus: next version (needs your RevenueCat and Apple accounts)
+## Snowdoku Plus
 
-**Hidden in 0.1** (Dec 13, 2026, the user's call, to release that night), **back on for 0.2** (Dec 19, 2026): `Plus.isOffered` is true again and the privacy policy's Snowdoku Plus section is back (it goes live on GitHub when `main` moves to 0.2, since the listing links the `main` copy). The 0.2 App Store version exists as a draft (Dec 19, 2026). Its description has the subscription sentence back and its review notes describe Plus (Dec 19, 2026). The notes still describe the 0.1 screen recording (no new one for 0.2, the user's call), but the file didn't carry over to the 0.2 version, and the API can't copy it: attach `Snowdoku-review-recording.mp4` again under App Review Information. Still to do before submitting 0.2: that, pick the build, and tick both subscriptions on the version page (the API can't).
+Shipped in 0.2 (Dec 22, 2026); both subscriptions are approved. It was hidden in 0.1 (`Plus.isOffered`) and turned back on for 0.2.
 
 The subscription code is done (`App/Shared/Plus.swift`, `App/Settings/PlusView.swift`). Set up Dec 7, 2026: App Store Connect group **Snowdoku Plus** with `net.snowskeleton.snowdoku.plus.monthly` ($2.00, id 6844351363) and `.yearly` ($20.00, id 6844351430), both Ready to Submit with a review screenshot; RevenueCat project **Snowdoku** (`proj36432561`), app `app69a5677833`, entitlement `plus`, offering `default` (`$rc_monthly`, `$rc_annual`). Claude's RevenueCat helper: `~/.claude/skills/revenuecat/rc` (developer key in `~/.revenuecat/secret_key`).
 
@@ -33,7 +35,7 @@ The subscription code is done (`App/Shared/Plus.swift`, `App/Settings/PlusView.s
 - [x] **App Store Server Notifications:** copy the URL from that RevenueCat app page into App Store Connect → App Information → App Store Server Notifications (production and sandbox), so renewals and cancellations reach RevenueCat right away.
 - [x] **Paid Apps Agreement** active in App Store Connect → Business (with banking and tax), or the App Store won't sell the subscriptions.
 - [x] **Listing text** (Dec 8, 2026): description with the Terms of Use and privacy links, keywords, promotional text and App Review notes saved to the 0.1 draft. App Review contact is filled in.
-- [ ] **First submission:** on the version page, add both subscriptions under In-App Purchases and Subscriptions before submitting; a first subscription can only go to review with an app version. The API refuses this (`FIRST_SUBSCRIPTION_MUST_BE_SUBMITTED_ON_VERSION`, even with the version in a draft review submission), so it's done in the web page. Screenshots (`Design/screenshots/`) and build 21 are on the 0.1 version (Dec 13, 2026); its release is set to happen automatically once approved.
+- [x] **First submission:** both subscriptions went to review with the 0.2 version (ticked on the version page; the API refuses this with `FIRST_SUBSCRIPTION_MUST_BE_SUBMITTED_ON_VERSION`) and were approved with it.
 - [x] **App Store Connect → App Privacy:** add Purchases → Purchase History (app functionality, not tracking) for RevenueCat, alongside the ads' answers.
 - [x] **Try a sandbox purchase** on a device with a sandbox account (Settings → Developer → Sandbox Apple Account): bought on Dec 8, 2026, and the banner disappeared. A sandbox account must belong to this team; one from another team gets "not authorized".
 - [x] **Lapse:** cancel in the sandbox (renewals run fast there) and check the banner comes back after it expires and the app is relaunched.

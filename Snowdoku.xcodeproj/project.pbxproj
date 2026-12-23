@@ -385,7 +385,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.2;
+				MARKETING_VERSION = 0.3;
 				PRODUCT_BUNDLE_IDENTIFIER = net.snowskeleton.snowdoku;
 				PRODUCT_NAME = Snowdoku;
 				REVENUECAT_API_KEY = appl_rfkaetCRarSDyGDtEGWracxNIqL;
@@ -450,7 +450,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.2;
+				MARKETING_VERSION = 0.3;
 				PRODUCT_BUNDLE_IDENTIFIER = net.snowskeleton.snowdoku;
 				PRODUCT_NAME = Snowdoku;
 				REVENUECAT_API_KEY = appl_rfkaetCRarSDyGDtEGWracxNIqL;
