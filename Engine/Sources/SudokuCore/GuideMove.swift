@@ -119,8 +119,9 @@ public struct GuideMove: Sendable, Equatable {
         case .nudge: return nudge
         case .technique: return about ?? nudge
         case .region:
-            let look = Set(houses.isEmpty ? Geometry.sharedHouses(lookAt) : houses).sorted().map(Geometry.houseName)
-            return "Look at \(UnfinishedNotes.list(look.isEmpty ? lookAt.map(Geometry.cellName) : look))." + Highlight.ghostNote(highlights)
+            var look = Set(houses.isEmpty ? Geometry.sharedHouses(lookAt) : houses)
+            if look.isEmpty { look = Set(lookAt.map { 18 + Geometry.boxOf[$0] }) }
+            return "Look at \(UnfinishedNotes.list(look.sorted().map(Geometry.houseName)))." + Highlight.ghostNote(highlights)
         case .pattern:
             return "Look at \(UnfinishedNotes.list(lookAt.map(Geometry.cellName)))." + Highlight.ghostNote(highlights)
         case .answer:

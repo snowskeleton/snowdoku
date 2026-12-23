@@ -156,7 +156,7 @@ public struct GuidedSolve: Sendable {
             let two = spots.count == 2
             let line = shared.map { ", \(two ? "both" : "all") in \(Geometry.houseName($0))" } ?? ""
             var m = GuideMove(.addNotes, cands(add, d), title: two ? "Pair" : "Three in line", nudge: "There's a digit to note.",
-                              about: "Find a digit with only \(two ? "two spots" : "three spots, all in line,") left in a \(h >= 18 ? "box" : h < 9 ? "row" : "column").",
+                              about: "Find a digit with only \(two ? "two" : "three") spots left in a \(h >= 18 ? "box" : h < 9 ? "row" : "column")\(two ? "" : ", all in line").",
                               text: "\(d) has \(two ? "two" : "three") spots left in \(Geometry.houseName(h))\(line).")
             m.explain(cands(Geometry.houses[h].filter { !spots.contains($0) && read.values[$0] == 0 }, d), read)
             m.houses = [h]

@@ -1,6 +1,6 @@
 # Snyder first: plan
 
-Status: built 2026-12-17 (branch `claude/snyder`). Written 2026-12-16 from a prototype run over the whole puzzle bank; the decisions are at the end.
+Status: built 2026-12-17 (branch `claude/snyder`). Written 2026-12-16 from a prototype run over the whole puzzle bank; the decisions are at the end. How hints read notes and ask for more was replaced on 2026-12-23: see [one-guide.md](one-guide.md).
 
 ## Goal
 
@@ -174,6 +174,6 @@ Steps 1 and 2 have to land together, because the bank checks fail in between. Th
 - **Fill stays as it is.** It fills every candidate in both methods; there is no "fill pairs".
 - **The setting lives on Settings → Entry**, under Notes: Solving method, Snyder (default) or Full notes.
 - **The name is Pair Single**, Box and Line variants.
-- **How hints read Snyder notes.** A digit noted in some cells of a box is read as that box's marks: the digit can only be in those cells. Two digits noted in the same two cells lock them. A note never written proves nothing. A hint whose move removes a candidate from cells the player hasn't noted writes the digit's remaining spots in that box as notes when applied, so the next hint can see the mark; this needs no new journal entries. Marks that leave out the answer cell get the missing-notes hint.
-- **The switch to full notes.** When the next move isn't in `SolvingMethod.snyderToolkit` and its pattern cells aren't fully noted, the hint says pairs won't get further and names the box with the most missing notes.
+- **How hints read Snyder notes** (replaced, see one-guide.md)**.** A digit noted in some cells of a box is read as that box's marks: the digit can only be in those cells. Two digits noted in the same two cells lock them. A note never written proves nothing. A hint whose move removes a candidate from cells the player hasn't noted writes the digit's remaining spots in that box as notes when applied, so the next hint can see the mark; this needs no new journal entries. Marks that leave out the answer cell get the missing-notes hint.
+- **The switch to full notes** (replaced, see one-guide.md)**.** When the next move isn't in `SolvingMethod.snyderToolkit` and its pattern cells aren't fully noted, the hint says pairs won't get further and names the box with the most missing notes.
 - **Rebuilt data:** the bank was re-rated (Easy 1 and 2 topped up, Beginner 3 generated), so dailies changed. Drills for pointing, claiming and the pairs were topped up, and their tutorials re-cut with `campaign-cuts`, because a pair single now often opens those old spotlights.

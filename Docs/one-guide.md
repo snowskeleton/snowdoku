@@ -1,6 +1,6 @@
-# One guide for hints and Guide Me: plan
+# One guide for hints and Guide Me
 
-Written 2026-12-23, from an audit of the hint and guide code that ran simulated players over the puzzle bank.
+Status: built 2026-12-23 (branch `claude/one-guide`); differences from the plan are at the end. Written the same day, from an audit of the hint and guide code that ran simulated players over the puzzle bank.
 
 ## Goal
 
@@ -88,3 +88,12 @@ Tests kept in the repo (a few puzzles per level, quick) and a larger one-off run
 - Beginner and Easy puzzles never need every candidate on the board.
 
 Existing engine and logic tests pass. Tests that asserted the old behavior are updated or deleted, not worked around.
+
+## What was built differently
+
+- **The reader stops early.** `BoardReading` doesn't run on past the first pattern that rules out a noted digit: those notes are `stale`, and get crossed out before anything is built on them. That keeps each reason about notes the player still sees, and needs no list of pending removals.
+- **It knows only what's been taught.** In early campaign chapters the planner uses the chapter's techniques: no pairs before Pair Singles, no triples or quads until the solver has them (`largest`). The chapters that teach pairs do name the pair itself: the pairs a Pair Single is made of are cross-outs of their own, titled "Hidden Pair" or "Pointing".
+- **Triples and quads wait.** If a digit can go in without crossing out what a triple or quad rules out, it goes first.
+- **Smart Entry keeps its own reader.** Sharing would need `BoardReading` to have a mode that doesn't stop, one that stops at pairs, a stricter hidden pair (its digits noted nowhere else in the house) and a switch per pattern, which is more to understand than two short readers.
+- **`Step.unfinished` stays** for the full-notes path. Ordinary games finish a half-done move with `GuideMove.rest`.
+- **A missing note starts at the nudge**, like any other hint, instead of giving the note away at once.
