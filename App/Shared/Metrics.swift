@@ -106,6 +106,7 @@ enum Metrics {
         p["hint_level"] = String(describing: h.level)
         switch h.hint {
         case .step(let s, _): p["hint"] = "step"; p["hint_technique"] = s.technique.name
+        case .move(let m): p["hint"] = "move"; p["hint_technique"] = m.title
         case .wrongValues: p["hint"] = "wrong_values"
         case .clashingNotes: p["hint"] = "clashing_notes"
         case .missingCandidates: p["hint"] = "missing_notes"

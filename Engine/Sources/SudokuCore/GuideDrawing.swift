@@ -1,120 +1,49 @@
-/// Guided mode's drawing for any step, so hints and tutorials can draw a move the way the guide
-/// does: a single's reasons as rays that cross cells off (`GuideRay`), or a technique's shape
-/// (`GuideShape`), with arrows to every note it takes out.
-public struct GuideDrawing: Sendable, Equatable {
-    /// The digit the rays are about (a single's digit; a shape's first removed digit).
-    public var digit: Int
-    public var rays: [GuideRay]
-    public var shape: GuideShape?
+/// One reason a guided move's digit can't go in some cells, drawn as a line from what causes it
+/// across the cells it rules out.
+public struct GuideRay: Sendable, Equatable {
+    /// The cause: a placed copy of the digit, or the cells holding a box's marks or a lock. Empty when
+    /// the player ruled the cells out themselves.
+    public var from: [Int]
+    /// The row or column (0–17) the line runs along, from `from` to the farthest of `crossed`. Nil
+    /// when the cause sees the cells through their box: they're crossed off with no line.
+    public var line: Int?
+    /// The cells it rules out.
+    public var crossed: [Int]
+    /// The digits whose notes in `from` are the cause: the one it rules out, or a subset's own.
+    public var digits: [Int]
 
-    /// The drawing for step `s` on the board as it is, or nil when the guide has none for it: a
-    /// naked single or full house (nothing to cross off), or a technique without a shape.
-    public init?(_ s: Step, values: [UInt8], notes: [DigitMask], ruledOut: [DigitMask]) {
-        switch s.technique {
-        case .hiddenSingleBox, .hiddenSingleLine, .pairSingleBox, .pairSingleLine:
-            guard let pl = s.placements.first, let h = s.houses.first else { return nil }
-            let p = GuidedSolve.Position(values: values, notes: notes, ruledOut: ruledOut,
-                                         everNoted: notes, givens: CellSet(), solution: Grid(cells: values))
-            let cand = GuidedSolve.candidates(values: values, notes: notes, ruledOut: ruledOut)
-            let others = Geometry.houses[h].filter { $0 != pl.cell && values[$0] == 0 }
-            var rays = Reasons(pl.digit, p, cand, others, in: h).rays.filter { !$0.from.isEmpty }
-            // A Pair Single's own marks and locks (its secondary highlights), for the spots the
-            // board's notes don't explain: a player who hasn't noted them yet still sees why.
-            var left = others.filter { x in !rays.contains { $0.crossed.contains(x) } }
-            let secondary = s.highlights.filter { $0.role == .secondary }
-            func byBox(_ hs: [Highlight]) -> [(cells: [Int], digits: [Int])] {
-                var out: [Int: (cells: [Int], digits: [Int])] = [:]
-                for hl in hs {
-                    let b = Geometry.boxOf[hl.cell]
-                    var g = out[b] ?? ([], [])
-                    if !g.cells.contains(hl.cell) { g.cells.append(hl.cell) }
-                    if !g.digits.contains(hl.digit) { g.digits.append(hl.digit) }
-                    out[b] = g
-                }
-                return out.keys.sorted().map { out[$0]! }
-            }
-            for mark in byBox(secondary.filter { $0.digit == pl.digit }) where mark.cells.count >= 2 {
-                for line in GuidedSolve.aligned(mark.cells) {
-                    let crossed = left.filter { Geometry.houseSets[line].contains($0) && Geometry.boxOf[$0] != Geometry.boxOf[mark.cells[0]] }
-                    guard !crossed.isEmpty else { continue }
-                    rays.append(GuideRay(from: mark.cells, line: line, crossed: crossed))
-                    left.removeAll { crossed.contains($0) }
-                }
-            }
-            // Locks: the cells sharing the same two digits, in one box or across two on a line.
-            var lockCells: [[Int]: [Int]] = [:]
-            for hl in secondary where hl.digit != pl.digit {
-                let ds = secondary.filter { $0.cell == hl.cell && $0.digit != pl.digit }.map(\.digit).sorted()
-                if !(lockCells[ds] ?? []).contains(hl.cell) { lockCells[ds, default: []].append(hl.cell) }
-            }
-            let locks = lockCells.keys.sorted { $0.lexicographicallyPrecedes($1) }.map { (cells: lockCells[$0]!, digits: $0) }
-            for lock in locks where lock.digits.count == 2 {
-                let crossed = left.filter { lock.cells.contains($0) }
-                guard !crossed.isEmpty else { continue }
-                rays.append(GuideRay(from: lock.cells, line: nil, crossed: crossed, digits: lock.digits.sorted()))
-                left.removeAll { crossed.contains($0) }
-            }
-            guard !rays.isEmpty else { return nil }
-            self.init(digit: pl.digit, rays: rays, shape: nil)
-        case .hiddenPair, .hiddenTriple, .hiddenQuad:
-            // Why each digit of the subset is kept out of the house's other cells: the rays of
-            // every digit in turn, the way a player without full notes finds the subset.
-            guard let h = s.houses.first else { return nil }
-            let cells = Set(s.highlights.filter { $0.role == .pattern }.map(\.cell))
-            var digits: [Int] = []
-            for hl in s.highlights where hl.role == .pattern && !digits.contains(hl.digit) { digits.append(hl.digit) }
-            let p = GuidedSolve.Position(values: values, notes: notes, ruledOut: ruledOut,
-                                         everNoted: notes, givens: CellSet(), solution: Grid(cells: values))
-            let cand = GuidedSolve.candidates(values: values, notes: notes, ruledOut: ruledOut)
-            let others = Geometry.houses[h].filter { !cells.contains($0) && values[$0] == 0 }
-            var rays: [GuideRay] = []
-            for d in digits.sorted() {
-                let reasons = Reasons(d, p, cand, others, in: h)
-                // Every other cell must be explained, or the drawing would leave a spot open.
-                let crossed = Set(reasons.rays.flatMap(\.crossed))
-                guard others.allSatisfy(crossed.contains) else { return nil }
-                rays += reasons.rays.map { r in
-                    var r = r
-                    if r.digits.isEmpty { r.digits = [d] }
-                    return r
-                }
-            }
-            guard !rays.isEmpty else { return nil }
-            self.init(digit: digits.min() ?? 0, rays: rays, shape: nil)
-        default:
-            guard s.placements.isEmpty, let shape = GuideShape.all(s, notes: notes) else { return nil }
-            self.init(digit: shape.digit, rays: [], shape: shape)
-        }
-    }
-
-    init(digit: Int, rays: [GuideRay], shape: GuideShape?) {
-        self.digit = digit; self.rays = rays; self.shape = shape
+    public init(from: [Int], line: Int?, crossed: [Int], digits: [Int]) {
+        self.from = from; self.line = line; self.crossed = crossed; self.digits = digits
     }
 }
 
-extension GuideShape {
-    /// The shape of the whole step: one shape per digit it takes out (a pair removes two), laid
-    /// over each other. Nil unless every digit has one, so no removal goes unexplained.
-    static func all(_ s: Step, notes: [DigitMask]) -> GuideShape? {
-        var digits: [Int] = []
-        for e in s.eliminations where !digits.contains(e.digit) { digits.append(e.digit) }
-        let shapes = digits.compactMap { GuideShape(s, digit: $0, notes: notes) }
-        guard var out = shapes.first, shapes.count == digits.count else { return nil }
-        for sh in shapes.dropFirst() {
-            for c in sh.core where !out.core.contains(c) { out.core.append(c) }
-            for c in sh.ends where !out.ends.contains(c) && !out.core.contains(c) { out.ends.append(c) }
-            for j in sh.joins where !out.joins.contains(j) { out.joins.append(j) }
-            for a in sh.arrows where !out.arrows.contains(a) { out.arrows.append(a) }
-            // A note is the end color if any digit's shape has it so: it's one that gets removed elsewhere.
-            out.notes.merge(sh.notes) { a, b in a == .end || b == .end ? .end : .core }
-        }
-        return out
-    }
+/// The drawing for a technique's step, so hints, tutorials and the guide draw a move the same way: a
+/// single's or hidden subset's reasons as rays that cross cells off (`GuideRay`), or the
+/// technique's shape (`GuideShape`), with arrows to every note it takes out.
+public struct GuideDrawing: Sendable, Equatable {
+    public var rays: [GuideRay] = []
+    public var shape: GuideShape?
 
-    /// The pattern alone, without its arrows: a hint's pattern stage, before it shows the move.
-    public var withoutArrows: GuideShape {
-        var s = self
-        s.arrows = []
-        return s
+    /// Nil when there's nothing to draw: a naked single or full house (nothing to cross off), or a
+    /// technique without a shape. A cell with notes is read as holding only those, as `HintEngine` reads it.
+    public init?(_ s: Step, values: [UInt8], notes: [DigitMask]) {
+        switch s.technique {
+        case .hiddenSingleBox, .hiddenSingleLine, .pairSingleBox, .pairSingleLine, .hiddenPair, .hiddenTriple, .hiddenQuad:
+            // Why each digit is kept out of the house's other cells. A Pair Single leans on marks the
+            // player may not have written, so they're read as if they were.
+            guard let h = s.houses.first else { return nil }
+            var marks = [DigitMask](repeating: 0, count: 81)
+            for x in s.highlights where x.role == .secondary { marks[x.cell] |= Mask.bit(x.digit) }
+            let pattern = s.highlights.filter { $0.role == .pattern }
+            let others = Geometry.houses[h].filter { c in values[c] == 0 && !pattern.contains { $0.cell == c } }
+            let out = Set(pattern.map(\.digit)).sorted().flatMap { cands(others, $0) }
+            let reading = BoardReading(values: values, notes: marks, ruledOut: notes.map { $0 == 0 ? 0 : ~$0 })
+            // Every other cell must be explained, or the drawing would leave a spot open.
+            guard !out.isEmpty, out.allSatisfy({ reading.reason($0) != nil }) else { return nil }
+            rays = reading.rays(out)
+        default:
+            guard s.placements.isEmpty, let shape = GuideShape.all(s, notes: notes) else { return nil }
+            self.shape = shape
+        }
     }
 }

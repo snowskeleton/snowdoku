@@ -7,13 +7,4 @@ public enum SolvingMethod: String, CaseIterable, Codable, Sendable {
     case snyder
     /// Every candidate noted from the start. Hints read the player's notes as complete.
     case fullNotes
-
-    /// The techniques a Snyder player finds without full notes: the singles, the Pair Singles, and
-    /// the moves box marks show (Pointing, Claiming, and the hidden subsets: two or three digits
-    /// that, from the placed digits and the marks, can only share the same cells of a house).
-    /// Anything else needs the cells it works on noted in full.
-    public static let snyderToolkit: Set<Technique> = [
-        .fullHouse, .hiddenSingleBox, .hiddenSingleLine, .nakedSingle, .pairSingleBox, .pairSingleLine,
-        .pointing, .claiming, .hiddenPair, .hiddenTriple,
-    ]
 }

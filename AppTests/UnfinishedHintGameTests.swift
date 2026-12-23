@@ -4,13 +4,14 @@ import SudokuCore
 @testable import Snowdoku
 
 /// A hint the player carried out only in part comes back as what's left of it, instead of a fresh
-/// (and often harder) move. The rule itself is tested in the engine (`UnfinishedStepTests`).
+/// (and often harder) move, for hints that read full notes (`HintEngine`). The rule itself is tested in
+/// the engine (`UnfinishedStepTests`); planned hints are in `HintWalkGameTests`.
 @MainActor @Suite(.serialized) struct UnfinishedHintGameTests {
     /// The Medium 4 puzzle whose half-applied Unique Rectangle led to this.
     static let puzzle = "089004005005006200100800000098200000700008320200100750001000000800460000000000430"
 
     func game() -> Game {
-        UserDefaults.standard.setVolatileDomain(["smartEntry": false, "delayMistakes": false, "autoRemoveNotes": true],
+        UserDefaults.standard.setVolatileDomain(["smartEntry": false, "delayMistakes": false, "autoRemoveNotes": true, "solvingMethod": "fullNotes"],
                                                 forName: UserDefaults.argumentDomain)
         let grid = Grid(Self.puzzle)!
         guard case .unique(let solution) = BruteForce.analyze(grid) else { fatalError("not unique") }

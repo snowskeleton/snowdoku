@@ -51,7 +51,7 @@ struct BoardView: View {
                 // Guided mode, hints and tutorials: where each crossed-off cell is ruled out from, or a
                 // technique's shape. A new move (or hint level) draws anew.
                 if !ctx.rays.isEmpty {
-                    GuideRays(rays: ctx.rays, digit: ctx.rayDigit, filled: game.values.map { $0 != 0 }, noted: game.notes.map { $0 != 0 },
+                    GuideRays(rays: ctx.rays, filled: game.values.map { $0 != 0 }, noted: game.notes.map { $0 != 0 },
                               targets: ctx.rayTargets, cell: cell)
                         .id(ctx.drawingKey)
                 }

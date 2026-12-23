@@ -154,6 +154,7 @@ enum MoveLog {
         case .missingCandidates(let cs): "missingCandidates \(cs.map { "\(Geometry.cellName($0.cell))=\($0.digit)" }.joined(separator: ","))"
         case .unfinishedNotes: "unfinishedNotes"
         case .clashingNotes(let c): "clashingNotes \(c.notes.map { "\(Geometry.cellName($0.cell))=\($0.digit)" }.joined(separator: ","))"
+        case .move(let m): "move \(m.title): \(m.hintText(.answer))"
         case .step(let s, _): "step \(s.technique.name): \(s.explanation)"
         }
     }

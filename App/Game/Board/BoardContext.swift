@@ -37,8 +37,7 @@ struct BoardContext {
     var rays: [GuideRay] = []
     /// The notes those rays start from, drawn in their ray's color.
     var rayNotes: [Candidate: Color] = [:]
-    /// The digit the rays are about, and the move's own cells, which get no cross.
-    var rayDigit = 0
+    /// The move's own cells, which get no cross.
     var rayTargets: Set<Int> = []
     /// Guided mode's technique shape (`GuideShapeView`), also drawn for hints and tutorials.
     var shape: GuideShape?
@@ -60,25 +59,47 @@ struct BoardContext {
                        || !rays.isEmpty || shape != nil)
     }
 
-    /// Rays or a shape to draw, and the notes they color.
-    private mutating func draw(rays: [GuideRay], digit: Int, targets: Set<Int>, shape: GuideShape?, values: [UInt8]) {
-        self.rays = rays
-        rayDigit = digit
-        rayTargets = targets
-        rayNotes = GuideRays.sourceNotes(rays, digit: digit, values: values)
-        if let shape {
-            self.shape = shape
-            rayNotes = GuideShapeView.notes(shape)
+    /// Draws a move: what its reasoning uses, and with the `answer`, `items` themselves (the digits
+    /// to place and the notes to add in green, the notes to take out struck through in red).
+    /// Without, the cells to look at.
+    private mutating func show(_ m: GuideMove, _ items: [Candidate], answer: Bool = true, values: [UInt8]) {
+        for hl in m.highlights where hl.role != .ghost { hintRoles[hl.cell, default: [:]][hl.digit] = hl.role }
+        hintGhosts = Set(m.highlights.filter { $0.role == .ghost }.map { Candidate($0.cell, $0.digit) })
+        if answer {
+            switch m.kind {
+            case .place: hintPlacements = Set(items)
+            case .addNotes: hintMissing = Set(items)
+            case .removeNotes: hintElims = Set(items)
+            case .clear: hintWrong = Set(items.map(\.cell))
+            }
+            links = m.links
+        } else if hintRoles.isEmpty && m.shape == nil {
+            for x in m.items { hintRoles[x.cell] = [0: .pattern] }
+        }
+        rays = m.rays
+        rayTargets = m.kind == .place ? [] : Set(items.map(\.cell))
+        rayNotes = GuideRays.sourceNotes(rays, values: values)
+        if let s = m.shape {
+            shape = answer ? s : s.withoutArrows
+            rayNotes = GuideShapeView.notes(s)
         }
     }
 
-    /// A step's guide drawing in place of its highlights: a shape replaces them (ghosts stay), and
-    /// rays keep only the move's own cell (a single's), or the pattern they explain (a hidden subset's).
-    private mutating func adopt(_ d: GuideDrawing, step s: Step, arrows: Bool, values: [UInt8]) {
-        let placed = Set(s.placements.map(\.cell))
-        hintRoles = hintRoles.filter { d.shape == nil && (s.placements.isEmpty || placed.contains($0.key)) }
-        draw(rays: d.rays, digit: d.digit, targets: Set(s.eliminations.map(\.cell)),
-             shape: arrows ? d.shape : d.shape?.withoutArrows, values: values)
+    /// Draws as much of a hint's move as its level gives away: where to look, then the pattern (or
+    /// the cells), then the move.
+    private mutating func reveal(_ m: GuideMove, _ level: HintLevel, values: [UInt8]) {
+        guard level >= .region else { return }
+        let look = m.houses.isEmpty ? Geometry.sharedHouses(m.lookAt) : m.houses
+        for h in look { hintHouses |= Geometry.houseSets[h] }
+        if look.isEmpty { hintHouses = CellSet(m.lookAt) }
+        guard level >= .pattern else {
+            hintGhosts = Set(m.highlights.filter { $0.role == .ghost }.map { Candidate($0.cell, $0.digit) })
+            return
+        }
+        show(m, m.items, answer: level == .answer, values: values)
+        drawingKey = "hint\(level.rawValue)" + m.text
+        // The drawing says where to look better than a lit-up house.
+        if !rays.isEmpty || shape != nil { hintHouses = CellSet() }
     }
 
     /// The digit the board emphasizes (and its pad key with it): the armed digit, else the selected
@@ -118,39 +139,19 @@ struct BoardContext {
         }
 
         if game.hint == nil, let m = game.guidedMove {
-            // Guided mode: the reasons (rays, or a technique's highlights) and the move's cells (the digit to place in green,
-            // the notes to add in green, the ones to take out struck through in red). No house tint: a player learns to spot
-            // a box with one cell left, and a lit-up box hides that.
+            // Guided mode: one digit at a time. No house tint: a player learns to spot a box with
+            // one cell left, and a lit-up box hides that.
             fromGuide = true
-            for hl in m.highlights where hl.role != .ghost { hintRoles[hl.cell, default: [:]][hl.digit] = hl.role }
-            hintGhosts = Set(m.highlights.filter { $0.role == .ghost }.map { Candidate($0.cell, $0.digit) })
-            let cands = m.cells.map { Candidate($0, m.digit) }
-            switch m.kind {
-            case .place: hintPlacements = Set(cands)
-            case .addNotes: hintMissing = Set(cands)
-            case .removeNotes: hintElims = Set(cands)
-            case .clear: hintWrong = Set(m.cells)
-            }
-            links = m.links
             drawingKey = "guided\(game.guidedMoveCount)"
-            draw(rays: m.rays, digit: m.digit, targets: m.kind == .place ? [] : Set(m.cells), shape: m.shape, values: values)
+            show(m, m.items.filter { $0.digit == m.digit }, values: values)
             return
         }
         if game.hint == nil, let g = game.guide, game.drillState == .searching {
-            // The move as a hint would draw it at its answer, but without its placements (the
-            // player makes them): the pattern, the candidates it removes, and its chain's links.
+            // A tutorial: the move as a hint would draw it at its answer, but without its placements
+            // (the player makes them) or the notes already taken out.
             fromGuide = true
-            for hl in g.highlights where hl.role != .ghost { hintRoles[hl.cell, default: [:]][hl.digit] = hl.role }
-            hintGhosts = Set(g.highlights.filter { $0.role == .ghost }.map { Candidate($0.cell, $0.digit) })
-            // Only the candidates still to remove: one the player took out is done.
-            hintElims = Set(g.eliminations.filter { game.notes[$0.cell] & Mask.bit($0.digit) != 0 })
-            links = g.links
-            // Drawn the way guided mode draws it, when it has a guide drawing: the pattern framed, with
-            // arrows to what it takes out (or a single's reasons crossing cells off).
-            if let d = GuideDrawing(g, values: values, notes: notes, ruledOut: game.journal.ruledOut) {
-                drawingKey = "tutorial" + g.explanation
-                adopt(d, step: g, arrows: true, values: values)
-            }
+            drawingKey = "tutorial" + g.explanation
+            show(GuideMove(g, values: values, notes: notes), g.eliminations.filter { notes[$0.cell] & Mask.bit($0.digit) != 0 }, values: values)
             return
         }
         guard let h = game.hint else { return }
@@ -171,26 +172,9 @@ struct BoardContext {
                 hintElims = h.level >= .answer ? Set(c.notes) : [c.note]
             }
         case .step(let s, _):
-            if h.level >= .region {
-                let hs = s.houses.isEmpty ? Geometry.sharedHouses(s.patternCells.array) : s.houses
-                for house in hs { hintHouses |= Geometry.houseSets[house] }
-                if hs.isEmpty { hintHouses = s.patternCells }
-                hintGhosts = Set(s.highlights.filter { $0.role == .ghost }.map { Candidate($0.cell, $0.digit) })
-            }
-            if h.level >= .pattern {
-                for hl in s.highlights where hl.role != .ghost { hintRoles[hl.cell, default: [:]][hl.digit] = hl.role }
-            }
-            if h.level >= .answer {
-                hintElims = Set(s.eliminations)
-                hintPlacements = Set(s.placements)
-            }
-            // From the pattern on, drawn the way guided mode draws it: a single's reasons, or the
-            // technique's shape (its arrows, which point at what comes out, only with the answer).
-            if h.level >= .pattern, let d = GuideDrawing(s, values: values, notes: notes, ruledOut: game.journal.ruledOut) {
-                drawingKey = "hint\(h.level.rawValue)" + s.explanation
-                hintHouses = CellSet()
-                adopt(d, step: s, arrows: h.level >= .answer, values: values)
-            }
+            reveal(GuideMove(s, values: values, notes: notes), h.level, values: values)
+        case .move(let m):
+            reveal(m, h.level, values: values)
         }
         if hintOnBoard {
             self.highlightSame = false

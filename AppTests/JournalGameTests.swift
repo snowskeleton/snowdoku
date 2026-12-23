@@ -57,8 +57,9 @@ import SudokuCore
         game.toggleNote(d, at: c, kind: .grid)
         #expect(game.notes[c] & Mask.bit(d) != 0)
         game.requestHint()
-        guard case .clashingNotes(let clash) = game.hint?.hint else { Issue.record("expected the clashing-note hint"); return }
-        #expect(clash.note == Candidate(c, d) && clash.placed == placed)
+        guard case .move(let clash) = game.hint?.hint else { Issue.record("expected a move"); return }
+        #expect(clash.title == "Clash" && clash.kind == .removeNotes && clash.items == [Candidate(c, d)])
+        #expect(clash.text.contains(Geometry.cellName(placed)))
         #expect(game.hint?.level == .nudge)
         game.requestHint()
         #expect(game.hint?.level == .region, "no technique to name")

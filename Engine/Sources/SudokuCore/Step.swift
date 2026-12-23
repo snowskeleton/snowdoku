@@ -46,10 +46,6 @@ public struct Step: Sendable {
     public var explanation: String
     /// Secondary ordering among steps of the same technique (e.g. chain length). Lower is nicer.
     public var complexity: Int
-    /// Notes a Snyder player needs on the board to see this step and hasn't written: a hidden
-    /// subset's digits in its cells, Pointing's marks, the marks a Pair Single leans on. Set by
-    /// `HintEngine`; the region and pattern hints ask for them.
-    public var notesToWrite: [Candidate] = []
 
     public init(_ technique: Technique,
                 placements: [Candidate] = [],

@@ -18,6 +18,9 @@ public enum Difficulty: Int, Comparable, CaseIterable, Codable, Sendable {
         }
     }
 
+    /// "a hard", "an easy": for a sentence.
+    var article: String { ([.easy, .expert, .impossible].contains(self) ? "an " : "a ") + name.lowercased() }
+
     /// The largest total solve score (`Rating.totalScore`) a puzzle can have and still sit at this
     /// tier; above it, the puzzle is rated one tier harder. Set near the 98th percentile of random
     /// puzzles at each tier, around the median of the next tier, so a long, grinding solve

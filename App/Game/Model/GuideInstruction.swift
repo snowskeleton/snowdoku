@@ -26,17 +26,9 @@ enum GuideInstruction {
         }
     }
 
-    /// "7s · Pair", or the technique's name.
+    /// "7s · Pair" while scanning for a digit, or the move's name.
     static func title(_ m: GuideMove) -> String {
-        if let t = m.technique { return t.name }
-        let stage = switch m.stage {
-        case .fix: "Fix"
-        case .single: "Single"
-        case .pair: "Pair"
-        case .fullNotes: "Full notes"
-        case .technique: "Technique"
-        }
-        return "\(m.digit)s · \(stage)"
+        ["Single", "Pair", "Three in line"].contains(m.title) ? "\(m.digit)s · \(m.title)" : m.title
     }
 
     static func list(_ items: [String]) -> String {
