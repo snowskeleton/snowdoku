@@ -7,7 +7,7 @@ import SudokuCore
 /// entry with the board's own taps, holds and drags. A player who follows it solves the puzzle
 /// with no mistakes, in every pad layout, and the game is marked as guided for good.
 @MainActor @Suite(.serialized) struct GuidedGameTests {
-    /// Medium 3: singles, pairs, full notes, then a Unique Rectangle and pairs.
+    /// Medium 3: singles, pairs, then a few techniques and the notes they need.
     static let medium = ".7..1.4.62.....71......4.9.8..6...4.......3.9..2......1.8..9.7552.4..8....3......"
     /// Easy 1, all singles and pairs.
     static let easy = "....9..........392..1....7.4..8.91..8.5.......93.61..5.....8...25.3....6.4....5.."
@@ -125,7 +125,7 @@ import SudokuCore
         let game = Self.game(Self.easy)
         game.setGuided(true)
         let m = game.guidedMove!
-        #expect(m.stage == .single)
+        #expect(m.title == "Single")
         let ctx = BoardContext(game: game, mistakeMode: .conflicts, highlightSame: true, highlightPeers: true)
         #expect(ctx.rays == m.rays && !ctx.rays.isEmpty)
         let others = Set(Geometry.houses[m.houses[0]].filter { game.value($0) == 0 && $0 != m.cells[0] })
@@ -196,12 +196,17 @@ import SudokuCore
     }
 
     @Test func instructions() {
-        let place = GuideMove(.place, .single, digit: 7, cells: [0], text: "")
+        let game = Self.game(Self.easy)
+        game.setGuided(true)
+        var place = game.guidedMove!
+        #expect(GuideInstruction.title(place) == "\(place.digit)s · Single")
+        place.items = [Candidate(0, 7)]
         #expect(GuideInstruction.text(place, gestures: [[0]], hold: false) == "Tap r1c1 to place 7.")
         #expect(GuideInstruction.text(place, gestures: [[0]], hold: true) == "Hold r1c1 to place 7.")
-        let pair = GuideMove(.addNotes, .pair, digit: 7, cells: [0, 1], text: "")
+        var pair = place
+        pair.kind = .addNotes
+        pair.items = [Candidate(0, 7), Candidate(1, 7)]
         #expect(GuideInstruction.text(pair, gestures: [[0, 1]], hold: false) == "Drag across r1c1 and r1c2 to note 7.")
         #expect(GuideInstruction.text(pair, gestures: [[0], [1]], hold: false) == "Tap each of the green spots to note 7.")
-        #expect(GuideInstruction.title(pair) == "7s · Pair")
     }
 }

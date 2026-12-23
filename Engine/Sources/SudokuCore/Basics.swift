@@ -148,6 +148,11 @@ public enum Geometry {
     }
 }
 
+extension String {
+    /// With a capital first letter, to start a sentence.
+    var sentenceCase: String { prefix(1).uppercased() + dropFirst() }
+}
+
 /// Calls `body` with each k-combination of 0..<n (as ascending indices). Return false to stop.
 @discardableResult
 func forEachCombination(_ n: Int, _ k: Int, _ body: ([Int]) -> Bool) -> Bool {

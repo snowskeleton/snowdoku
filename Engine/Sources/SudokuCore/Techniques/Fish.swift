@@ -177,6 +177,6 @@ struct Fish: Strategy {
         out.add(Step(technique, eliminations: elims,
                      houses: base.map { rowsBase ? $0.0 : 9 + $0.0 } + Mask.indices(cover).map { rowsBase ? 9 + $0 : $0 } + [18 + finBox],
                      highlights: pattern.map { Highlight($0, d, finSet.contains($0) ? .fin : .pattern) },
-                     explanation: "\(technique.name) on \(d): \(baseWord) \(baseNames) would form a \(fishName) on \(coverWord) \(coverNames) but for the fin\(fins.count > 1 ? "s" : "") at \(Geometry.cellsName(fins)). Either way, cells that see the fins lose \(d): \(describeEliminations(elims))."))
+                     explanation: "\(technique.name) on \(d): \(baseWord) \(baseNames) would form \(fishName == "X-Wing" ? "an" : "a") \(fishName) on \(coverWord) \(coverNames) but for the fin\(fins.count > 1 ? "s" : "") at \(Geometry.cellsName(fins)). Either way, cells that see the fins lose \(d): \(describeEliminations(elims))."))
     }
 }

@@ -210,7 +210,7 @@ struct Wing {
 
     func text(_ notes: [DigitMask], targets cells: [Int]) -> String {
         let name = Geometry.cellName, z = digit
-        let targets = GuidedSolve.list(cells.map(name))
+        let targets = UnfinishedNotes.list(cells.map(name))
         let see = cells.count == 1 ? "sees" : "see"
         func or(_ ds: [Int]) -> String {
             let s = ds.map(String.init)
@@ -227,7 +227,7 @@ struct Wing {
         let pd = Mask.digits(notes[p])
         if wings.count == 3 {
             let all = (wings + [p]).reduce(DigitMask(0)) { $0 | notes[$1] }
-            return "\(name(p)) and its wings \(GuidedSolve.list(wings.map(name))) hold only \(or(Mask.digits(all))) between them."
+            return "\(name(p)) and its wings \(UnfinishedNotes.list(wings.map(name))) hold only \(or(Mask.digits(all))) between them."
                 + " Any digit but \(z) can fill only one of the four cells, so one of them is \(z). \(targets) \(see) every \(z) there."
         }
         if sources.contains(p) {

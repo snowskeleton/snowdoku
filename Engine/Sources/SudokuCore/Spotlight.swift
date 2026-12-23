@@ -162,7 +162,7 @@ public enum SpotlightFeedback: Hashable, Sendable {
         switch self {
         case let .conflict(d, h, _): "There's already a \(d) in \(Geometry.houseName(h))."
         case let .blocked(d, house, _, line?, _):
-            "\(Reasons.capitalized(Geometry.houseName(house)))'s \(d) is in \(Geometry.houseName(line)), so there's no \(d) here."
+            "\(Geometry.houseName(house).sentenceCase)'s \(d) is in \(Geometry.houseName(line)), so there's no \(d) here."
         case let .blocked(d, house, cells, nil, locked):
             "\(PairSingle.and(cells.map(Geometry.cellName))) hold \(Geometry.houseName(house))'s \(PairSingle.and(locked.map(String.init))), so there's no \(d) here."
         case let .wrong(d): "\(d) doesn't go there."

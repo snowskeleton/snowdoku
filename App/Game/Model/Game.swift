@@ -62,9 +62,10 @@ final class Game {
     /// The move places a digit on the smart pad that Smart Entry can't prove: a tap would only add
     /// the note, so the player holds the cell instead.
     private(set) var guidedHold = false
-    private var guidedSolve = GuidedSolve()
-    /// The guide as it was at each step of the board's history (`Journal.cursor`), before it read
-    /// that board: undo and redo put it back, so it shows the move it showed then.
+    /// Plans the guide's moves.
+    private var planner = GuidedSolve()
+    /// The planner as it was at each step of the board's history (`Journal.cursor`), before it read
+    /// that board: undo and redo put it back, so the guide shows the move it showed then.
     private var guideHistory: [Int: GuidedSolve] = [:]
     /// The player put the guide's card away to reach the pads; the header's Guide button brings it back.
     var guideCardHidden = false
@@ -430,7 +431,7 @@ final class Game {
     /// Returns whether anything happened.
     @discardableResult
     private func perform(_ command: Command) -> Bool {
-        switch BoardRules.resolve(command, in: journal, settings: rules) {
+        switch BoardRules.resolve(command, in: journal, settings: rules, justNoted: strayNotes) {
         case .nothing:
             return false
         case .refuse(let c):
@@ -443,6 +444,13 @@ final class Game {
             commit(Action(source: .player, command: resolved, changes: changes))
             return true
         }
+    }
+
+    /// The notes just written, which taking back out again is a stray touch, not an elimination
+    /// (`Journal.justNoted`), except those the planner's move asks to cross out.
+    private var strayNotes: Set<Candidate> {
+        guard let m = planner.current, m.kind == .removeNotes else { return journal.justNoted }
+        return journal.justNoted.subtracting(m.items)
     }
 
     /// Appends an action and lets the game react to it.
@@ -570,8 +578,8 @@ final class Game {
         lastDigit = lastDigit.map(tr.digit)
         if let a = armed { armed = ArmedDigit(digit: tr.digit(a.digit), mode: a.mode) }
         refreshAutoComplete()
-        // The guide's round and notes in progress are in the old digits and cells: start afresh.
-        guidedSolve = GuidedSolve()
+        // The move in progress is in the old digits and cells: start afresh.
+        planner = GuidedSolve()
         guideHistory = [:]
         refreshGuide()
     }
@@ -798,7 +806,7 @@ final class Game {
         var kind: NoteKind
         var adding: Bool
         var cells: [Int] = []
-        /// The notes the move before the edit added (`Journal.justNoted`), kept for its later cells,
+        /// The notes the move before the edit added (`strayNotes`), kept for its later cells,
         /// which amend the edit's own action: a drag back over a drag's notes takes them all back.
         var justNoted: Set<Candidate> = []
         /// An unrevealed mistake stopped it (`mayMove`); it changes nothing more.
@@ -926,7 +934,7 @@ final class Game {
         if e.cells.count == 1 {
             // Only before the edit's first change: a wrong digit it placed itself doesn't stop it.
             guard mayMove(touching: [c]) else { e.stopped = true; e.cells = []; return }
-            e.justNoted = journal.justNoted
+            e.justNoted = strayNotes
             perform(command)
             return
         }
@@ -1226,7 +1234,7 @@ final class Game {
             highlighting = nil
             selected = nil
             guideCardHidden = false
-            guidedSolve = GuidedSolve()
+            planner = GuidedSolve()
             guideHistory = [:]
             // The move being worked on is now shown its answer.
             if var s = segment { s.hintLevel = .answer; segment = s }
@@ -1247,31 +1255,32 @@ final class Game {
     private func refreshGuide(rewound: Bool = false) {
         guard guided else { return }
         if rewound {
-            guidedSolve = guideHistory[journal.cursor] ?? GuidedSolve()
+            planner = guideHistory[journal.cursor] ?? GuidedSolve()
         } else {
-            guideHistory[journal.cursor] = guidedSolve
+            guideHistory[journal.cursor] = planner
         }
-        let position = GuidedSolve.Position(values: values, notes: notes, ruledOut: journal.ruledOut, everNoted: journal.everNoted,
-                                            givens: givens, solution: solution)
-        guard !isComplete, let m = guidedSolve.next(position, solver: hintSolver(.fullNotes), level: techniqueLevel ?? .beginner1) else {
+        guard !isComplete, let m = nextMove() else {
             guidedMove = nil
             guidedGestures = []
             guidedHold = false
             return
         }
-        // A move part done keeps its gestures, less the cells done, and its drawing.
-        if let old = guidedMove, m.continues(old) {
-            guidedMove = m
-            guidedGestures = GuidedSolve.trim(guidedGestures, to: m.cells)
-        } else {
-            guidedMove = m
-            guidedMoveCount += 1
-            guidedGestures = GuidedSolve.gestures(m, values: values, notes: notes, skipsClashes: rules.skipClashingNotes, drags: Prefs.dragNotes)
-        }
+        // A move part done keeps its drawing, and its gestures less the cells done, until its next digit.
+        let old = guidedMove, continues = old.map(m.continues) ?? false
+        guidedMove = m
+        if !continues { guidedMoveCount += 1 }
+        guidedGestures = continues && old?.digit == m.digit
+            ? GuidedSolve.trim(guidedGestures, to: m.cells)
+            : GuidedSolve.gestures(m, values: values, notes: notes, skipsClashes: rules.skipClashingNotes, drags: Prefs.dragNotes)
         guidedHold = m.kind == .place && usesSmartPad
             && !SmartEntry.isProven(m.digit, at: m.cells[0], values: values, notes: notes, ruledOut: journal.ruledOut,
                                     declined: journal.declined, logic: rules.smartLogic)
         armGuide(m)
+    }
+
+    /// The planner's next move on the board as it is.
+    private func nextMove(near: Int? = nil) -> GuideMove? {
+        planner.next(journal, givens: givens, solution: solution, solver: hintSolver(.fullNotes), level: techniqueLevel ?? .beginner1, near: near)
     }
 
     /// Arms the move's digit as its pad key would: a digit for a placement (or for taking a wrong one

@@ -355,6 +355,13 @@ public struct ClashingNotes: Sendable, Equatable {
         self.house = house
     }
 
+    /// Why, for the guide: "Row 1 already has a 5 in r1c3."
+    var reason: String {
+        let name = Geometry.houseName(house), others = notes.count - 1
+        return "\(name.sentenceCase) already has a \(note.digit) in \(Geometry.cellName(placed))."
+            + (others == 0 ? "" : others == 1 ? " 1 other note clashes too." : " \(others) other notes clash too.")
+    }
+
     /// Text for a hint level. There's no technique to name, so `.technique` reads like `.nudge`.
     public func hintText(_ level: HintLevel) -> String {
         let houseName = Geometry.houseName(house)
@@ -366,7 +373,7 @@ public struct ClashingNotes: Sendable, Equatable {
         case .region:
             return "Look at \(houseName). One of its notes is a digit already placed there."
         case .pattern:
-            return "Look at the \(note.digit) noted in \(Geometry.cellName(note.cell)). \(houseName.prefix(1).uppercased() + houseName.dropFirst()) already has a \(note.digit)."
+            return "Look at the \(note.digit) noted in \(Geometry.cellName(note.cell)). \(houseName.sentenceCase) already has a \(note.digit)."
         case .answer:
             let main = "The \(note.digit) noted in \(Geometry.cellName(note.cell)) can't go there: \(Geometry.cellName(placed)) in \(houseName) already holds a \(note.digit)."
             let others = notes.count - 1
@@ -480,7 +487,7 @@ extension Step {
     /// Text for a given hint level. `instances` is how many places the technique applies
     /// (`Hint.step`); when it's more than one, the nudge and technique levels say so.
     public func hintText(_ level: HintLevel, instances: Int = 1) -> String {
-        let tier = difficulty.name.lowercased()
+        let tier = difficulty.name.lowercased(), aTier = difficulty.article
         switch level {
         case .nudge where instances > 1:
             return placements.isEmpty
@@ -490,8 +497,8 @@ extension Step {
             return "Try \(technique.name). There are \(instances). \(technique.summary)"
         case .nudge:
             return placements.isEmpty
-                ? "You can remove a note. Look for a \(tier) move."
-                : "You can place a digit. Look for a \(tier) move."
+                ? "You can remove a note. Look for \(aTier) move."
+                : "You can place a digit. Look for \(aTier) move."
         case .technique:
             return "Try \(technique.name). \(technique.summary)"
         case .region:
@@ -524,9 +531,13 @@ extension Step {
         return "Note \(UnfinishedNotes.list(parts))."
     }
 
-    /// Explains the dashed ghost notes the board draws for `Highlight.Role.ghost` highlights.
-    var ghostNote: String {
-        let n = highlights.filter { $0.role == .ghost }.count
+    var ghostNote: String { Highlight.ghostNote(highlights) }
+}
+
+extension Highlight {
+    /// Explains the dashed ghost notes the board draws for `Role.ghost` highlights.
+    static func ghostNote(_ highlights: [Highlight]) -> String {
+        let n = highlights.count { $0.role == .ghost }
         if n == 0 { return "" }
         return n == 1 ? " The dashed note is a candidate that's gone from its cell but still counts."
             : " The dashed notes are candidates that are gone from their cells but still count."

@@ -20,6 +20,14 @@ public struct BoardReading: Sendable {
         case confined(house: Int, to: Int, cells: [Int])
         /// `cells` hold `digits` in `house`: nothing else goes there, and they go nowhere else in it.
         case subset(house: Int, cells: [Int], digits: DigitMask)
+
+        /// The house to look at to see it.
+        var houses: [Int] {
+            switch self {
+            case .placed(_, let h), .confined(let h, _, _), .subset(let h, _, _): [h]
+            case .crossedOut: []
+            }
+        }
     }
 
     public let values: [UInt8]
@@ -30,9 +38,13 @@ public struct BoardReading: Sendable {
     public private(set) var stale: [Candidate] = []
     private var reasons = [Reason?](repeating: nil, count: 81 * 10)
 
-    /// - Parameter ruledOut: the notes crossed out of each cell (`Journal.ruledOut`).
-    public init(values: [UInt8], notes: [DigitMask], ruledOut: [DigitMask]) {
-        self.values = values; self.notes = notes
+    private let largest: Int
+
+    /// - Parameters:
+    ///   - ruledOut: the notes crossed out of each cell (`Journal.ruledOut`).
+    ///   - largest: the most cells in a pattern the player knows to look for (0: no patterns).
+    public init(values: [UInt8], notes: [DigitMask], ruledOut: [DigitMask], largest: Int = 4) {
+        self.values = values; self.notes = notes; self.largest = largest
         candidates = values.map { $0 == 0 ? Mask.all : 0 }
         for c in 0..<81 where values[c] == 0 {
             for h in Geometry.housesOfCell[c] {
@@ -40,7 +52,7 @@ public struct BoardReading: Sendable {
             }
             for d in Mask.digits(ruledOut[c]) { cross(d, c, .crossedOut) }
         }
-        var news = true
+        var news = largest > 0
         while news {
             news = confine()
             if !news { news = subsets() }
@@ -101,7 +113,7 @@ public struct BoardReading: Sendable {
     /// Pairs everywhere, then triples, then quads: the next one that rules something out.
     private mutating func subsets() -> Bool {
         guard stale.isEmpty else { return false }
-        for size in 2...4 {
+        for size in 2...largest {
             for h in Array(18..<27) + Array(0..<18) {
                 let house = Geometry.houses[h]
                 // Hidden: digits with only these cells left. Naked: cells with only these digits left.
@@ -135,7 +147,7 @@ public struct BoardReading: Sendable {
             switch r {
             case .placed, .crossedOut: nil
             case .confined(let h, let to, let cells):
-                "\(sentence(Geometry.houseName(h)))'s \(digit(of: r, in: out)) is in \(PairSingle.or(cells.map(Geometry.cellName))), \(cells.count == 2 ? "both" : "all") in \(Geometry.houseName(to))."
+                "\(Geometry.houseName(h).sentenceCase)'s \(digit(of: r, in: out)) is in \(PairSingle.or(cells.map(Geometry.cellName))), \(cells.count == 2 ? "both" : "all") in \(Geometry.houseName(to))."
             case .subset(let h, let cells, let ds):
                 "\(UnfinishedNotes.list(cells.map(Geometry.cellName))) hold \(Geometry.houseName(h))'s \(UnfinishedNotes.list(Mask.digits(ds).map(String.init)))."
             }
@@ -143,7 +155,6 @@ public struct BoardReading: Sendable {
     }
 
     private func digit(of r: Reason, in out: [Candidate]) -> Int { out.first { reason($0) == r }!.digit }
-    private func sentence(_ s: String) -> String { s.prefix(1).uppercased() + s.dropFirst() }
 
     /// The same reasons drawn: one ray for each, across the cells it rules out.
     public func rays(_ out: [Candidate]) -> [GuideRay] {
