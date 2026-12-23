@@ -23,7 +23,10 @@ The banner code is done (`App/Shared/Ads.swift`, `App/Game/AdBanner.swift`). Rel
 
 ## Mac App Store release
 
-0.1 and 0.2 shipped for iOS only. Mac build 22 (0.1) was archived the same night but not uploaded: the export failed because Xcode's saved Apple ID sign-in had expired ("missing Xcode-Token"; sign in again in Xcode → Settings → Accounts). That archive is out of date now: make a fresh one from the current version. Still to do: a macOS version in App Store Connect (same listing text, minus the ad line: the Mac app has no ads; review notes without the ad prompts), and Mac screenshots (1440×900 or 2880×1800). Capturing them from a script needs the Screen Recording permission for Claude (`screencapture -l <window>` fails without it); then size the window from the app's saved frame and capture like `Design/screenshots/capture.sh`. It's reviewed as its own submission.
+Every build and release is for iOS and macOS from now on (Dec 22, 2026; see CLAUDE.md → Releasing). The nightly uploads both. Mac build 30 (0.2) is in TestFlight and waiting for its first beta review. The macOS 0.2 App Store version is a draft with build 30, the listing text (no ads, subscription or camera) and Mac review notes.
+
+- [ ] **Mac screenshots** (1440×900 or 2880×1800): capturing them from a script needs the Screen Recording permission for Claude (`screencapture` fails without it: System Settings → Privacy & Security → Screen & System Audio Recording). Then size the window from the app's saved frame and capture like `Design/screenshots/capture.sh`.
+- [ ] **Submit macOS 0.2** for review once it has screenshots (ask the user first). It's reviewed as its own submission.
 
 ## Snowdoku Plus
 

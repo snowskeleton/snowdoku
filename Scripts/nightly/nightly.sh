@@ -3,8 +3,8 @@
 # launch.sh (installed by install.sh, run by launchd at 3:00) updates a clone in
 # ~/.snowdoku-nightly/repo to origin/dev and runs this from it.
 #
-# First, if the newest build-<N> tag isn't in App Store Connect (an upload that
-# failed, or a tag pushed by hand), upload it. Then, if dev has commits since
+# First, if the newest build-<N> tag isn't in App Store Connect for iOS or macOS
+# (an upload that failed, or a tag pushed by hand), upload it for those. Then, if dev has commits since
 # the newest build-<N> tag: run the whole test suite
 # (.github/scripts/tests.sh --all), merge the note files added since that tag
 # (.github/scripts/build_notes.py), tag the commit build-<N+1> with them, push
@@ -22,21 +22,28 @@ sha=$(git rev-parse HEAD)
 last=$(git tag -l 'build-*' | grep -E '^build-[0-9]+$' | sort -t- -k2 -n | tail -1)
 set -a; source "$HOME/.config/snowdoku/asc.env"; set +a
 
-# Is build <N> in App Store Connect? 0 yes, 1 no, 2 couldn't tell.
+# Is build <N> in App Store Connect for <IOS|MAC_OS>? 0 yes, 1 no, 2 couldn't tell.
 in_asc() {
   local out
-  out=$(.github/scripts/asc.sh GET "/v1/builds?filter[app]=6839805704&filter[version]=$1&limit=1&fields[builds]=version") || return 2
+  out=$(.github/scripts/asc.sh GET "/v1/builds?filter[app]=6839805704&filter[version]=$1&filter[preReleaseVersion.platform]=$2&limit=1&fields[builds]=version") || return 2
   [[ "$(tail -n1 <<<"$out")" == 200 ]] || return 2
   sed '$d' <<<"$out" | python3 -I -c 'import sys, json; sys.exit(0 if json.load(sys.stdin)["data"] else 1)'
 }
-in_asc "${last#build-}"; case $? in
-  0) ;;
-  1) echo "== $last was never uploaded; uploading it first"
-     git checkout --quiet --detach "$last" || fail "checkout $last"
-     Scripts/nightly/upload.sh "$last" || fail "upload $last"
-     git checkout --quiet --detach "$sha" ;;
-  *) fail "checking App Store Connect for $last" ;;
-esac
+missing=()
+for p in ios macos; do
+  [[ $p == ios ]] && asc_platform=IOS || asc_platform=MAC_OS
+  in_asc "${last#build-}" "$asc_platform"; case $? in
+    0) ;;
+    1) missing+=("$p") ;;
+    *) fail "checking App Store Connect for $last ($p)" ;;
+  esac
+done
+if (( ${#missing[@]} )); then
+  echo "== $last was never uploaded for ${missing[*]}; uploading it first"
+  git checkout --quiet --detach "$last" || fail "checkout $last"
+  Scripts/nightly/upload.sh "$last" "${missing[@]}" || fail "upload $last (${missing[*]})"
+  git checkout --quiet --detach "$sha"
+fi
 
 if [[ -z "$(git rev-list "$last..HEAD")" ]]; then
   status "skipped: no changes on dev since $last"; exit 0

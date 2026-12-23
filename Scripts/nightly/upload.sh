@@ -1,7 +1,8 @@
 #!/bin/bash
-# upload.sh build-<N>: archive the checked-out build-<N> tag for iOS on this
-# Mac, upload it to TestFlight, set What to Test and give it to the external
-# testers. nightly.sh runs it after tagging; it also works by hand, from a
+# upload.sh build-<N> [ios] [macos]: archive the checked-out build-<N> tag for
+# iOS and macOS (both by default) on this Mac, upload each to TestFlight, set
+# What to Test and give it to the external testers. Both platforms share the
+# build number. nightly.sh runs it after tagging; it also works by hand, from a
 # clean checkout at the tag (git checkout build-<N>).
 #
 # The App Store Connect Admin key comes from ~/.config/snowdoku/asc.env
@@ -9,9 +10,12 @@
 # archive signs with this Mac's own development certificate.
 set -euo pipefail
 
-tag="${1:?usage: upload.sh build-<N>}"
+tag="${1:?usage: upload.sh build-<N> [ios] [macos]}"
 build="${tag#build-}"
 [[ "$tag" == build-* && "$build" =~ ^[0-9]+$ ]] || { echo "$tag is not build-<number>" >&2; exit 2; }
+shift
+platforms=("$@"); (( ${#platforms[@]} )) || platforms=(ios macos)
+for p in "${platforms[@]}"; do [[ "$p" == ios || "$p" == macos ]] || { echo "unknown platform $p (ios or macos)" >&2; exit 2; }; done
 
 cd "$(dirname "$0")/../.."
 [[ "$(git rev-parse HEAD)" == "$(git rev-parse "$tag^{commit}")" ]] || { echo "check out $tag first" >&2; exit 2; }
@@ -36,24 +40,36 @@ trap 'bash .github/scripts/revoke-dev-certs.sh || true' EXIT
 python3 -I .github/scripts/compose_notes.py "$tag" > "$work/notes.txt"
 echo "What to Test:"; cat "$work/notes.txt"
 
-echo "== Archive $tag"
-xcodebuild archive -project Snowdoku.xcodeproj -scheme Snowdoku \
-  -destination 'generic/platform=iOS' \
-  -archivePath "$work/Snowdoku.xcarchive" \
-  -derivedDataPath "$HOME/Library/Caches/snowdoku-nightly/archive-dd" \
-  -allowProvisioningUpdates "${key[@]}" \
-  CURRENT_PROJECT_VERSION="$build" > "$work/archive.log" 2>&1 \
-  || { grep -E 'error:' "$work/archive.log" | head -20; echo "archive failed (log: $work/archive.log)"; exit 1; }
+upload() { # upload <ios|macos>
+  local p=$1 dest asc_platform
+  case "$p" in
+    ios) dest='generic/platform=iOS'; asc_platform=IOS ;;
+    macos) dest='generic/platform=macOS'; asc_platform=MAC_OS ;;
+  esac
+  echo "== Archive $tag ($p)"
+  xcodebuild archive -project Snowdoku.xcodeproj -scheme Snowdoku \
+    -destination "$dest" \
+    -archivePath "$work/Snowdoku-$p.xcarchive" \
+    -derivedDataPath "$HOME/Library/Caches/snowdoku-nightly/archive-dd-$p" \
+    -allowProvisioningUpdates "${key[@]}" \
+    CURRENT_PROJECT_VERSION="$build" > "$work/archive-$p.log" 2>&1 \
+    || { grep -E 'error:' "$work/archive-$p.log" | head -20; echo "archive failed (log: $work/archive-$p.log)"; return 1; }
 
-echo "== Upload"
-xcodebuild -exportArchive \
-  -archivePath "$work/Snowdoku.xcarchive" \
-  -exportOptionsPlist ExportOptions.plist \
-  -exportPath "$work/export" \
-  -allowProvisioningUpdates "${key[@]}" > "$work/export.log" 2>&1 \
-  || { grep -E 'error' "$work/export.log" | head -20; echo "upload failed (log: $work/export.log)"; exit 1; }
+  echo "== Upload ($p)"
+  xcodebuild -exportArchive \
+    -archivePath "$work/Snowdoku-$p.xcarchive" \
+    -exportOptionsPlist ExportOptions.plist \
+    -exportPath "$work/export-$p" \
+    -allowProvisioningUpdates "${key[@]}" > "$work/export-$p.log" 2>&1 \
+    || { grep -E 'error' "$work/export-$p.log" | head -20; echo "upload failed (log: $work/export-$p.log)"; return 1; }
 
-echo "== Give it to testers"
-bash .github/scripts/testflight.sh "$build" "$work/notes.txt"
-rm -rf "$work/Snowdoku.xcarchive" "$work/export"
-echo "Uploaded $tag."
+  echo "== Give it to testers ($p)"
+  bash .github/scripts/testflight.sh "$build" "$work/notes.txt" "$asc_platform" || return 1
+  rm -rf "$work/Snowdoku-$p.xcarchive" "$work/export-$p"
+}
+
+# One platform failing doesn't stop the other; the run still fails at the end.
+failed=()
+for p in "${platforms[@]}"; do upload "$p" || failed+=("$p"); done
+(( ${#failed[@]} == 0 )) || { echo "failed: ${failed[*]}" >&2; exit 1; }
+echo "Uploaded $tag (${platforms[*]})."
