@@ -84,7 +84,7 @@ import Testing
         HiddenSubset(size: 2).find(b, &out)
         let step = try #require(out.steps.first { $0.houses == [8] })
         let none = [DigitMask](repeating: 0, count: 81)
-        let d = try #require(GuideDrawing(step, values: b.values, notes: none, ruledOut: none))
+        let d = try #require(GuideDrawing(step, values: b.values, notes: none))
         let others = Set(Geometry.houses[8].filter { b.values[$0] == 0 && $0 != Self.r9c4 && $0 != Self.r9c7 })
         for digit in [4, 5] {
             let rays = d.rays.filter { $0.digits == [digit] }

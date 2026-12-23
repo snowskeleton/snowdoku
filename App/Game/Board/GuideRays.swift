@@ -6,7 +6,6 @@ import SudokuCore
 /// The lines draw out one after another, then stay until the move is made.
 struct GuideRays: View {
     let rays: [GuideRay]
-    let digit: Int
     /// Per cell, whether it holds a digit: the lines pass under them.
     let filled: [Bool]
     /// Per cell, whether it has notes: those get a small X where the digit's note would be.
@@ -19,7 +18,7 @@ struct GuideRays: View {
     @State private var progress = 0.0
 
     var body: some View {
-        RaysCanvas(rays: rays, digit: digit, filled: filled, noted: noted, targets: targets, cell: cell, progress: progress)
+        RaysCanvas(rays: rays, filled: filled, noted: noted, targets: targets, cell: cell, progress: progress)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
             .onAppear {
@@ -46,13 +45,13 @@ struct GuideRays: View {
         }
     }
 
-    /// The notes a ray starts from (box marks, a lock's digits), drawn by `NotesView` in the ray's color.
-    nonisolated static func sourceNotes(_ rays: [GuideRay], digit: Int, values: [UInt8]) -> [Candidate: Color] {
+    /// The notes a ray starts from (a pattern's), drawn by `NotesView` in the ray's color.
+    nonisolated static func sourceNotes(_ rays: [GuideRay], values: [UInt8]) -> [Candidate: Color] {
         var out: [Candidate: Color] = [:]
         for (ray, color) in zip(rays, colors(rays)) {
             guard let color else { continue }
             for c in ray.from where values[c] == 0 {
-                for d in ray.digits.isEmpty ? [digit] : ray.digits { out[Candidate(c, d)] = color }
+                for d in ray.digits { out[Candidate(c, d)] = color }
             }
         }
         return out
@@ -62,7 +61,6 @@ struct GuideRays: View {
 /// The drawing, at `progress`: ray `i` draws over `i * stagger ..< i * stagger + 1`.
 private struct RaysCanvas: View, Animatable {
     let rays: [GuideRay]
-    let digit: Int
     let filled: [Bool]
     let noted: [Bool]
     let targets: Set<Int>

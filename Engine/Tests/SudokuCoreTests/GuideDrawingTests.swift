@@ -15,7 +15,7 @@ import Testing
     func drawing(_ d: Drill) -> (Step, GuideDrawing?)? {
         guard let s = d.step() else { return nil }
         let notes = d.showsNotes ? d.candidates : Array(repeating: 0, count: 81)
-        return (s, GuideDrawing(s, values: d.values.cells, notes: notes, ruledOut: Array(repeating: 0, count: 81)))
+        return (s, GuideDrawing(s, values: d.values.cells, notes: notes))
     }
 
     @Test func singlesCrossOffEveryOtherSpot() throws {

@@ -37,8 +37,7 @@ struct BoardContext {
     var rays: [GuideRay] = []
     /// The notes those rays start from, drawn in their ray's color.
     var rayNotes: [Candidate: Color] = [:]
-    /// The digit the rays are about, and the move's own cells, which get no cross.
-    var rayDigit = 0
+    /// The move's own cells, which get no cross.
     var rayTargets: Set<Int> = []
     /// Guided mode's technique shape (`GuideShapeView`), also drawn for hints and tutorials.
     var shape: GuideShape?
@@ -61,11 +60,10 @@ struct BoardContext {
     }
 
     /// Rays or a shape to draw, and the notes they color.
-    private mutating func draw(rays: [GuideRay], digit: Int, targets: Set<Int>, shape: GuideShape?, values: [UInt8]) {
+    private mutating func draw(rays: [GuideRay], targets: Set<Int>, shape: GuideShape?, values: [UInt8]) {
         self.rays = rays
-        rayDigit = digit
         rayTargets = targets
-        rayNotes = GuideRays.sourceNotes(rays, digit: digit, values: values)
+        rayNotes = GuideRays.sourceNotes(rays, values: values)
         if let shape {
             self.shape = shape
             rayNotes = GuideShapeView.notes(shape)
@@ -77,7 +75,7 @@ struct BoardContext {
     private mutating func adopt(_ d: GuideDrawing, step s: Step, arrows: Bool, values: [UInt8]) {
         let placed = Set(s.placements.map(\.cell))
         hintRoles = hintRoles.filter { d.shape == nil && (s.placements.isEmpty || placed.contains($0.key)) }
-        draw(rays: d.rays, digit: d.digit, targets: Set(s.eliminations.map(\.cell)),
+        draw(rays: d.rays, targets: Set(s.eliminations.map(\.cell)),
              shape: arrows ? d.shape : d.shape?.withoutArrows, values: values)
     }
 
@@ -133,7 +131,7 @@ struct BoardContext {
             }
             links = m.links
             drawingKey = "guided\(game.guidedMoveCount)"
-            draw(rays: m.rays, digit: m.digit, targets: m.kind == .place ? [] : Set(m.cells), shape: m.shape, values: values)
+            draw(rays: m.rays, targets: m.kind == .place ? [] : Set(m.cells), shape: m.shape, values: values)
             return
         }
         if game.hint == nil, let g = game.guide, game.drillState == .searching {
@@ -147,7 +145,7 @@ struct BoardContext {
             links = g.links
             // Drawn the way guided mode draws it, when it has a guide drawing: the pattern framed, with
             // arrows to what it takes out (or a single's reasons crossing cells off).
-            if let d = GuideDrawing(g, values: values, notes: notes, ruledOut: game.journal.ruledOut) {
+            if let d = GuideDrawing(g, values: values, notes: notes) {
                 drawingKey = "tutorial" + g.explanation
                 adopt(d, step: g, arrows: true, values: values)
             }
@@ -186,7 +184,7 @@ struct BoardContext {
             }
             // From the pattern on, drawn the way guided mode draws it: a single's reasons, or the
             // technique's shape (its arrows, which point at what comes out, only with the answer).
-            if h.level >= .pattern, let d = GuideDrawing(s, values: values, notes: notes, ruledOut: game.journal.ruledOut) {
+            if h.level >= .pattern, let d = GuideDrawing(s, values: values, notes: notes) {
                 drawingKey = "hint\(h.level.rawValue)" + s.explanation
                 hintHouses = CellSet()
                 adopt(d, step: s, arrows: h.level >= .answer, values: values)
