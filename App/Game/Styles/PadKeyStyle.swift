@@ -26,7 +26,9 @@ struct PadKeyStyle: ButtonStyle {
             // The glass is the label's own, so the digit sits on it: the panel is a glass container,
             // which draws any other glass over the views in it.
             .modifier(PadKeyGlass(lit: lit, armed: armed))
-            .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.4, bounce: 0.4), value: lit)
+            // It bounces only on the way in: bouncing on the way out, the glass overshoots past
+            // nothing and pops back as a speck in the key's centre before it settles.
+            .animation(reduceMotion ? .easeInOut(duration: 0.2) : lit ? .spring(duration: 0.4, bounce: 0.4) : .smooth(duration: 0.3), value: lit)
         .padKeyBackground(armed: armed && !glass, pressed: configuration.isPressed)
         .contentShape(.rect)
     }
