@@ -211,6 +211,20 @@ import Testing
         Issue.record("no pair")
     }
 
+    /// A note the player worked out and crossed out of a pair or three isn't asked for again.
+    @Test func aCrossedOutNoteIsNotAskedForAgain() throws {
+        let b = try Self.sample().first { $0.level == .easy1 }!
+        var p = Player(b.puzzle, solution: BruteForce.solution(b.puzzle)!)
+        while let m = p.next() {
+            p.perform(m)
+            guard m.kind == .addNotes, let wrong = m.items.first(where: { p.solution[$0.cell] != $0.digit }) else { continue }
+            p.run(.toggleNote(digit: wrong.digit, cell: wrong.cell, kind: .grid, confirms: false), asked: [wrong])
+            #expect(p.next()?.items.contains(wrong) == false)
+            return
+        }
+        Issue.record("no notes")
+    }
+
     /// Taking notes out one at a time: the guide stays on the move until every one is out, even
     /// when an early removal opens up something else, and the move only loses the cells done.
     @Test func removalsAreFinishedFirst() throws {

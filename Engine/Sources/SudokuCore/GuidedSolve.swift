@@ -31,7 +31,7 @@ public struct GuidedSolve: Sendable {
             return m
         }
         let hand = current?.digit
-        current = current?.rest(values: j.values, notes: j.notes)
+        current = current?.rest(j)
         if current != nil { return current }
         // A lesson's solver knows only what's been taught: early on, no pairs.
         let known = Set(solver.strategies.map(\.technique))

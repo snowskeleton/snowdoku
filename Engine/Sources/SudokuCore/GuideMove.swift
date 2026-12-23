@@ -79,8 +79,9 @@ public struct GuideMove: Sendable, Equatable {
     public var isNotes: Bool { kind == .addNotes || kind == .removeNotes }
 
     /// What's left once the player has started it. Nil when it's done, not started, or overtaken: a
-    /// cell to note has been filled, or can't hold the note any more.
-    func rest(values: [UInt8], notes: [DigitMask]) -> GuideMove? {
+    /// cell to note has been filled, can't hold the note any more, or had it crossed out.
+    func rest(_ j: Journal) -> GuideMove? {
+        let values = j.values, notes = j.notes, ruledOut = j.ruledOut
         var m = self
         m.items = items.filter { x in
             switch kind {
@@ -91,7 +92,9 @@ public struct GuideMove: Sendable, Equatable {
             }
         }
         m.isPartDone = isPartDone || m.items.count < items.count
-        let overtaken = kind == .addNotes && items.contains { values[$0.cell] != 0 || BoardRules.candidates(at: $0.cell, values) & Mask.bit($0.digit) == 0 }
+        let overtaken = kind == .addNotes && items.contains {
+            values[$0.cell] != 0 || BoardRules.candidates(at: $0.cell, values) & ~(ruledOut[$0.cell] & ~notes[$0.cell]) & Mask.bit($0.digit) == 0
+        }
         return m.items.isEmpty || !m.isPartDone || overtaken ? nil : m
     }
 
