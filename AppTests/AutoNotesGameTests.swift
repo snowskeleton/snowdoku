@@ -3,8 +3,8 @@ import Testing
 import SudokuCore
 @testable import Snowdoku
 
-/// The Auto note style centers a cell's notes only when they're locked: a naked single, pair,
-/// triple or quad in one of its houses.
+/// The Auto note style centers a cell's notes only when they're locked: a naked single, pair
+/// or triple in one of its houses.
 @MainActor @Suite(.serialized) struct AutoNotesGameTests {
     static func cell(_ r: Int, _ c: Int) -> Int { (r - 1) * 9 + c - 1 }
 
