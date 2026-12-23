@@ -96,12 +96,36 @@ public enum HintEngine {
                let full = UnfinishedNotes(needing: s, notes: notes, candidates: board.candidates) {
                 return .unfinishedNotes(full)
             }
-            return instances(of: s, board, solver: solver, near: near)
+            let hint = instances(of: s, board, solver: solver, near: near)
+            if method == .snyder, let notes, case .step(var step, let n) = hint {
+                step.notesToWrite = Self.notesToWrite(for: step, values: values, notes: notes)
+                return .step(step, instances: n)
+            }
+            return hint
         }
         let c = board.emptyCells.min { board.candidates[$0].nonzeroBitCount < board.candidates[$1].nonzeroBitCount }!
         return .step(Step(.bruteForce, placements: [Candidate(c, solution[c])], houses: Geometry.housesOfCell[c],
                           highlights: [Highlight(c, solution[c], .pattern)],
                           explanation: "No technique works here. \(Geometry.cellName(c)) is \(solution[c])."), instances: 1)
+    }
+
+    /// The notes a Snyder player needs to see `step` and hasn't written (`Step.notesToWrite`). A
+    /// hidden subset is seen from its digits' spots, Pointing from its digit's marks, and a Pair
+    /// Single from the marks that block its house. Claiming is seen along its line, not from notes.
+    static func notesToWrite(for step: Step, values: [UInt8], notes: [DigitMask]) -> [Candidate] {
+        let role: Highlight.Role
+        switch step.technique {
+        case .hiddenPair, .hiddenTriple, .pointing: role = .pattern
+        case .pairSingleBox, .pairSingleLine: role = .secondary
+        default: return []
+        }
+        var out: [Candidate] = []
+        for h in step.highlights where h.role == role && h.digit != 0 && values[h.cell] == 0
+            && notes[h.cell] & Mask.bit(h.digit) == 0 {
+            let c = Candidate(h.cell, h.digit)
+            if !out.contains(c) { out.append(c) }
+        }
+        return out
     }
 
     /// Whether `s` is a Pair Single whose house already has its digit noted outside the target.
@@ -387,16 +411,21 @@ public struct UnfinishedNotes: Sendable, Equatable {
     }
 
     /// Snyder mode's switch to full notes: the next move is `step`, outside the Snyder toolkit, and
-    /// some cell of its pattern isn't noted in full. Points at the box with the most such cells (the
-    /// one nearest the top left on a tie), and adds every candidate missing there. Nil when every
-    /// cell the step needs is already noted in full.
+    /// some cell of its pattern isn't noted in full. Points at the box, of those the move needs,
+    /// with the fewest candidates to add (then the most of the move's cells, then the one nearest
+    /// the top left), and adds every candidate missing there. A nearly full box is quick to note
+    /// in full, and its lists show subsets at a glance. Nil when every cell the step needs is
+    /// already noted in full.
     init?(needing step: Step, notes: [DigitMask], candidates: [DigitMask]) {
         // The pattern's cells, not the targets: a note never written needs no removing.
         let involved = Set(step.highlights.filter { $0.digit != 0 }.map(\.cell))
         let short = involved.filter { candidates[$0] & ~notes[$0] != 0 }.sorted()
         guard !short.isEmpty else { return nil }
         let byBox = Dictionary(grouping: short) { Geometry.boxOf[$0] }
-        let box = byBox.keys.min { (byBox[$0]!.count, -$0) > (byBox[$1]!.count, -$1) }!
+        func toAdd(_ b: Int) -> Int {
+            Geometry.houses[18 + b].reduce(0) { $0 + (candidates[$1] & ~notes[$1]).nonzeroBitCount }
+        }
+        let box = byBox.keys.min { (toAdd($0), -byBox[$0]!.count, $0) < (toAdd($1), -byBox[$1]!.count, $1) }!
         afterPairs = true
         self.box = 18 + box
         cells = Geometry.houses[18 + box].filter { candidates[$0] & ~notes[$0] != 0 }
@@ -468,12 +497,31 @@ extension Step {
         case .region:
             let hs = houses.isEmpty ? Geometry.sharedHouses(patternCells.array) : houses
             if hs.isEmpty { return "Look around \(Geometry.cellsName(patternCells.array.prefix(3)))." }
-            return "Look at \(Array(Set(hs)).sorted().map(Geometry.houseName).joined(separator: ", "))." + ghostNote
+            let unwritten = notesToWrite.isEmpty ? "" : " It needs candidates you haven't noted."
+            return "Look at \(Array(Set(hs)).sorted().map(Geometry.houseName).joined(separator: ", "))." + unwritten + ghostNote
         case .pattern:
-            return "Look at these cells: \(Geometry.cellsName(patternCells.array))." + ghostNote
+            if notesToWrite.isEmpty { return "Look at these cells: \(Geometry.cellsName(patternCells.array))." + ghostNote }
+            let rest = patternCells.array.filter { c in !notesToWrite.contains { $0.cell == c } }
+            return notesToWriteText + (rest.isEmpty ? "" : " Then look at \(UnfinishedNotes.list(rest.map(Geometry.cellName))).") + ghostNote
         case .answer:
             return explanation
         }
+    }
+
+    /// Asks for `notesToWrite`, digits with the same cells together: "Note the 1 in r1c4 and r1c5,
+    /// and the 6 and 7 in r1c4, r1c5, and r2c4."
+    var notesToWriteText: String {
+        if notesToWrite.isEmpty { return "" }
+        var groups: [(cells: [Int], digits: [Int])] = []
+        for d in Array(Set(notesToWrite.map(\.digit))).sorted() {
+            let cells = notesToWrite.filter { $0.digit == d }.map(\.cell).sorted()
+            if let i = groups.firstIndex(where: { $0.cells == cells }) { groups[i].digits.append(d) }
+            else { groups.append((cells, [d])) }
+        }
+        let parts = groups.map { g in
+            "the \(UnfinishedNotes.list(g.digits.map(String.init))) in \(UnfinishedNotes.list(g.cells.map(Geometry.cellName)))"
+        }
+        return "Note \(UnfinishedNotes.list(parts))."
     }
 
     /// Explains the dashed ghost notes the board draws for `Highlight.Role.ghost` highlights.
