@@ -115,6 +115,39 @@ import Testing
         #expect(locked[r7c8] == pair && locked[r9c8] == pair)
     }
 
+    /// A cell's list ("38": this cell is a 3 or an 8) whose 8 is noted nowhere else in the box isn't
+    /// a box mark. A real mark covers two or three cells; with one spot the player would place it.
+    /// It once read as "the box's 8 is here", so the hint called the real 8's cell a missing note.
+    @Test func aCellListIsNotABoxMark() throws {
+        let g = try #require(Grid(classic))
+        let sol = try #require(BruteForce.solution(g))
+        let board = Board(g)
+        // A cell, and two of its candidates whose answer is elsewhere and which have other spots in its box.
+        var found: (cell: Int, d: Int, e: Int)?
+        search: for c in board.emptyCells {
+            let box = 18 + Geometry.boxOf[c]
+            let ds = Mask.digits(board.candidates[c]).filter { $0 != sol[c] && board.positions($0, box).count >= 2 }
+            if ds.count >= 2 { found = (c, ds[0], ds[1]); break search }
+        }
+        let (c, d, e) = try #require(found)
+        var notes = [DigitMask](repeating: 0, count: 81)
+        notes[c] = Mask.bit(d) | Mask.bit(e)
+        let read = HintEngine.snyderCandidates(values: g.cells, notes: notes, ruledOut: nil)
+        for other in board.positions(d, 18 + Geometry.boxOf[c]) { #expect(read[other] & Mask.bit(d) != 0) }
+        #expect(HintEngine.snyderMissing(values: g.cells, notes: notes, ruledOut: nil, solution: sol).isEmpty)
+        let hint = HintEngine.hint(values: g.cells, notes: notes, everNoted: notes, ruledOut: nil,
+                                   givens: board.givens, solution: sol, method: .snyder)
+        if case .missingCandidates(let m) = hint { Issue.record("asked for missing notes \(m)") }
+        // What's left of a mark is still one: with d crossed out of another cell of the box, the
+        // lone d says the box's d is here.
+        let box = Geometry.houses[18 + Geometry.boxOf[c]]
+        let other = try #require(board.positions(d, 18 + Geometry.boxOf[c]).first { $0 != c })
+        var ruledOut = [DigitMask](repeating: 0, count: 81)
+        ruledOut[other] = Mask.bit(d)
+        let remnant = HintEngine.snyderCandidates(values: g.cells, notes: notes, ruledOut: ruledOut)
+        #expect(box.allSatisfy { $0 == c || remnant[$0] & Mask.bit(d) == 0 })
+    }
+
     /// Snyder mode, where the next move is outside the Snyder toolkit: the hint asks for full notes
     /// in the box the move needs. Once that's done, it gives the move.
     /// A Pair Single where the player already noted the digit's spots is Pointing on their board:
@@ -178,6 +211,47 @@ import Testing
             }
         }
         #expect(checked == 5)
+    }
+
+    /// A Snyder hint for a move seen from notes the player hasn't written (a hidden subset's digits,
+    /// Pointing's marks, a Pair Single's blocking marks) asks for those notes at the pattern level,
+    /// and stops asking once they're written. Full notes never ask.
+    @Test func hintsAskForTheNotesTheMoveNeeds() throws {
+        var rng = SplitMix64(seed: 12)
+        var seen: Set<Technique> = []
+        let none = [DigitMask](repeating: 0, count: 81)
+        for _ in 0..<80 where seen.count < 4 {
+            let (p, sol) = Generator.makePuzzle(using: &rng)
+            let level = Rater.rate(p, solution: sol).techniqueLevel
+            var board = Board(p)
+            while !board.isSolved, let step = HumanSolver().nextStep(board, level: level) {
+                // Only positions reached by placements, so no notes is an honest Snyder board.
+                guard step.eliminations.isEmpty || [.hiddenPair, .hiddenTriple, .pointing].contains(step.technique) else { break }
+                let hint = HintEngine.hint(values: board.values, notes: none, everNoted: none, ruledOut: none,
+                                           givens: board.givens, solution: sol, method: .snyder, level: level)
+                if case .step(let s, _) = hint, !s.notesToWrite.isEmpty {
+                    seen.insert(s.technique)
+                    #expect(s.hintText(.pattern).hasPrefix("Note the "), "\(s.hintText(.pattern))")
+                    #expect(s.hintText(.region).contains("haven't noted"))
+                    #expect(s.notesToWrite.allSatisfy { board.has($0.cell, $0.digit) })
+                    var notes = none
+                    for c in s.notesToWrite { notes[c.cell] |= Mask.bit(c.digit) }
+                    if case .step(let again, _) = HintEngine.hint(values: board.values, notes: notes, everNoted: notes, ruledOut: none,
+                                                                   givens: board.givens, solution: sol, method: .snyder, level: level) {
+                        #expect(again.notesToWrite.isEmpty || again.technique != s.technique || again.patternCells != s.patternCells,
+                                "\(again.hintText(.pattern))")
+                    }
+                    if case .step(let full, _) = HintEngine.hint(values: board.values, notes: board.candidates, everNoted: board.candidates,
+                                                                  givens: board.givens, solution: sol, method: .fullNotes, level: level) {
+                        #expect(full.notesToWrite.isEmpty)
+                    }
+                }
+                if !step.eliminations.isEmpty { break }
+                board.apply(step)
+            }
+        }
+        #expect(seen.contains(.pairSingleBox) || seen.contains(.pairSingleLine), "\(seen)")
+        #expect(seen.count >= 2, "\(seen)")
     }
 
     /// Smart Entry enters a Pair Single once the player has noted its pairs, and not before: the
