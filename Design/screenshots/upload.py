@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Uploads the screenshots capture.sh made to the App Store version being prepared (en-US), replacing what's there.
+"""Uploads the screenshots capture.sh (and capture-mac.sh) made to the App Store version being prepared (en-US),
+replacing what's there. iPhone and iPad shots go to the iOS version, Mac shots to the macOS version.
 
     Design/screenshots/upload.py            # every device in .build/screenshots/raw
     Design/screenshots/upload.py iphone     # one device
+    Design/screenshots/upload.py mac        # the Mac's, from capture-mac.sh
 
 Authenticates with the App Store Connect API through the `asc` helper (`asc token` prints a JWT; set ASC to its path
 if it isn't at the default). Only a version that hasn't been submitted can be changed; the script refuses otherwise.
@@ -22,8 +24,9 @@ LOCALE = "en-US"
 API = "https://api.appstoreconnect.apple.com"
 ROOT = Path(__file__).resolve().parents[2]
 RAW = ROOT / ".build/screenshots/raw"
-# capture.sh's devices → App Store Connect's screenshot slots (6.9" iPhone, 13" iPad).
-DISPLAY_TYPES = {"iphone": "APP_IPHONE_67", "ipad": "APP_IPAD_PRO_3GEN_129"}
+# capture.sh's devices → App Store Connect's screenshot slots (6.9" iPhone, 13" iPad, Mac), and their platform.
+DISPLAY_TYPES = {"iphone": "APP_IPHONE_67", "ipad": "APP_IPAD_PRO_3GEN_129", "mac": "APP_DESKTOP"}
+PLATFORMS = {"iphone": "IOS", "ipad": "IOS", "mac": "MAC_OS"}
 EDITABLE = {"PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED"}
 
 _token = None
@@ -49,18 +52,18 @@ def call(method, path, body=None):
         sys.exit(f"{method} {path}: {e.code} {e.read().decode()}")
 
 
-def localization():
-    versions = call("GET", f"/v1/apps/{APP_ID}/appStoreVersions?filter[platform]=IOS"
+def localization(platform):
+    versions = call("GET", f"/v1/apps/{APP_ID}/appStoreVersions?filter[platform]={platform}"
                            "&fields[appStoreVersions]=versionString,appStoreState")["data"]
     editable = [v for v in versions if v["attributes"]["appStoreState"] in EDITABLE]
     if not editable:
-        sys.exit("No iOS version is being prepared; screenshots of a submitted version can't change.")
+        sys.exit(f"No {platform} version is being prepared; screenshots of a submitted version can't change.")
     v = editable[0]
     locs = call("GET", f"/v1/appStoreVersions/{v['id']}/appStoreVersionLocalizations")["data"]
     loc = next((l for l in locs if l["attributes"]["locale"] == LOCALE), None)
     if not loc:
         sys.exit(f"Version {v['attributes']['versionString']} has no {LOCALE} localization.")
-    print(f"Version {v['attributes']['versionString']} ({v['attributes']['appStoreState']}), {LOCALE}")
+    print(f"{platform} version {v['attributes']['versionString']} ({v['attributes']['appStoreState']}), {LOCALE}")
     return loc["id"]
 
 
@@ -111,8 +114,12 @@ def wait_until_processed(ids):
 
 def main():
     devices = sys.argv[1:] or [d for d in DISPLAY_TYPES if (RAW / d).is_dir()]
-    loc_id = localization()
+    locs = {}
     for device in devices:
+        platform = PLATFORMS[device]
+        if platform not in locs:
+            locs[platform] = localization(platform)
+        loc_id = locs[platform]
         files = sorted((RAW / device).glob("*.png"))
         if not files:
             sys.exit(f"No screenshots in {RAW / device}; run capture.sh first.")

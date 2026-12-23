@@ -23,9 +23,9 @@ The banner code is done (`App/Shared/Ads.swift`, `App/Game/AdBanner.swift`). Rel
 
 ## Mac App Store release
 
-Every build and release is for iOS and macOS from now on (Dec 22, 2026; see CLAUDE.md → Releasing). The nightly uploads both. Mac build 30 (0.2) is in TestFlight and waiting for its first beta review. The macOS 0.2 App Store version is a draft with build 30, the listing text (no ads, subscription or camera) and Mac review notes.
+Every build and release is for iOS and macOS from now on (Dec 22, 2026; see CLAUDE.md → Releasing). The nightly uploads both. Mac build 30 (0.2) is in TestFlight and waiting for its first beta review. The macOS 0.2 App Store version is a draft with build 30, the listing text (no ads, subscription or camera), Mac review notes and screenshots.
 
-- [ ] **Mac screenshots** (1440×900 or 2880×1800): capturing them from a script needs the Screen Recording permission for Claude (`screencapture` fails without it: System Settings → Privacy & Security → Screen & System Audio Recording). Then size the window from the app's saved frame and capture like `Design/screenshots/capture.sh`.
+- [x] **Mac screenshots** (Dec 22, 2026): the ten scenes, 2880×1800, on the macOS 0.2 version (`capture-mac.sh`, `upload.py mac`). In shots 1, 2, 3 and 7 the hint or guide panel covers the lower rows of keys, with the key tops showing around it (the same overlap as the Duo in landscape), and on shot 6 the line above the technique's details is cut off under the toolbar. That's how the app looks today; retake them once the layout is fixed.
 - [ ] **Submit macOS 0.2** for review once it has screenshots (ask the user first). It's reviewed as its own submission.
 
 ## Snowdoku Plus
