@@ -39,6 +39,9 @@ private struct BannerContainer: UIViewRepresentable {
         let banner = BannerView(adSize: size)
         banner.adUnitID = Ads.bannerUnitID
         banner.delegate = context.coordinator
+        banner.paidEventHandler = { [weak banner] value in
+            if let banner { AdIncome.earned(banner, value) }
+        }
         banner.load(Request())
         return banner
     }
@@ -48,7 +51,18 @@ private struct BannerContainer: UIViewRepresentable {
     final class Coordinator: NSObject, BannerViewDelegate {
         let onLoad: () -> Void
         init(onLoad: @escaping () -> Void) { self.onLoad = onLoad }
-        func bannerViewDidReceiveAd(_ bannerView: BannerView) { onLoad() }
+
+        func bannerViewDidReceiveAd(_ bannerView: BannerView) {
+            AdIncome.loaded(bannerView)
+            onLoad()
+        }
+
+        func bannerView(_ bannerView: BannerView, didFailToReceiveAdWithError error: any Error) {
+            AdIncome.failed(bannerView, error)
+        }
+
+        func bannerViewDidRecordImpression(_ bannerView: BannerView) { AdIncome.displayed(bannerView) }
+        func bannerViewDidRecordClick(_ bannerView: BannerView) { AdIncome.opened(bannerView) }
     }
 }
 #endif

@@ -15,6 +15,15 @@ The banner code is done (`App/Shared/Ads.swift`, `App/Game/AdBanner.swift`). Rel
 - [x] **App Store Connect → App Privacy:** add the data Google collects (identifiers, usage data, coarse location, used for third-party advertising and tracking). The API can't edit these answers.
 - [x] **Check on a real device** on a network without an ad-blocking DNS (the home network blocks Google's ad hosts).
 
+## Ad income and Apple Ads (0.3)
+
+The app sends RevenueCat Apple's install token (`Plus.start`) and each banner's income (`App/Shared/AdIncome.swift`). RevenueCat needs these switched on by hand:
+
+- [ ] **RevenueCat → Integrations → Apple AdServices:** add it. For an Apple Ads Advanced account, also Sign in with Apple in its Advanced section, or campaign names are missing.
+- [ ] **RevenueCat → Ads:** opt in. To check it works, turn on Sandbox data there after playing a Debug or TestFlight build.
+- [ ] **AdMob → Settings:** turn on Impression-level ad revenue.
+- [ ] **App Store Connect → App Privacy:** check that Advertising Data is listed with the purpose Analytics, before 0.3 goes to review.
+
 ## App Store releases (iOS)
 
 - **0.1:** build 22, tagged `v0.1`, released Dec 2026.

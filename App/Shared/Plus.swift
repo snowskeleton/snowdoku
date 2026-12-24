@@ -46,6 +46,9 @@ final class Plus {
         let key = Bundle.main.object(forInfoDictionaryKey: "SnowdokuRevenueCatKey") as? String ?? ""
         Purchases.logLevel = .warn
         Purchases.configure(withAPIKey: key)
+        // Which Apple Ads campaign and keyword an install came from, if any. Apple's token for this needs no
+        // tracking permission; RevenueCat sends it once per install.
+        Purchases.shared.attribution.enableAdServicesAttributionTokenCollection()
         // The stream only repeats what RevenueCat already knows; on a first launch that's nothing, so ask too.
         Task { await refresh() }
         Task {
