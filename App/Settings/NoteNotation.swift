@@ -1,8 +1,9 @@
 import Foundation
 import SudokuCore
 
-/// The notation for notes that don't come from the one-pad Notes / Center keys: the two-pad notes
-/// pad, Shift (keyboard and click) and Fill.
+/// The notation for notes that don't come from the one-pad Notes / Center keys: Smart Entry's, the
+/// two-pad notes pad's, Shift's (keyboard and click) and Fill's. Changing it redraws the Auto notes
+/// already on the board (`Game.drawsCentered`), which are all of Smart Entry's.
 enum NoteNotation: String, CaseIterable, Identifiable {
     /// Always the 3x3 grid; centered notes only from the Center key.
     case manual

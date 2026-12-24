@@ -6,6 +6,7 @@ struct BoardView: View {
     @Environment(\.colorScheme) private var colorScheme
     @AppStorage("mistakeMode") private var mistakeMode: MistakeMode = .conflicts
     @AppStorage("showNoteMistakes") private var showNoteMistakes = true
+    @AppStorage("noteNotation") private var notation: NoteNotation = .standard
     @AppStorage("highlightSame") private var highlightSame = true
     @AppStorage("highlightNotes") private var highlightNotes = true
     @AppStorage("highlightPeers") private var highlightPeers = true
@@ -25,8 +26,8 @@ struct BoardView: View {
     #endif
 
     var body: some View {
-        let ctx = BoardContext(game: game, mistakeMode: mistakeMode, showNoteMistakes: showNoteMistakes, highlightSame: highlightSame,
-                               highlightNotes: highlightNotes, highlightPeers: highlightPeers, glass: glass)
+        let ctx = BoardContext(game: game, mistakeMode: mistakeMode, showNoteMistakes: showNoteMistakes, notation: notation,
+                               highlightSame: highlightSame, highlightNotes: highlightNotes, highlightPeers: highlightPeers, glass: glass)
         GeometryReader { geo in
             let side = min(geo.size.width, geo.size.height)
             let cell = side / 9

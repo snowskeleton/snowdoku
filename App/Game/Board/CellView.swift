@@ -128,7 +128,7 @@ struct CellView: View {
     func base(_ pos: String, _ v: Int) -> String {
         if v != 0 { return "\(pos), \(v)\(game.isGiven(cell) ? ", given" : "")\(isMarkedWrong ? ", mistake" : "")" }
         let n = Mask.digits(game.notes[cell])
-        let kind = game.drawsCentered(cell) ? "centered notes" : "notes"
+        let kind = game.drawsCentered(cell, ctx.notation) ? "centered notes" : "notes"
         if n.isEmpty { return "\(pos), empty" }
         let clashing = Mask.digits(ctx.clashingNotes[cell])
         let mistakes = clashing.isEmpty ? "" : ", mistake \(clashing.map(String.init).joined(separator: " "))"

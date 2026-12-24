@@ -38,6 +38,15 @@ struct EntrySettingsView: View {
         }
     }
 
+    /// Only the mode switch has a Center key.
+    var noteStyleFooter: String {
+        switch (noteNotation, style.wrappedValue) {
+        case (.auto, _): "Pairs and triples sit in the middle. Other notes go in a grid."
+        case (.manual, .modeSwitch): "Notes always go in a grid. A Center key puts them in the middle."
+        case (.manual, _): "Notes always go in a grid."
+        }
+    }
+
     var body: some View {
         GlassPage(spacing: 24) {
             GlassSection(title: "Number pad", footer: styleFooter) {
@@ -67,9 +76,7 @@ struct EntrySettingsView: View {
             //     .glassRow()
             // }
 
-            GlassSection(title: "Notes", footer: noteNotation == .auto
-                         ? "Pairs and triples sit in the middle. Other notes go in a grid."
-                         : "Notes always go in a grid. A Center key puts them in the middle.") {
+            GlassSection(title: "Notes", footer: noteStyleFooter) {
                 LabeledContent("Note style") {
                     Picker("Note style", selection: $noteNotation) {
                         ForEach(NoteNotation.allCases) { Text($0.label).tag($0) }
