@@ -43,13 +43,7 @@ struct GlassTiles: View, Animatable {
                 .drawingGroup()
             }
             .shadow(color: .black.opacity(colorScheme == .dark ? 0.5 : 0.18), radius: 3, y: 1.5)
-            // A piece going away whole fades over the last of its shrinking. One that keeps any full
-            // cell stays opaque, so there only the shape takes the leaving cells away.
-            .opacity(min(max(presence.values.max() ?? 0, 0) / Self.fadesBelow, 1))
     }
-
-    /// The size, as a share of a cell, below which a piece's largest cell fades it out.
-    static let fadesBelow = 0.3
 }
 
 /// A path already worked out, as a shape.
