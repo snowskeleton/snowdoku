@@ -79,14 +79,25 @@ final class GameCenter: NSObject {
         isAuthenticated = ok
         guard ok else {
             log("not signed in: \(error?.localizedDescription ?? "no player")")
-            // Declining to sign in is the player's choice, not a failure.
-            if let error, (error as? GKError)?.code != .cancelled { Metrics.error(error) }
+            if let error, Self.isFailure(error) { Metrics.error(error) }
             return
         }
         if #available(iOS 26, macOS 26, *) { GKLocalPlayer.local.register(GameActivityListener.shared) }
         if let campaign { reportCampaign(campaign) }
         if let stats { reportStats(stats) }
     }
+
+    /// Whether an error is worth reporting. Not being signed in, or declining to, is the player's
+    /// choice, and GameKit repeats it each time the app comes back.
+    nonisolated static func isFailure(_ error: any Error) -> Bool {
+        switch (error as? GKError)?.code {
+        case .cancelled, .notAuthenticated: false
+        default: true
+        }
+    }
+
+    /// Asks GameKit too: the player can sign out before it calls the handler again.
+    private var canReport: Bool { isAuthenticated && GKLocalPlayer.local.isAuthenticated }
 
     #if os(iOS)
     private func presentSignIn(_ vc: UIViewController) {
@@ -112,7 +123,7 @@ final class GameCenter: NSObject {
 
     private func report(_ achievements: [GKAchievement], leaderboard: (id: String, score: Int)? = nil) {
         log("report \(achievements.filter { $0.percentComplete > 0 }.map { "\($0.identifier) \(Int($0.percentComplete))%" }.joined(separator: ", "))")
-        guard isAuthenticated else { return }
+        guard canReport else { return }
         Task {
             do {
                 try await GKAchievement.report(achievements)
@@ -121,7 +132,7 @@ final class GameCenter: NSObject {
                 }
             } catch {
                 log("report failed: \(error.localizedDescription)")
-                Metrics.report(error)
+                if Self.isFailure(error) { Metrics.report(error) }
             }
         }
     }
@@ -169,13 +180,13 @@ final class GameCenter: NSObject {
     func reportDaily(seconds: Double) {
         let score = max(1, Int(seconds.rounded()))
         log("report daily \(score)s")
-        guard isAuthenticated else { return }
+        guard canReport else { return }
         Task {
             do {
                 try await GKLeaderboard.submitScore(score, context: 0, player: GKLocalPlayer.local, leaderboardIDs: [ID.dailyLeaderboard])
             } catch {
                 log("daily report failed: \(error.localizedDescription)")
-                Metrics.report(error)
+                if Self.isFailure(error) { Metrics.report(error) }
             }
         }
     }
