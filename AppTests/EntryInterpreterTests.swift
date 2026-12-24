@@ -33,7 +33,7 @@ struct EntryInterpreterTests {
         for layout in PadLayout.allCases {
             for s in [KeySource.mainPad, .notesPad, .keyboard(shift: false), .keyboard(shift: true)] {
                 #expect(mode(s, layout, .digits, smart: true, .auto) == .note(.auto))
-                #expect(mode(s, layout, .centerNotes, smart: true, .manual) == .note(.grid))
+                #expect(mode(s, layout, .centerNotes, smart: true, .manual) == .note(.auto), "Auto notes follow the setting when it changes")
             }
         }
     }

@@ -258,6 +258,35 @@ import SudokuCore
         #expect(game.padMode == .digits, "a long press doesn't switch modes")
     }
 
+    /// Its pad has no Notes or Center key to redraw a cell with, so the Note style setting has to
+    /// reach the notes already on the board, Fill's included, and the digit already armed.
+    @Test func smartEntryNotesFollowTheNoteStyle() {
+        func setStyle(_ n: NoteNotation) {
+            var settings = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
+            settings["noteNotation"] = n.rawValue
+            UserDefaults.standard.setVolatileDomain(settings, forName: UserDefaults.argumentDomain)
+        }
+        let pair = [Self.cell(1, 4), Self.cell(1, 6)], next = Self.cell(9, 1), filled = Self.cell(5, 5)
+        func centered(_ cells: [Int]) -> [Bool] { cells.map { game.drawsCentered($0) } }
+        setStyle(.auto)
+        for d in [2, 6] { game.tapDigit(d, from: .mainPad); pair.forEach { game.tapCell($0) } }
+        #expect(centered(pair) == [true, true], "Auto puts a pair in the middle")
+
+        setStyle(.manual)
+        #expect(centered(pair) == [false, false], "Manual moves the notes already there to the grid")
+        #expect(game.armed?.mode == EntryInterpreter.mode(for: .mainPad, in: game.entryContext), "the 6's key still shows it armed")
+        game.tapCell(next)
+        #expect(game.notes[next] == Mask.bit(6) && centered([next]) == [false], "the armed 6 notes in the grid")
+        setStyle(.auto)
+        #expect(centered(pair + [next]) == [true, true, true], "and Auto brings them all back")
+
+        setStyle(.manual)
+        game.fillNotes()
+        #expect(game.notes[filled] == Mask.bit(5) && centered([filled]) == [false])
+        setStyle(.auto)
+        #expect(centered([filled]) == [true])
+    }
+
     @Test func theSmartPadTakesOutTheDigitItEntered() {
         let c = Self.cell(5, 3)   // box 4's only 6 after Fill
         game.fillNotes()

@@ -11,7 +11,7 @@ struct NotesView: View {
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        if game.drawsCentered(cell) { centeredNotes } else { grid }
+        if game.drawsCentered(cell, ctx.notation) { centeredNotes } else { grid }
     }
 
     /// Each digit in its own spot: 1 top left … 9 bottom right, drawn a little in from the cell's edges.

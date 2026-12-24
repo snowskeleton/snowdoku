@@ -4,6 +4,7 @@ public enum NoteKind: String, Codable, Sendable, Equatable {
     case grid
     /// The digits side by side in the middle.
     case center
-    /// Centered while there are three or fewer, in the grid from four (Settings → Auto).
+    /// As Settings → Note style says when they're drawn: with Auto, centered for a naked single, pair
+    /// or triple and in the grid otherwise; with Manual, in the grid.
     case auto
 }

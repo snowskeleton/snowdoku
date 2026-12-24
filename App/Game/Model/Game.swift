@@ -129,6 +129,8 @@ final class Game {
     var entryContext: EntryInterpreter.Context {
         EntryInterpreter.Context(style: EntryStyle(smartEntry: Prefs.smartEntry, layout: Prefs.padLayout), padMode: padMode, notation: Prefs.noteNotation)
     }
+    /// The kind of a note no key picked a style for: Fill's, a hint's, Shift-click's.
+    private var newNoteKind: NoteKind { EntryInterpreter.noteKind(in: entryContext) }
     /// The note mode a long-press switches back to from Digits.
     private var lastNoteMode = PadMode.notes
     /// Counts long-press mode switches, for their haptic.
@@ -393,12 +395,13 @@ final class Game {
 
     func noteKind(_ c: Int) -> NoteKind { journal.styles[c] }
 
-    /// Whether the cell's notes are drawn centered right now.
-    func drawsCentered(_ c: Int) -> Bool {
+    /// Whether the cell's notes are drawn centered right now. Auto notes go by the Note style
+    /// setting as it is, not as it was when they went in: with Manual they're in the grid.
+    func drawsCentered(_ c: Int, _ notation: NoteNotation = Prefs.noteNotation) -> Bool {
         switch noteKind(c) {
         case .grid: false
         case .center: true
-        case .auto: isLocked(c)
+        case .auto: notation == .auto && isLocked(c)
         }
     }
 
@@ -614,7 +617,7 @@ final class Game {
         } else if let k = mode.noteKind {
             toggleNote(d, at: c, kind: k)
         } else if asNote {
-            toggleNote(d, at: c, kind: Prefs.noteNotation.kind)
+            toggleNote(d, at: c, kind: newNoteKind)
         } else {
             place(d, at: c)
         }
@@ -628,7 +631,7 @@ final class Game {
         guard !autoCompleting else { return }
         highlighting = nil
         if !multiSelection.isEmpty {
-            applyToSelection(d, kind: mode.noteKind ?? Prefs.noteNotation.kind)
+            applyToSelection(d, kind: mode.noteKind ?? newNoteKind)
             return
         }
         if let c = selected {
@@ -722,14 +725,14 @@ final class Game {
     func fillNotes() {
         let t = trace("fillNotes"); defer { t.end() }
         guard !isComplete, mayMove() else { return }
-        perform(.fill(kind: Prefs.noteNotation.kind))
+        perform(.fill(kind: newNoteKind))
     }
 
     /// Long-press on Fill: fills every candidate, even when Fill would take its notes back.
     func fillAllNotes() {
         let t = trace("fillAllNotes"); defer { t.end() }
         guard !isComplete, mayMove() else { return }
-        perform(.fillAll(kind: Prefs.noteNotation.kind))
+        perform(.fillAll(kind: newNoteKind))
     }
 
     /// Long-press on Fill: removes every note on the board, the player's included. One undo step.
@@ -866,7 +869,7 @@ final class Game {
         if onePad {
             if padMode == .digits { padMode = lastNoteMode; entryModeSwitches += 1 }
         } else if let a = armed, !a.small {
-            armed = ArmedDigit(digit: a.digit, mode: EntryInterpreter.notes(Prefs.noteNotation))
+            armed = ArmedDigit(digit: a.digit, mode: EntryInterpreter.notes(in: entryContext))
             entryModeSwitches += 1
         }
     }
@@ -957,7 +960,7 @@ final class Game {
         if onePad {
             padMode = padMode == .digits ? lastNoteMode : .digits
         } else if let a = armed {
-            armed = ArmedDigit(digit: a.digit, mode: a.small ? .value : EntryInterpreter.notes(Prefs.noteNotation))
+            armed = ArmedDigit(digit: a.digit, mode: a.small ? .value : EntryInterpreter.notes(in: entryContext))
         } else {
             return
         }
@@ -1197,8 +1200,7 @@ final class Game {
             armed = ArmedDigit(digit: digit, mode: .value)
         } else {
             if Prefs.padLayout == .onePad && padMode == .digits { padMode = lastNoteMode }
-            armed = ArmedDigit(digit: digit, mode: Prefs.padLayout == .onePad
-                ? EntryInterpreter.onePad(padMode, Prefs.noteNotation) : EntryInterpreter.notes(Prefs.noteNotation))
+            armed = ArmedDigit(digit: digit, mode: EntryInterpreter.mode(for: Prefs.padLayout == .onePad ? .mainPad : .notesPad, in: entryContext))
         }
     }
 
@@ -1374,10 +1376,10 @@ final class Game {
             return
         }
         var e = BoardEdit(journal, autoRemoveNotes: Prefs.autoRemoveNotes)
-        /// A restored note: a cell with no notes takes the Manual / Auto style, as Fill gives it.
+        /// A restored note: a cell with no notes takes the style Fill gives it.
         func addNote(_ c: Candidate) {
             let s = e.cell(c.cell)
-            e.addNote(c.digit, at: c.cell, style: s.notes == 0 ? Prefs.noteNotation.kind : s.style)
+            e.addNote(c.digit, at: c.cell, style: s.notes == 0 ? newNoteKind : s.style)
         }
         switch h.hint {
         case .solved: break
@@ -1390,7 +1392,7 @@ final class Game {
         case .clashingNotes(let c):
             for x in c.notes { e.removeNote(x.digit, at: x.cell) }
         case .move(let m):
-            e.apply(m, style: Prefs.noteNotation.kind)
+            e.apply(m, style: newNoteKind)
             if m.kind == .place { selected = m.items[0].cell }
         case .step(let s, _):
             for x in s.eliminations { e.removeNote(x.digit, at: x.cell) }
