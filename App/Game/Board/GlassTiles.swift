@@ -43,9 +43,8 @@ struct GlassTiles: View, Animatable {
                 .drawingGroup()
             }
             .shadow(color: .black.opacity(colorScheme == .dark ? 0.5 : 0.18), radius: 3, y: 1.5)
-            // The system's glass animates its own way out when its shape goes empty, leaving a speck
-            // that drifts off the last cell. So a piece fades out over the last of its shrinking
-            // and is gone by then. A piece that keeps any full cell stays opaque.
+            // A piece going away whole fades over the last of its shrinking. One that keeps any full
+            // cell stays opaque, so there only the shape takes the leaving cells away.
             .opacity(min(max(presence.values.max() ?? 0, 0) / Self.fadesBelow, 1))
     }
 
