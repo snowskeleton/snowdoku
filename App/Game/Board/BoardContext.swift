@@ -39,7 +39,7 @@ struct BoardContext {
     var rays: [GuideRay] = []
     /// The notes those rays start from, drawn in their ray's color.
     var rayNotes: [Candidate: Color] = [:]
-    /// The move's own cells, which get no cross.
+    /// The cells the move is about: a ray ends at them instead of crossing them off.
     var rayTargets: Set<Int> = []
     /// Guided mode's technique shape (`GuideShapeView`), also drawn for hints and tutorials.
     var shape: GuideShape?
@@ -79,7 +79,7 @@ struct BoardContext {
             for x in m.items { hintRoles[x.cell] = [0: .pattern] }
         }
         rays = m.rays
-        rayTargets = m.kind == .place ? [] : Set(items.map(\.cell))
+        rayTargets = Set(items.map(\.cell)).union(m.highlights.map(\.cell))
         rayNotes = GuideRays.sourceNotes(rays, values: values)
         if let s = m.shape {
             shape = answer ? s : s.withoutArrows

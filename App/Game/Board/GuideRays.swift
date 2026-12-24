@@ -10,7 +10,7 @@ struct GuideRays: View {
     let filled: [Bool]
     /// Per cell, whether it has notes: those get a small X where the digit's note would be.
     let noted: [Bool]
-    /// The move's own cells, already marked by the move: they get no X.
+    /// The cells the move is about: a line ends at their edge, with no X, clear of what the move writes there.
     let targets: Set<Int>
     /// One cell's side.
     let cell: CGFloat
@@ -26,7 +26,8 @@ struct GuideRays: View {
                 if reduceMotion {
                     progress = end
                 } else {
-                    withAnimation(.linear(duration: end * 0.45).delay(0.15)) { progress = end }
+                    // Many lines (a pair's dozen) draw faster, to take no longer than a naked single's eight.
+                    withAnimation(.linear(duration: min(end, RaysCanvas.end(8)) * 0.45).delay(0.15)) { progress = end }
                 }
             }
     }
@@ -86,6 +87,9 @@ private struct RaysCanvas: View, Animatable {
 
     var width: CGFloat { max(2, cell * 0.07) }
 
+    /// Whether lines stay clear of the cell's middle: it has notes, or the move writes there.
+    func written(_ c: Int) -> Bool { noted[c] || targets.contains(c) }
+
     func center(_ c: Int) -> CGPoint {
         CGPoint(x: (CGFloat(c % 9) + 0.5) * cell, y: (CGFloat(c / 9) + 0.5) * cell)
     }
@@ -119,13 +123,13 @@ private struct RaysCanvas: View, Animatable {
             // over notes, at f = 1.
             let inset = cell * 0.4
             let from = CGPoint(x: a.x + ux * inset, y: a.y + uy * inset)
-            let total = length - inset - (noted[cellAt(far)] ? cell * 0.4 : 0)
+            let total = length - inset - (written(cellAt(far)) ? cell * 0.4 : 0)
             let reach = total * f
             // Gaps over the digits and notes the line passes, so they stay readable.
             var gaps: [ClosedRange<CGFloat>] = []
             var k = start + step
             while k != far {
-                if filled[cellAt(k)] || noted[cellAt(k)] {
+                if filled[cellAt(k)] || written(cellAt(k)) {
                     let mid = CGFloat(abs(k - start)) * cell - inset
                     gaps.append((mid - cell * 0.36)...(mid + cell * 0.36))
                 }

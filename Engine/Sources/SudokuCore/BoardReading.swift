@@ -147,14 +147,42 @@ public struct BoardReading: Sendable {
             switch r {
             case .placed, .crossedOut: nil
             case .confined(let h, let to, let cells):
-                "\(Geometry.houseName(h).sentenceCase)'s \(digit(of: r, in: out)) is in \(PairSingle.or(cells.map(Geometry.cellName))), \(cells.count == 2 ? "both" : "all") in \(Geometry.houseName(to))."
+                "\(Geometry.houseName(h).sentenceCase)'s \(digits(of: r, in: out)) in \(PairSingle.or(cells.map(Geometry.cellName))), \(cells.count == 2 ? "both" : "all") in \(Geometry.houseName(to))."
             case .subset(let h, let cells, let ds):
                 "\(UnfinishedNotes.list(cells.map(Geometry.cellName))) hold \(Geometry.houseName(h))'s \(UnfinishedNotes.list(Mask.digits(ds).map(String.init)))."
             }
         }.joined(separator: " ")
     }
 
-    private func digit(of r: Reason, in out: [Candidate]) -> Int { out.first { reason($0) == r }!.digit }
+    /// The digits `r` rules out: "5 is", or "5 and 6 are".
+    private func digits(of r: Reason, in out: [Candidate]) -> String {
+        let ds = Set(out.filter { reason($0) == r }.map(\.digit)).sorted().map(String.init)
+        return UnfinishedNotes.list(ds) + (ds.count == 1 ? " is" : " are")
+    }
+
+    /// Every digit `cells` can't hold.
+    public func excluded(from cells: [Int]) -> [Candidate] {
+        cells.flatMap { c in Mask.digits(Mask.all & ~candidates[c]).map { Candidate(c, $0) } }
+    }
+
+    /// Why `cells` can hold only what's left in them, in words: the other digits are placed around them,
+    /// except those a pattern rules out or that were crossed out (which the board doesn't show).
+    public func explanation(ofCells cells: [Int]) -> String {
+        let out = excluded(from: cells), left = cells.reduce(DigitMask(0)) { $0 | candidates[$1] }
+        let unplaced = out.filter { if case .placed? = reason($0) { false } else { true } }
+        let except = Mask.digits(Mask.from(unplaced.map(\.digit)) & ~left).map(String.init)
+        let houses = cells.count == 1 ? "Its row, column and box" : "Their rows, columns and boxes"
+        var parts = ["\(houses) have every other digit\(except.isEmpty ? "" : " except \(UnfinishedNotes.list(except))").", explanation(of: out)]
+        let crossed = unplaced.filter { reason($0) == .crossedOut }
+        if !crossed.isEmpty {
+            let each = cells.compactMap { c in
+                let ds = crossed.filter { $0.cell == c }.map { String($0.digit) }
+                return ds.isEmpty ? nil : "\(Geometry.cellName(c))'s \(UnfinishedNotes.list(ds))"
+            }
+            parts.append("\(UnfinishedNotes.list(each)) \(crossed.count == 1 ? "was" : "were") crossed out.")
+        }
+        return parts.filter { !$0.isEmpty }.joined(separator: " ")
+    }
 
     /// The same reasons drawn: one ray for each, across the cells it rules out.
     public func rays(_ out: [Candidate]) -> [GuideRay] {

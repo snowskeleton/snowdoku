@@ -38,6 +38,17 @@ import Testing
         #expect(whole.rays([beyond]) == [GuideRay(from: pair, line: 0, crossed: [beyond.cell], digits: [5])])
     }
 
+    /// Why a cell can hold only what it can accounts for every digit, both of two with one reason included.
+    @Test func everyDigitIsAccountedFor() {
+        let grid = Grid("..12....." + "34....59." + "678......" + String(repeating: ".", count: 54))!, c = Self.at("r1c5")[0]
+        var out = Self.none
+        out[c] = Mask.bit(3)
+        let r = BoardReading(values: grid.cells, notes: Self.notes([("r1c1 r1c2", [5, 9])]), ruledOut: out)
+        #expect(r.candidates[c] == Mask.from([4, 6, 7, 8]))
+        #expect(r.explanation(ofCells: [c]) == "Its row, column and box have every other digit except 3, 5, and 9. "
+            + "Box 1's 5 and 9 are in r1c1 or r1c2, both in row 1. r1c5's 3 was crossed out.")
+    }
+
     /// Reading stops at a note a pattern rules out, so nothing after it is taken for granted.
     @Test func aStaleNoteComesFirst() {
         let r = BoardReading(values: Self.five.cells, notes: Self.notes([("r1c1 r1c2 r1c5", [5])]), ruledOut: Self.none)
