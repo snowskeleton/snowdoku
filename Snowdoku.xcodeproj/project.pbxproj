@@ -12,6 +12,7 @@
 		9D0E0AEBD80FC3ADD731E738 /* RevenueCat in Frameworks */ = {isa = PBXBuildFile; platformFilters = (ios, ); productRef = ACBFC78B441E91B98AC619F6 /* RevenueCat */; };
 		C56668B17F0830477A0AD900 /* GameKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = ED3071E21EDBFF887CA4624A /* GameKit.framework */; };
 		CBBC511BB94962F80C79ED6D /* GoogleMobileAds in Frameworks */ = {isa = PBXBuildFile; platformFilters = (ios, ); productRef = 913868FFCA4FA9BDB218E08D /* GoogleMobileAds */; };
+		D21D09CCF6B6B6A01AED1C66 /* RevenueCatAdMob in Frameworks */ = {isa = PBXBuildFile; platformFilters = (ios, ); productRef = EDBE8EC071E41D237E424311 /* RevenueCatAdMob */; };
 		E8C2C5F2C88D4084F5E46DB5 /* Aptabase in Frameworks */ = {isa = PBXBuildFile; productRef = 85EED2C940681FD97F0363F5 /* Aptabase */; };
 /* End PBXBuildFile section */
 
@@ -81,6 +82,7 @@
 				CBBC511BB94962F80C79ED6D /* GoogleMobileAds in Frameworks */,
 				3826C7D60965D1F97854E866 /* GoogleUserMessagingPlatform in Frameworks */,
 				9D0E0AEBD80FC3ADD731E738 /* RevenueCat in Frameworks */,
+				D21D09CCF6B6B6A01AED1C66 /* RevenueCatAdMob in Frameworks */,
 				C56668B17F0830477A0AD900 /* GameKit.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -182,6 +184,7 @@
 				913868FFCA4FA9BDB218E08D /* GoogleMobileAds */,
 				8E2AC2E3B5F0E628DADAD26C /* GoogleUserMessagingPlatform */,
 				ACBFC78B441E91B98AC619F6 /* RevenueCat */,
+				EDBE8EC071E41D237E424311 /* RevenueCatAdMob */,
 			);
 			productName = Snowdoku;
 			productReference = 1A5490CDF41D996F1EA029E7 /* Snowdoku.app */;
@@ -241,6 +244,7 @@
 				7CC2372B510B2741FF6B7583 /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */,
 				59758EC5C22089A3B14374BE /* XCRemoteSwiftPackageReference "swift-package-manager-google-user-messaging-platform" */,
 				11D37BAF45C895DFE4CD7916 /* XCRemoteSwiftPackageReference "purchases-ios-spm" */,
+				F774EA484732C77F6EA7A837 /* XCRemoteSwiftPackageReference "purchases-ios-admob" */,
 				994D99DE676E948B525FCD25 /* XCLocalSwiftPackageReference "Engine" */,
 			);
 			preferredProjectObjectVersion = 77;
@@ -690,6 +694,14 @@
 				minimumVersion = 13.13.0;
 			};
 		};
+		F774EA484732C77F6EA7A837 /* XCRemoteSwiftPackageReference "purchases-ios-admob" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/RevenueCat/purchases-ios-admob";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 5.107.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -716,6 +728,11 @@
 		D6BCAF33BD2D12AF4F957F35 /* SudokuCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = SudokuCore;
+		};
+		EDBE8EC071E41D237E424311 /* RevenueCatAdMob */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = F774EA484732C77F6EA7A837 /* XCRemoteSwiftPackageReference "purchases-ios-admob" */;
+			productName = RevenueCatAdMob;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

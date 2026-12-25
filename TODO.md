@@ -17,11 +17,11 @@ The banner code is done (`App/Shared/Ads.swift`, `App/Game/AdBanner.swift`). Rel
 
 ## Ad income and Apple Ads (0.3)
 
-The app sends RevenueCat Apple's install token (`Plus.start`) and each banner's income (`App/Shared/AdIncome.swift`). RevenueCat needs these switched on by hand:
+The app sends RevenueCat Apple's install token (`Plus.start`) and each banner's income (its AdMob adapter, `App/Game/AdBanner.swift`). These are switched on by hand:
 
-- [ ] **RevenueCat → Integrations → Apple AdServices:** add it. For an Apple Ads Advanced account, also Sign in with Apple in its Advanced section, or campaign names are missing.
-- [ ] **RevenueCat → Ads:** opt in. To check it works, turn on Sandbox data there after playing a Debug or TestFlight build.
-- [ ] **AdMob → Settings:** turn on Impression-level ad revenue.
+- [x] **RevenueCat → Integrations → Apple AdServices:** add it. For an Apple Ads Advanced account, also Sign in with Apple in its Advanced section, or campaign names are missing.
+- [ ] **RevenueCat → Ads:** opted in (Dec 24, 2026). Still to do: show and tap a test banner in a Debug build on a network that doesn't block ads, then Mark verified.
+- [x] **AdMob → Settings:** turned on Impression-level ad revenue.
 - [ ] **App Store Connect → App Privacy:** check that Advertising Data is listed with the purpose Analytics, before 0.3 goes to review.
 
 ## App Store releases (iOS)

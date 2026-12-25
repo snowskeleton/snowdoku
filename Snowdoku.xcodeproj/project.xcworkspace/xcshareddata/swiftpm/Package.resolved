@@ -1,5 +1,5 @@
 {
-  "originHash" : "0cf6aa8986033588a03a4373e7f73adbee59ee48d97f3a0f752ea0ad9e054fda",
+  "originHash" : "71d1761183cc9e42caa0af070faaeedeefdfe8af85a98cdae744e8f9f9fc2bec",
   "pins" : [
     {
       "identity" : "aptabase-swift",
@@ -8,6 +8,15 @@
       "state" : {
         "revision" : "a1ee53e99478921cd166c40f59f2e41271032776",
         "version" : "0.4.0"
+      }
+    },
+    {
+      "identity" : "purchases-ios-admob",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/RevenueCat/purchases-ios-admob",
+      "state" : {
+        "revision" : "80eaa67c445805c61511c496c442357e360501ed",
+        "version" : "5.107.0"
       }
     },
     {

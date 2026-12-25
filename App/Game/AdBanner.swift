@@ -1,5 +1,6 @@
 #if os(iOS)
 import GoogleMobileAds
+import RevenueCatAdMob
 import SwiftUI
 
 /// The game screen's banner (`Ads`): under everything when the controls are under the board, under the
@@ -38,11 +39,10 @@ private struct BannerContainer: UIViewRepresentable {
     func makeUIView(context: Context) -> BannerView {
         let banner = BannerView(adSize: size)
         banner.adUnitID = Ads.bannerUnitID
-        banner.delegate = context.coordinator
-        banner.paidEventHandler = { [weak banner] value in
-            if let banner { AdIncome.earned(banner, value) }
-        }
-        banner.load(Request())
+        // RevenueCat's load call: the same request, but it also reports the ad and what it earned, so the charts can
+        // add ad income to subscriptions. It wraps the delegate and the paid handler, so never set either on the
+        // banner; pass them in here. Keep the placement's name stable.
+        banner.loadAndTrack(request: Request(), placement: "game_banner", delegate: context.coordinator)
         return banner
     }
 
@@ -51,18 +51,7 @@ private struct BannerContainer: UIViewRepresentable {
     final class Coordinator: NSObject, BannerViewDelegate {
         let onLoad: () -> Void
         init(onLoad: @escaping () -> Void) { self.onLoad = onLoad }
-
-        func bannerViewDidReceiveAd(_ bannerView: BannerView) {
-            AdIncome.loaded(bannerView)
-            onLoad()
-        }
-
-        func bannerView(_ bannerView: BannerView, didFailToReceiveAdWithError error: any Error) {
-            AdIncome.failed(bannerView, error)
-        }
-
-        func bannerViewDidRecordImpression(_ bannerView: BannerView) { AdIncome.displayed(bannerView) }
-        func bannerViewDidRecordClick(_ bannerView: BannerView) { AdIncome.opened(bannerView) }
+        func bannerViewDidReceiveAd(_ bannerView: BannerView) { onLoad() }
     }
 }
 #endif
