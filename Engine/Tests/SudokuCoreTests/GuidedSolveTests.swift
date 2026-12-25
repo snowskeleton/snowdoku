@@ -140,17 +140,20 @@ import Testing
                 let values = p.journal.values, notes = p.journal.notes
                 for r in m.rays {
                     #expect(!r.crossed.isEmpty)
-                    #expect(!r.digits.isEmpty)
                     if r.from.isEmpty {
                         // The player's own eliminations.
-                        #expect(r.line == nil && r.crossed.allSatisfy { p.journal.ruledOut[$0] & Mask.from(r.digits) != 0 }, "\(m.text): \(r)")
+                        #expect(r.line == nil && r.notes.isEmpty && r.crossed.allSatisfy { p.journal.ruledOut[$0] != 0 }, "\(m.text): \(r)")
                         continue
                     }
-                    let placed = r.from.count == 1 && values[r.from[0]] == UInt8(r.digits[0])
+                    let placed = r.from.count == 1 && values[r.from[0]] != 0
+                    #expect(Set(r.notes.map(\.cell)) == (placed ? [] : Set(r.from)), "\(m.text): \(r)")
                     if !placed {
                         // Marks or a lock: noted cells in one box, or a subset written in one row or column.
-                        #expect(r.from.allSatisfy { values[$0] == 0 && notes[$0] != 0 }, "\(m.text): \(r)")
+                        #expect(r.notes.allSatisfy { notes[$0.cell] & Mask.bit($0.digit) != 0 }, "\(m.text): draws a note that isn't there: \(r)")
                         #expect(!Geometry.sharedHouses(r.from).isEmpty, "\(m.text): \(r)")
+                        // The cells the words name, all of them.
+                        let told = m.text.components(separatedBy: ". ").contains { s in r.from == (0..<81).filter { s.contains(Geometry.cellName($0)) } }
+                        #expect(told, "\(m.text): draws \(r.from.map(Geometry.cellName))")
                     }
                     #expect(r.crossed.allSatisfy { values[$0] == 0 }, "\(m.text): \(r)")
                     if let line = r.line {
@@ -164,10 +167,57 @@ import Testing
                     let others = Set(Geometry.houses[h].filter { values[$0] == 0 && $0 != m.cells[0] })
                     let miss = others.subtracting(m.rays.flatMap(\.crossed))
                     #expect(miss.isEmpty, "\(m.text) leaves out \(miss.map(Geometry.cellName))")
+                    #expect(m.rays.allSatisfy { $0.from.count != 1 || values[$0.from[0]] == UInt8(m.digit) }, "\(m.text): \(m.rays)")
                 }
                 p.perform(m)
             }
         }
+    }
+
+    /// A move that says what its cells can hold, or where digits fit, proves it: every digit or spot it rules
+    /// out has a line from what does, and the words give each reason the board doesn't show by itself.
+    @Test func claimsAreProven() throws {
+        var holds = 0, fits = 0, crossedOut = 0
+        for b in try Self.sample(upTo: .master3) {
+            var p = Player(b.puzzle, solution: BruteForce.solution(b.puzzle)!)
+            while let m = p.next(level: b.rating.techniqueLevel) {
+                let read = p.reading, claim = m.text.components(separatedBy: ". ")[0]
+                let cells = (0..<81).filter { claim.contains(Geometry.cellName($0)) }
+                p.perform(m)
+                // Half done, it keeps the words of the board it started on.
+                guard !m.isPartDone else { continue }
+                var out: [Candidate] = []
+                if m.technique == .nakedSingle || claim.contains(" can hold only ") {
+                    holds += 1
+                    #expect(m.lookAt == cells, "\(m.text): looks at \(m.lookAt.map(Geometry.cellName))")
+                    out = cells.flatMap { c in (1...9).filter { read.candidates[c] & Mask.bit($0) == 0 }.map { Candidate(c, $0) } }
+                    // Digits that aren't placed around the cells are named, and so is a note crossed out.
+                    let unplaced = out.filter { if case .placed? = read.reason($0) { false } else { true } }
+                    let except = Set(unplaced.map(\.digit)).filter { d in !cells.contains { read.candidates[$0] & Mask.bit(d) != 0 } }.sorted().map(String.init)
+                    let have = "every other digit" + (except.isEmpty ? "." : " except \(UnfinishedNotes.list(except)).")
+                    #expect(m.text.contains(have), "\(m.text): should have \(have)")
+                    let said = m.text.components(separatedBy: ". ").last { $0.contains("crossed out") } ?? ""
+                    for x in unplaced where read.reason(x) == .crossedOut {
+                        crossedOut += 1
+                        #expect(said.contains(Geometry.cellName(x.cell)) && said.contains(" \(x.digit)"), "\(m.text): \(x) was crossed out")
+                    }
+                } else if claim.contains(" only fit") {
+                    fits += 1
+                    let named = claim.components(separatedBy: " only")[0].split(separator: ",", maxSplits: 1)[1]
+                    out = Geometry.houses[m.houses[0]].filter { read.values[$0] == 0 && !cells.contains($0) }
+                        .flatMap { c in (1...9).filter { named.contains("\($0)") }.map { Candidate(c, $0) } }
+                }
+                for x in out {
+                    #expect(read.reason(x) != nil, "\(m.text): nothing rules out \(x)")
+                    let why = read.explanation(of: out.filter { read.reason($0) == read.reason(x) })
+                    #expect(why.isEmpty || m.text.contains(why), "\(m.text): not \(x), as \(why)")
+                    for r in read.rays([x]) where !r.from.isEmpty {
+                        #expect(m.rays.contains { $0.from == r.from && Set(r.notes).isSubset(of: $0.notes) && $0.crossed.contains(x.cell) }, "\(m.text): no line for \(x)")
+                    }
+                }
+            }
+        }
+        #expect(holds > 0 && fits > 0 && crossedOut > 0)
     }
 
     /// With every candidate noted, a single whose house still has the digit noted elsewhere waits:
