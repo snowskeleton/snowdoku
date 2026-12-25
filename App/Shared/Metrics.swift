@@ -195,6 +195,9 @@ enum Metrics {
         p["showTimer"] = flag("showTimer", true)
         p["appearance"] = d.string(forKey: "appearance") ?? Appearance.system.rawValue
         p["glassHighlights"] = flag(GlassHighlights.key, true)
+        #if os(iOS)
+        p["ads"] = Ads.areOn(unlocked: Ads.isUnlocked, wanted: d.bool(forKey: Ads.showsKey)) ? "on" : "off"
+        #endif
         p["shiftClickNotes"] = flag("shiftClickNotes", true)
         p["autoCompleteThreshold"] = d.object(forKey: "autoCompleteThreshold") == nil ? 15 : d.integer(forKey: "autoCompleteThreshold")
         track("settings", p)

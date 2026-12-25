@@ -31,6 +31,11 @@ packages:
   RevenueCat:
     url: https://github.com/RevenueCat/purchases-ios-spm
     from: 5.107.0
+  # Tells RevenueCat what the banner earns (App/Game/AdBanner.swift). iOS only. Each version needs exactly the same
+  # version of RevenueCat, so update both together.
+  RevenueCatAdMob:
+    url: https://github.com/RevenueCat/purchases-ios-admob
+    from: 5.107.0
 targets:
   Snowdoku:
     type: application
@@ -48,6 +53,8 @@ targets:
       - package: GoogleUserMessagingPlatform
         destinationFilters: [iOS]
       - package: RevenueCat
+        destinationFilters: [iOS]
+      - package: RevenueCatAdMob
         destinationFilters: [iOS]
       - sdk: GameKit.framework
     # Debug reads the report server's admin key from the gitignored Config/Secrets.xcconfig (ReportAdmin).

@@ -18,6 +18,7 @@ struct SettingsView: View {
                         RowLabel("Snowdoku Plus", systemImage: "sparkles")
                     }
                     .buttonStyle(GlassRowStyle(chevron: true))
+                    AdsToggle().glassRow()
                 }
             }
             #endif

@@ -1,5 +1,6 @@
 #if os(iOS)
 import GoogleMobileAds
+import RevenueCatAdMob
 import SwiftUI
 
 /// The game screen's banner (`Ads`): under everything when the controls are under the board, under the
@@ -38,8 +39,10 @@ private struct BannerContainer: UIViewRepresentable {
     func makeUIView(context: Context) -> BannerView {
         let banner = BannerView(adSize: size)
         banner.adUnitID = Ads.bannerUnitID
-        banner.delegate = context.coordinator
-        banner.load(Request())
+        // RevenueCat's load call: the same request, but it also reports the ad and what it earned, so the charts can
+        // add ad income to subscriptions. It wraps the delegate and the paid handler, so never set either on the
+        // banner; pass them in here. Keep the placement's name stable.
+        banner.loadAndTrack(request: Request(), placement: "game_banner", delegate: context.coordinator)
         return banner
     }
 

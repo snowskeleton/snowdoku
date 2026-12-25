@@ -1,6 +1,6 @@
 # Privacy Policy
 
-Last updated December 7, 2026.
+Last updated December 24, 2026.
 
 Snowdoku has no accounts. Your games, statistics and settings stay on your device.
 
@@ -8,10 +8,12 @@ Snowdoku has no accounts. Your games, statistics and settings stay on your devic
 
 On iPhone and iPad, puzzle screens show a banner ad from Google AdMob. The Mac app has no ads.
 
-To show and measure ads, Google may collect your device's advertising identifier, your IP address and approximate location, and how you interact with the ads. Snowdoku itself never receives any of this.
+To show and measure ads, Google may collect your device's advertising identifier, your IP address and approximate location, and how you interact with the ads. Google doesn't pass your advertising identifier, IP address or location on to Snowdoku.
 
 - **Tracking:** the app asks whether it may track you. If you allow it, Google may personalize ads using your activity in other apps and websites. If you don't, Google doesn't get the advertising identifier and the ads aren't based on that activity. You can change this any time in the Settings app under Privacy & Security → Tracking.
 - **EU and UK:** the app asks for your consent before any ads load. You can change your choice any time in Snowdoku's Settings → Analytics → Ad Privacy Choices.
+
+To see what the ads earn, the app also tells RevenueCat (see Snowdoku Plus below) when an ad loads, is shown or is tapped, and how much it earned, under the random ID described there.
 
 Google's privacy policy covers what it collects: [policies.google.com/privacy](https://policies.google.com/privacy). How Google uses data from apps: [policies.google.com/technologies/partner-sites](https://policies.google.com/technologies/partner-sites).
 
@@ -19,7 +21,13 @@ Google's privacy policy covers what it collects: [policies.google.com/privacy](h
 
 On iPhone and iPad you can subscribe to Snowdoku Plus to remove the ads. Apple handles the payment; Snowdoku never sees your payment details or your Apple Account.
 
-To check whether you're subscribed, the app uses RevenueCat. It gives your copy of the app a random ID that isn't tied to your name or Apple Account. RevenueCat receives that ID, your purchase history for Snowdoku, your device type, system version, country and IP address. We use it only to know whether you're subscribed and to count subscriptions. RevenueCat's privacy policy: [revenuecat.com/privacy](https://www.revenuecat.com/privacy).
+To check whether you're subscribed, the app uses RevenueCat. It gives your copy of the app a random ID that isn't tied to your name or Apple Account. RevenueCat receives that ID, your purchase history for Snowdoku, your device type, system version, country and IP address. We use it to know whether you're subscribed, to count subscriptions, and to see what Snowdoku earns from ads and subscriptions.
+
+RevenueCat's privacy policy: [revenuecat.com/privacy](https://www.revenuecat.com/privacy).
+
+## How you found Snowdoku
+
+We advertise Snowdoku in the App Store. On iPhone and iPad, the app asks Apple for a token and sends it to RevenueCat, which uses it to ask Apple whether this copy was installed after one of our ads, and which campaign, ad group and keyword the ad belonged to. RevenueCat keeps the answer with the random ID described above. We use it to see which ads work. It doesn't tell us who you are, and it doesn't use the advertising identifier.
 
 ## Usage data
 
