@@ -10,6 +10,9 @@ struct GameView: View {
     @AppStorage("padLayout") private var padLayout: PadLayout = .standard
     @AppStorage("noteNotation") private var notation: NoteNotation = .standard
     @AppStorage("smartEntry") private var smartEntry = true
+    #if os(iOS)
+    @AppStorage(Ads.showsKey) private var wantsAds = false
+    #endif
     @FocusState private var focused: Bool
     /// Landscape-ish space: board on the left, controls and pads on the right.
     @State private var isWide = false
@@ -112,10 +115,10 @@ struct GameView: View {
         }
     }
 
-    /// Tutorials, Snowdoku Plus and gift links have no ads; nor does the Mac.
+    /// Tutorials have no ads; nor do Snowdoku Plus and gift links, unless the player turned them back on; nor the Mac.
     var showsAds: Bool {
         #if os(iOS)
-        Ads.isEnabled && !Plus.shared.isActive && !Gift.shared.isActive && !game.isTutorial
+        Ads.isEnabled && Ads.areOn(unlocked: Ads.isUnlocked, wanted: wantsAds) && !game.isTutorial
         #else
         false
         #endif

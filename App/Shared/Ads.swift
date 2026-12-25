@@ -29,6 +29,14 @@ final class Ads {
         return true
     }()
 
+    /// Settings → Ads (`AdsToggle`): someone who doesn't have to see ads may turn them back on. Off by default.
+    static let showsKey = "showAds"
+    /// Snowdoku Plus or a gift link: the Ads switch is theirs to use. For everyone else it's on and locked.
+    static var isUnlocked: Bool { Plus.shared.isActive || Gift.shared.isActive }
+
+    /// Whether ads are on, given the switch's stored value, which counts only once it's unlocked.
+    nonisolated static func areOn(unlocked: Bool, wanted: Bool) -> Bool { !unlocked || wanted }
+
     static let bannerUnitID = Bundle.main.object(forInfoDictionaryKey: "SnowdokuBannerUnitID") as? String ?? ""
 
     func prepare() async {
