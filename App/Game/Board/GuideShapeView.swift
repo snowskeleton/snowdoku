@@ -30,8 +30,8 @@ struct GuideShapeView: View {
     }
 
     /// The pattern's notes in their tones' colors, for `NotesView`.
-    nonisolated static func notes(_ shape: GuideShape) -> [Candidate: Color] {
-        shape.notes.mapValues { $0 == .core ? coreColor : endColor }
+    nonisolated static func notes(_ shape: GuideShape) -> [Candidate: [Color]] {
+        shape.notes.mapValues { [$0 == .core ? coreColor : endColor] }
     }
 }
 

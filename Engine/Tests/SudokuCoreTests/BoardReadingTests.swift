@@ -35,7 +35,7 @@ import Testing
         let whole = BoardReading(values: Self.five.cells, notes: Self.notes([("r1c1 r1c2", [5])]), ruledOut: Self.none)
         #expect(whole.reason(beyond) == .confined(house: 18, to: 0, cells: pair))
         #expect(whole.explanation(of: [beyond]) == "Box 1's 5 is in r1c1 or r1c2, both in row 1.")
-        #expect(whole.rays([beyond]) == [GuideRay(from: pair, line: 0, crossed: [beyond.cell], digits: [5])])
+        #expect(whole.rays([beyond]) == [GuideRay(from: pair, notes: cands(pair, 5), line: 0, crossed: [beyond.cell])])
     }
 
     /// Why a cell can hold only what it can accounts for every digit, both of two with one reason included.
@@ -70,6 +70,16 @@ import Testing
         #expect(r.candidates[LinePairTests.r8c4] & Mask.bit(4) != 0)
         let half = BoardReading(values: b.values, notes: Self.notes([("r9c4", [4, 5]), ("r9c7", [4])]), ruledOut: Self.none)
         #expect(half.reason(x) == nil)
+    }
+
+    /// A pattern is drawn whole, whichever digit it rules out. Its 4s alone would look like a pointing pair.
+    @Test func aTripleIsDrawnWhole() {
+        let grid = Grid("..8.13625" + "3.6.4.781" + "15.86.349" + "87.3....." + "....2.8.." + "....78..." + "58.1....." + ".3.68..1." + "961.....8")!
+        let r = BoardReading(values: grid.cells, notes: Self.notes([("r4c3 r5c3 r6c3", [9]), ("r5c1", [4, 6]), ("r5c2", [1, 4]), ("r4c6 r5c6", [1, 6])]), ruledOut: Self.none)
+        let triple = Self.at("r5c1 r5c2 r5c6"), x = Candidate(Self.at("r5c4")[0], 4)
+        #expect(r.reason(x) == .subset(house: 4, cells: triple, digits: Mask.from([1, 4, 6])))
+        let held = [[4, 6], [1, 4], [1, 6]]
+        #expect(r.rays([x]) == [GuideRay(from: triple, notes: zip(triple, held).flatMap { c, ds in ds.map { Candidate(c, $0) } }, line: 4, crossed: [x.cell])])
     }
 
     /// A naked pair needs its cells' lists complete: two cells noted "45" that could hold more prove nothing.

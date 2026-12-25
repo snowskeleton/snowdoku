@@ -45,10 +45,10 @@ import Testing
         let none = [DigitMask](repeating: 0, count: 81)
         let d = try #require(GuideDrawing(step, values: b.values, notes: none))
         let others = Set(Geometry.houses[8].filter { b.values[$0] == 0 && $0 != Self.r9c4 && $0 != Self.r9c7 })
+        #expect(d.rays.allSatisfy { $0.from.count == 1 })
         for digit in [4, 5] {
-            let rays = d.rays.filter { $0.digits == [digit] }
+            let rays = d.rays.filter { b.values[$0.from[0]] == UInt8(digit) }
             #expect(Set(rays.flatMap(\.crossed)) == others, "\(digit)")
-            #expect(rays.allSatisfy { $0.from.count == 1 && b.values[$0.from[0]] == UInt8(digit) })
         }
     }
 }

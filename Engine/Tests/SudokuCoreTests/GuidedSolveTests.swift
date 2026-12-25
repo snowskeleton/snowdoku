@@ -140,17 +140,20 @@ import Testing
                 let values = p.journal.values, notes = p.journal.notes
                 for r in m.rays {
                     #expect(!r.crossed.isEmpty)
-                    #expect(!r.digits.isEmpty)
                     if r.from.isEmpty {
                         // The player's own eliminations.
-                        #expect(r.line == nil && r.crossed.allSatisfy { p.journal.ruledOut[$0] & Mask.from(r.digits) != 0 }, "\(m.text): \(r)")
+                        #expect(r.line == nil && r.notes.isEmpty && r.crossed.allSatisfy { p.journal.ruledOut[$0] != 0 }, "\(m.text): \(r)")
                         continue
                     }
-                    let placed = r.from.count == 1 && values[r.from[0]] == UInt8(r.digits[0])
+                    let placed = r.from.count == 1 && values[r.from[0]] != 0
+                    #expect(Set(r.notes.map(\.cell)) == (placed ? [] : Set(r.from)), "\(m.text): \(r)")
                     if !placed {
                         // Marks or a lock: noted cells in one box, or a subset written in one row or column.
-                        #expect(r.from.allSatisfy { values[$0] == 0 && notes[$0] != 0 }, "\(m.text): \(r)")
+                        #expect(r.notes.allSatisfy { notes[$0.cell] & Mask.bit($0.digit) != 0 }, "\(m.text): draws a note that isn't there: \(r)")
                         #expect(!Geometry.sharedHouses(r.from).isEmpty, "\(m.text): \(r)")
+                        // The cells the words name, all of them.
+                        let told = m.text.components(separatedBy: ". ").contains { s in r.from == (0..<81).filter { s.contains(Geometry.cellName($0)) } }
+                        #expect(told, "\(m.text): draws \(r.from.map(Geometry.cellName))")
                     }
                     #expect(r.crossed.allSatisfy { values[$0] == 0 }, "\(m.text): \(r)")
                     if let line = r.line {
@@ -164,6 +167,7 @@ import Testing
                     let others = Set(Geometry.houses[h].filter { values[$0] == 0 && $0 != m.cells[0] })
                     let miss = others.subtracting(m.rays.flatMap(\.crossed))
                     #expect(miss.isEmpty, "\(m.text) leaves out \(miss.map(Geometry.cellName))")
+                    #expect(m.rays.allSatisfy { $0.from.count != 1 || values[$0.from[0]] == UInt8(m.digit) }, "\(m.text): \(m.rays)")
                 }
                 p.perform(m)
             }
@@ -208,7 +212,7 @@ import Testing
                     let why = read.explanation(of: out.filter { read.reason($0) == read.reason(x) })
                     #expect(why.isEmpty || m.text.contains(why), "\(m.text): not \(x), as \(why)")
                     for r in read.rays([x]) where !r.from.isEmpty {
-                        #expect(m.rays.contains { $0.from == r.from && $0.digits == r.digits && $0.crossed.contains(x.cell) }, "\(m.text): no line for \(x)")
+                        #expect(m.rays.contains { $0.from == r.from && Set(r.notes).isSubset(of: $0.notes) && $0.crossed.contains(x.cell) }, "\(m.text): no line for \(x)")
                     }
                 }
             }
