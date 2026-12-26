@@ -24,6 +24,7 @@ Hints and Guide Me walk a player through a puzzle one step at a time: notes adde
 - **The reader never sees the solution.** Only the planner's fixes do: a wrong digit, or a crossed-out note that was the answer.
 - **Every move changes the board the player sees.** Never "remove" a note that isn't there.
 - **The reason shown is the reason used.** The reader records why it rules a spot out; text and rays come from that, not from a second search.
+- **A move proves what it says.** One that says what a cell can hold, or where a digit fits, gives a reason for every digit or spot it rules out: a line from what does, and words when that's a pattern or a note crossed out. A pattern is drawn whole, in one color: every note that makes it, and none that isn't on the board. Its one digit alone looks like another pattern.
 
 ## The pieces
 

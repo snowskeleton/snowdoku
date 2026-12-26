@@ -10,7 +10,7 @@ struct GuideRays: View {
     let filled: [Bool]
     /// Per cell, whether it has notes: those get a small X where the digit's note would be.
     let noted: [Bool]
-    /// The move's own cells, already marked by the move: they get no X.
+    /// The cells the move is about: a line ends at their edge, with no X, clear of what the move writes there.
     let targets: Set<Int>
     /// One cell's side.
     let cell: CGFloat
@@ -26,7 +26,8 @@ struct GuideRays: View {
                 if reduceMotion {
                     progress = end
                 } else {
-                    withAnimation(.linear(duration: end * 0.45).delay(0.15)) { progress = end }
+                    // Many lines (a pair's dozen) draw faster, to take no longer than a naked single's eight.
+                    withAnimation(.linear(duration: min(end, RaysCanvas.end(8)) * 0.45).delay(0.15)) { progress = end }
                 }
             }
     }
@@ -45,14 +46,13 @@ struct GuideRays: View {
         }
     }
 
-    /// The notes a ray starts from (a pattern's), drawn by `NotesView` in the ray's color.
-    nonisolated static func sourceNotes(_ rays: [GuideRay], values: [UInt8]) -> [Candidate: Color] {
-        var out: [Candidate: Color] = [:]
+    /// The notes a ray starts from (a pattern's), drawn by `NotesView` in the ray's color, or both rays' for one
+    /// that's in two patterns.
+    nonisolated static func sourceNotes(_ rays: [GuideRay]) -> [Candidate: [Color]] {
+        var out: [Candidate: [Color]] = [:]
         for (ray, color) in zip(rays, colors(rays)) {
             guard let color else { continue }
-            for c in ray.from where values[c] == 0 {
-                for d in ray.digits { out[Candidate(c, d)] = color }
-            }
+            for x in ray.notes { out[x, default: []].append(color) }
         }
         return out
     }
@@ -86,6 +86,9 @@ private struct RaysCanvas: View, Animatable {
 
     var width: CGFloat { max(2, cell * 0.07) }
 
+    /// Whether lines stay clear of the cell's middle: it has notes, or the move writes there.
+    func written(_ c: Int) -> Bool { noted[c] || targets.contains(c) }
+
     func center(_ c: Int) -> CGPoint {
         CGPoint(x: (CGFloat(c % 9) + 0.5) * cell, y: (CGFloat(c / 9) + 0.5) * cell)
     }
@@ -98,38 +101,27 @@ private struct RaysCanvas: View, Animatable {
             let ring = Path(ellipseIn: CGRect(origin: center(c), size: .zero).insetBy(dx: -cell * 0.4, dy: -cell * 0.4))
             context.stroke(ring, with: .color(color.opacity(min(f * 3, 1))), style: StrokeStyle(lineWidth: width * 0.8))
         }
-        guard let line = ray.line, !ray.from.isEmpty else {
-            // Seen through the box, or the player's own: the crosses alone.
-            for c in ray.crossed where !targets.contains(c) { cross(c, alpha: f, color: color, in: &context) }
-            return
-        }
-        // Along the line: index 0–8 within the row or column.
-        let index: (Int) -> Int = { line < 9 ? $0 % 9 : $0 / 9 }
-        let cellAt: (Int) -> Int = { line < 9 ? line * 9 + $0 : $0 * 9 + (line - 9) }
-        let lo = ray.from.map(index).min()!, hi = ray.from.map(index).max()!
-        // One line each way the crossed cells lie.
-        for (start, far) in [(lo, ray.crossed.map(index).filter { $0 < lo }.min()),
-                             (hi, ray.crossed.map(index).filter { $0 > hi }.max())] {
-            guard let far else { continue }
-            let step = far < start ? -1 : 1
-            let a = center(cellAt(start)), b = center(cellAt(far))
+        // How far each cross has come in: with the line that reaches it, else (seen through the box, the
+        // player's own, or in a cell of the pattern itself) with the ray.
+        var crosses = Dictionary(uniqueKeysWithValues: ray.crossed.map { ($0, f) })
+        for (start, far) in lines(ray) {
+            let step = (far < start ? -1 : 1) * (far / 9 == start / 9 ? 1 : 9)
+            let a = center(start), b = center(far)
             let length = hypot(b.x - a.x, b.y - a.y)
             let ux = (b.x - a.x) / length, uy = (b.y - a.y) / length
             // Start at the ring's (or the cell's) edge; reach the far cell's centre, or its edge
             // over notes, at f = 1.
             let inset = cell * 0.4
             let from = CGPoint(x: a.x + ux * inset, y: a.y + uy * inset)
-            let total = length - inset - (noted[cellAt(far)] ? cell * 0.4 : 0)
+            let total = length - inset - (written(far) ? cell * 0.4 : 0)
             let reach = total * f
             // Gaps over the digits and notes the line passes, so they stay readable.
             var gaps: [ClosedRange<CGFloat>] = []
-            var k = start + step
-            while k != far {
-                if filled[cellAt(k)] || noted[cellAt(k)] {
-                    let mid = CGFloat(abs(k - start)) * cell - inset
-                    gaps.append((mid - cell * 0.36)...(mid + cell * 0.36))
-                }
-                k += step
+            for (i, c) in stride(from: start, through: far, by: step).enumerated().dropFirst() {
+                let mid = CGFloat(i) * cell - inset
+                if c != far, filled[c] || written(c) { gaps.append((mid - cell * 0.36)...(mid + cell * 0.36)) }
+                // Its cross appears as the line reaches its edge.
+                if crosses[c] != nil { crosses[c] = (reach - mid + cell * 0.5) / (cell * 0.25) + 1 }
             }
             var path = Path()
             var t: CGFloat = 0
@@ -143,12 +135,23 @@ private struct RaysCanvas: View, Animatable {
                 if t >= reach { break }
             }
             context.stroke(path, with: .color(color.opacity(0.85)), style: StrokeStyle(lineWidth: width, lineCap: .round))
-            for c in ray.crossed where (step < 0 ? index(c) < lo : index(c) > hi) && !targets.contains(c) {
-                // Appears as the line reaches its edge.
-                let at = CGFloat(abs(index(c) - start)) * cell - inset - cell * 0.5
-                cross(c, alpha: Double((reach - at) / (cell * 0.25) + 1), color: color, in: &context)
-            }
         }
+        for (c, alpha) in crosses where !targets.contains(c) { cross(c, alpha: alpha, color: color, in: &context) }
+    }
+
+    /// The lines a ray needs: each way out from its cause to the farthest cell it rules out there. Cells between
+    /// two of the cause's get one from each side, to meet at the last of them.
+    func lines(_ ray: GuideRay) -> [(start: Int, far: Int)] {
+        // Along a row or a column, cell numbers only go up.
+        let on = ray.from.sorted(), out = ray.crossed.filter { !on.contains($0) }.sorted()
+        guard ray.line != nil, let first = out.first, let last = out.last else { return [] }
+        var lines: [(start: Int, far: Int)] = []
+        if first < on[0] { lines.append((on[0], first)) }
+        if last > on[on.count - 1] { lines.append((on[on.count - 1], last)) }
+        for (a, b) in zip(on, on.dropFirst()) {
+            if let far = out.last(where: { a < $0 && $0 < b }) { lines += [(a, far), (b, far)] }
+        }
+        return lines
     }
 
     func cross(_ c: Int, alpha: Double, color: Color, in context: inout GraphicsContext) {
