@@ -4,7 +4,7 @@ import Security
 /// The developer's key to the report server's admin API, and so to Settings → Report Data.
 ///
 /// The key is never in a release build. A Debug build (built from Xcode, where the key comes from the
-/// gitignored `Config/Secrets.xcconfig`) saves it to the iCloud Keychain at launch. Any build that
+/// gitignored `Config/Secrets.xcconfig`, written by `Scripts/report-admin-key.sh`) saves it to the iCloud Keychain at launch. Any build that
 /// finds it there (Debug, TestFlight or App Store, on any device signed in to the same iCloud account)
 /// shows the page. Nobody else can build the app with the key, so nobody else sees it.
 @MainActor @Observable

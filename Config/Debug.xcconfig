@@ -1,6 +1,6 @@
 // Debug-only build settings for the Snowdoku app target (project.yml → configFiles).
 //
-// Secrets.xcconfig is gitignored and optional: on the developer's Mac it sets
+// Secrets.xcconfig is gitignored, optional and temporary: Scripts/report-admin-key.sh writes it, to set
 // SNOWDOKU_REPORT_ADMIN_TOKEN, the report server's admin key (the Worker's ADMIN_TOKEN secret), which
 // Info.plist passes to ReportAdmin. Debug builds save it to the iCloud Keychain, which turns on
 // Settings → Report Data. Release builds never read this file, so the key never ships.

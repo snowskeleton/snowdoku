@@ -5,9 +5,8 @@
 # build number. nightly.sh runs it after tagging; it also works by hand, from a
 # clean checkout at the tag (git checkout build-<N>).
 #
-# The App Store Connect Admin key comes from ~/.config/snowdoku/asc.env
-# (ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_FILE), never this public repo. The
-# archive signs with this Mac's own development certificate.
+# The App Store Connect Admin key comes from Bitwarden through with-asc-key.sh,
+# never this public repo. The archive signs with this Mac's own development certificate.
 set -euo pipefail
 
 tag="${1:?usage: upload.sh build-<N> [ios] [macos]}"
@@ -24,7 +23,7 @@ git fetch --quiet --force --tags origin
 git merge-base --is-ancestor HEAD origin/dev || git merge-base --is-ancestor HEAD origin/main \
   || { echo "$tag is on neither dev nor main" >&2; exit 2; }
 
-set -a; source "$HOME/.config/snowdoku/asc.env"; set +a
+[[ -n "${ASC_KEY_READY:-}" ]] || exec Scripts/nightly/with-asc-key.sh Scripts/nightly/upload.sh "$tag" "${platforms[@]}"
 : "${ASC_KEY_ID:?}" "${ASC_ISSUER_ID:?}" "${ASC_KEY_FILE:?}"
 key=(-authenticationKeyPath "$ASC_KEY_FILE" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
 
