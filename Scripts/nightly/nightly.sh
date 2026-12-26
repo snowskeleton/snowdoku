@@ -20,7 +20,12 @@ fail() { status "failed $*"; exit 1; }
 cd "$(dirname "$0")/../.."
 sha=$(git rev-parse HEAD)
 last=$(git tag -l 'build-*' | grep -E '^build-[0-9]+$' | sort -t- -k2 -n | tail -1)
-set -a; source "$HOME/.config/snowdoku/asc.env"; set +a
+if [[ -z "${ASC_KEY_READY:-}" ]]; then
+  # Run this again with the App Store Connect key, deleted when that run ends.
+  Scripts/nightly/with-asc-key.sh Scripts/nightly/nightly.sh; code=$?
+  (( code == 3 )) && fail "getting the App Store Connect key"
+  exit "$code"
+fi
 
 # Is build <N> in App Store Connect for <IOS|MAC_OS>? 0 yes, 1 no, 2 couldn't tell.
 in_asc() {
