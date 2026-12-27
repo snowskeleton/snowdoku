@@ -25,7 +25,7 @@ struct NotesView: View {
                 ZStack {
                     ForEach(group.boxes, id: \.digit) { box in
                         RoundedRectangle(cornerRadius: size * 0.07)
-                            .fill(box.color)
+                            .fill(Self.split(box.colors))
                             .frame(width: gridBox, height: gridBox)
                             .position(spot(box.digit))
                     }
@@ -53,11 +53,11 @@ struct NotesView: View {
     }
 
     /// The shown grid notes' boxes, grouped by opacity.
-    var boxGroups: [(alpha: Double, boxes: [(digit: Int, color: Color)])] {
+    var boxGroups: [(alpha: Double, boxes: [(digit: Int, colors: [Color])])] {
         let roles = roles
-        var groups: [Double: [(digit: Int, color: Color)]] = [:]
+        var groups: [Double: [(digit: Int, colors: [Color])]] = [:]
         for d in 1...9 where isShown(d) {
-            if let (color, alpha) = noteBox(d, roles, Candidate(cell, d)) { groups[alpha, default: []].append((d, color)) }
+            if let (colors, alpha) = noteBox(d, roles, Candidate(cell, d)) { groups[alpha, default: []].append((d, colors)) }
         }
         return groups.keys.sorted().map { (alpha: $0, boxes: groups[$0]!) }
     }
@@ -99,11 +99,11 @@ struct NotesView: View {
             .strikethrough(ctx.hintElims.contains(cand), color: .red)
             // Restored notes are green; underline them too when color can't be relied on.
             .underline(differentiateWithoutColor && ctx.hintMissing.contains(cand), color: .green)
-            .foregroundStyle(noteColor(d, roles, cand))
+            .foregroundStyle(Self.split(noteColors(d, roles, cand)))
             // A grid note's box is drawn under the grid (`boxGroups`); a centered one hugs the digit.
             .frame(width: centered ? nil : gridBox, height: centered ? nil : gridBox)
             .padding(.horizontal, centered ? size * 0.015 : 0)
-            .background(centered ? noteBackground(d, roles, cand) : .clear, in: RoundedRectangle(cornerRadius: size * 0.06))
+            .background(centered ? noteBackground(d, roles, cand) : AnyShapeStyle(.clear), in: RoundedRectangle(cornerRadius: size * 0.06))
             .overlay { if isGhost(d) { ghostOutline } }
     }
 
@@ -123,26 +123,37 @@ struct NotesView: View {
         return (roles[d] != nil || (ctx.highlightNotes && d == ctx.highlightDigit)) ? .heavy : .medium
     }
 
-    func noteColor(_ d: Int, _ roles: [Int: Highlight.Role], _ cand: Candidate) -> Color {
-        if ctx.hintElims.contains(cand) || ctx.clashingNotes[cell] & Mask.bit(d) != 0 { return .red }
-        if ctx.hintMissing.contains(cand) { return .green }
-        // The cause of one of the guide's rays, in the ray's color.
-        if let color = ctx.rayNotes[cand] { return color }
-        if isGhost(d) { return .secondary.opacity(0.55) }
-        if roles[d] != nil { return .primary }
-        if ctx.highlightNotes && d == ctx.highlightDigit { return theme.accent }
-        return .secondary
+    /// A note's color, or two when it's in two of a hint's patterns.
+    func noteColors(_ d: Int, _ roles: [Int: Highlight.Role], _ cand: Candidate) -> [Color] {
+        if ctx.hintElims.contains(cand) || ctx.clashingNotes[cell] & Mask.bit(d) != 0 { return [.red] }
+        if ctx.hintMissing.contains(cand) { return [.green] }
+        // The cause of the guide's rays, in their colors.
+        if let colors = ctx.rayNotes[cand] { return colors }
+        if isGhost(d) { return [.secondary.opacity(0.55)] }
+        if roles[d] != nil { return [.primary] }
+        if ctx.highlightNotes && d == ctx.highlightDigit { return [theme.accent] }
+        return [.secondary]
     }
 
-    func noteBackground(_ d: Int, _ roles: [Int: Highlight.Role], _ cand: Candidate) -> Color {
-        noteBox(d, roles, cand).map { $0.color.opacity($0.alpha) } ?? .clear
+    func noteBackground(_ d: Int, _ roles: [Int: Highlight.Role], _ cand: Candidate) -> AnyShapeStyle {
+        noteBox(d, roles, cand).map { AnyShapeStyle(Self.split($0.colors).opacity($0.alpha)) } ?? AnyShapeStyle(.clear)
     }
 
-    /// The tint behind a note, and how strong: a hint's role, a ray's cause, a ghost.
-    func noteBox(_ d: Int, _ roles: [Int: Highlight.Role], _ cand: Candidate) -> (color: Color, alpha: Double)? {
-        if let role = roles[d] { return (role.color, 0.45) }
-        if let color = ctx.rayNotes[cand] { return (color, 0.2) }
-        if isGhost(d) { return (Highlight.Role.ghost.color, 0.15) }
+    /// The tint behind a note, and how strong: a hint's role, a ray's cause (the tints of two), a ghost.
+    func noteBox(_ d: Int, _ roles: [Int: Highlight.Role], _ cand: Candidate) -> (colors: [Color], alpha: Double)? {
+        if let role = roles[d] { return ([role.color], 0.45) }
+        if let colors = ctx.rayNotes[cand] { return (colors, 0.2) }
+        if isGhost(d) { return ([Highlight.Role.ghost.color], 0.15) }
         return nil
+    }
+
+    /// One color, or several split along the diagonal.
+    static func split(_ colors: [Color]) -> AnyShapeStyle {
+        guard colors.count > 1 else { return AnyShapeStyle(colors[0]) }
+        let share = 1 / Double(colors.count)
+        let stops = colors.enumerated().flatMap { i, color in
+            [Gradient.Stop(color: color, location: Double(i) * share), Gradient.Stop(color: color, location: Double(i + 1) * share)]
+        }
+        return AnyShapeStyle(LinearGradient(stops: stops, startPoint: .topLeading, endPoint: .bottomTrailing))
     }
 }

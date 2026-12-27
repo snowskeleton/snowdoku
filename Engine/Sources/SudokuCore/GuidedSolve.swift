@@ -189,18 +189,17 @@ public struct GuidedSolve: Sendable {
         }
         // Digit 0 is a whole cell.
         let pattern = s.highlights.filter { $0.role != .ghost }.map { Candidate($0.cell, $0.digit) }
-        let all = pattern + s.placements + s.eliminations
+        let all = pattern + s.placements + s.eliminations, on = Set(pattern.map(\.cell)).sorted()
+        let naked = [.nakedPair, .nakedTriple, .nakedQuad, .lockedPair, .lockedTriple].contains(t)
         var need: [Candidate] = [], why = ""
         switch t {
         case .fullHouse, .nakedSingle, .hiddenSingleBox, .hiddenSingleLine, .pairSingleBox, .pairSingleLine: break
         case .pointing, .claiming, .hiddenPair, .hiddenTriple, .hiddenQuad, .nakedPair, .nakedTriple, .nakedQuad, .lockedPair, .lockedTriple:
             // Once it's written, the reading takes care of the rest.
             need = missing(pattern)
-            let cells = Set(pattern.map(\.cell)).sorted(), h = s.houses[0]
-            let ds = UnfinishedNotes.list(Set(pattern.map(\.digit)).sorted().map(String.init)), cs = UnfinishedNotes.list(cells.map(Geometry.cellName))
-            why = [.hiddenPair, .hiddenTriple, .hiddenQuad, .pointing, .claiming].contains(t)
-                ? "In \(Geometry.houseName(h)), \(ds) only fit\(Set(pattern.map(\.digit)).count == 1 ? "s" : "") in \(cs)."
-                : "\(cs) can hold only \(ds)."
+            let ds = UnfinishedNotes.list(Set(pattern.map(\.digit)).sorted().map(String.init)), cs = UnfinishedNotes.list(on.map(Geometry.cellName))
+            why = naked ? "\(cs) can hold only \(ds)."
+                : "In \(Geometry.houseName(s.houses[0])), \(ds) only fit\(Set(pattern.map(\.digit)).count == 1 ? "s" : "") in \(cs)."
         default:
             let digits = Set(all.map(\.digit)), empty = (0..<81).filter { read.values[$0] == 0 }
             if digits.count == 1, t != .bugPlusOne, let d = digits.first {
@@ -217,16 +216,19 @@ public struct GuidedSolve: Sendable {
             var m = GuideMove(.addNotes, need, title: t.name, technique: t, nudge: "It's time for a few more notes.",
                               about: "\(t.name) is next. It needs notes you don't have yet.", text: why)
             m.houses = s.houses
-            if [.hiddenPair, .hiddenTriple, .hiddenQuad].contains(t), let h = s.houses.first {
-                let others = Geometry.houses[h].filter { c in read.values[c] == 0 && !pattern.contains { $0.cell == c } }
-                m.rays = read.rays(Set(pattern.map(\.digit)).sorted().flatMap { cands(others, $0) })
+            if naked {
+                // All of them, not just the ones still to note: the reasons are about each.
+                m.highlights = on.map { Highlight($0, 0, .pattern) }
+                m.explain(cells: on, read)
+            } else if [.hiddenPair, .hiddenTriple, .hiddenQuad].contains(t), let h = s.houses.first {
+                let others = Geometry.houses[h].filter { read.values[$0] == 0 && !on.contains($0) }
+                m.explain(Set(pattern.map(\.digit)).sorted().flatMap { cands(others, $0) }, read)
             }
             return m
         }
         var m = GuideMove(s, values: read.values, notes: read.notes)
         if t == .nakedSingle {
-            m.explain((1...9).filter { $0 != m.digit }.map { Candidate(m.items[0].cell, $0) }, read)
-            m.text += " Its row, column and box have \(m.text == s.explanation ? "every other digit" : "the rest")."
+            m.explain(cells: m.cells, read)
             m.answer = m.text
         }
         return m
@@ -248,5 +250,11 @@ extension GuideMove {
         let why = read.explanation(of: out)
         text += text.isEmpty || why.isEmpty ? why : " " + why
         rays = read.rays(out)
+    }
+
+    /// Adds why `cells` can hold only what's left in them, in words and drawn.
+    fileprivate mutating func explain(cells: [Int], _ read: BoardReading) {
+        text += " " + read.explanation(ofCells: cells)
+        rays = read.rays(read.excluded(from: cells))
     }
 }

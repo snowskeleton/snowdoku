@@ -4,16 +4,17 @@ public struct GuideRay: Sendable, Equatable {
     /// The cause: a placed copy of the digit, or the cells holding a box's marks or a lock. Empty when
     /// the player ruled the cells out themselves.
     public var from: [Int]
-    /// The row or column (0–17) the line runs along, from `from` to the farthest of `crossed`. Nil
+    /// The notes in `from` that are the cause: the pattern whole, and only what each cell has of it. None
+    /// for a placed digit.
+    public var notes: [Candidate]
+    /// The row or column (0–17) the line runs along, from `from` across `crossed`. Nil
     /// when the cause sees the cells through their box: they're crossed off with no line.
     public var line: Int?
-    /// The cells it rules out.
+    /// The cells it rules out. They can lie between `from`'s, or be among them (what a subset's own cells can't hold).
     public var crossed: [Int]
-    /// The digits whose notes in `from` are the cause: the one it rules out, or a subset's own.
-    public var digits: [Int]
 
-    public init(from: [Int], line: Int?, crossed: [Int], digits: [Int]) {
-        self.from = from; self.line = line; self.crossed = crossed; self.digits = digits
+    public init(from: [Int], notes: [Candidate] = [], line: Int?, crossed: [Int] = []) {
+        self.from = from; self.notes = notes; self.line = line; self.crossed = crossed
     }
 }
 
