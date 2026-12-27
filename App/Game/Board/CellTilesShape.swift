@@ -56,7 +56,9 @@ struct CellTilesShape: Shape {
             // Free sides stand back from the cell's edge; joined sides reach it.
             tile.origin.x += inset * (1 - left); tile.size.width -= inset * (2 - left - right)
             tile.origin.y += inset * (1 - up); tile.size.height -= inset * (2 - up - down)
-            guard tile.width > 0, tile.height > 0 else { continue }
+            // Smaller than its insets, a tile is gone. Read the stored size: `tile.width` is never
+            // negative, so a tile turned inside out would pass, growing again as its cell shrinks.
+            guard tile.size.width > 0, tile.size.height > 0 else { continue }
             // A corner is rounded only where neither side has a neighbour; on a joined side it's square.
             let full = radius * w
             path.addRoundedRect(in: tile, cornerRadii: RectangleCornerRadii(
