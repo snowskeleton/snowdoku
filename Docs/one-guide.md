@@ -98,3 +98,4 @@ Existing engine and logic tests pass. Tests that asserted the old behavior are u
 - **Smart Entry keeps its own reader.** Sharing would need `BoardReading` to have a mode that doesn't stop, one that stops at pairs, a stricter hidden pair (its digits noted nowhere else in the house) and a switch per pattern, which is more to understand than two short readers.
 - **`Step.unfinished` stays** for the full-notes path. Ordinary games finish a half-done move with `GuideMove.rest`.
 - **A missing note starts at the nudge**, like any other hint, instead of giving the note away at once.
+- **Three on a pair** (added 2026-12-28): a digit with three spots in a box is also noted when two of them hold another digit's noted pair, since that's how a hidden triple starts. Over 100 puzzles a level it comes up 1 to 7 times a game. From Easy 3 to Expert 4 the guide then asks for 25 to 50% fewer notes for techniques, and total notes change by -1 to +9%.

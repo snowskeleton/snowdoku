@@ -111,7 +111,7 @@ import Testing
     }
 
     /// A move found by scanning for one digit (a single, or its pairs and what they rule out).
-    static func scans(_ m: GuideMove) -> Bool { ["Single", "Pair", "Three in line", "Pointing", "Claiming"].contains(m.title) }
+    static func scans(_ m: GuideMove) -> Bool { ["Single", "Pair", "Three in line", "Three on a pair", "Pointing", "Claiming"].contains(m.title) }
 
     /// One digit at a time: the guide moves to another digit only once the one before has nothing
     /// to do, and it starts with the most placed digit.
@@ -244,6 +244,26 @@ import Testing
             }
         }
         #expect(crossed > 0)
+    }
+
+    /// Three spots in a box are worth noting when a pair the player has written is in two of them.
+    @Test func threeSpotsAreNotedOnAPair() throws {
+        // Box 1 has five empty cells and needs 1, 2, 3, 4 and 5. 5 fits only r1c1 and r2c2; 4 fits those and r3c3.
+        let at = BoardReadingTests.at, none = BoardReadingTests.none
+        var values = [UInt8](repeating: 0, count: 81), out = none
+        for (c, d) in zip(at("r1c2 r1c3 r2c1 r3c2"), 6...9) { values[c] = UInt8(d) }
+        for c in at("r2c3 r3c1") { out[c] = Mask.from([4, 5]) }
+        out[at("r3c3")[0]] = Mask.bit(5)
+        func move(_ notes: [DigitMask]) -> GuideMove? {
+            GuidedSolve.scan(4, BoardReading(values: values, notes: notes, ruledOut: out), Set(Technique.allCases), near: nil)
+        }
+        #expect(move(none) == nil)
+        #expect(move(BoardReadingTests.notes([("r1c1", [5])])) == nil, "half a pair")
+        let m = try #require(move(BoardReadingTests.notes([("r1c1 r2c2", [5])])))
+        #expect(m.kind == .addNotes && m.title == "Three on a pair")
+        #expect(m.items == cands(at("r1c1 r2c2 r3c3"), 4))
+        #expect(m.highlights == at("r1c1 r2c2").map { Highlight($0, 5, .pattern) })
+        #expect(m.text == "4 has three spots left in box 1. 5's pair is in two of them, r1c1 and r2c2.")
     }
 
     /// A pair noted in one cell only isn't read as a single: the guide finishes the pair first.

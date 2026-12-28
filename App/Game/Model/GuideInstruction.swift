@@ -28,7 +28,7 @@ enum GuideInstruction {
 
     /// "7s · Pair" while scanning for a digit, or the move's name.
     static func title(_ m: GuideMove) -> String {
-        ["Single", "Pair", "Three in line"].contains(m.title) ? "\(m.digit)s · \(m.title)" : m.title
+        ["Single", "Pair", "Three in line", "Three on a pair"].contains(m.title) ? "\(m.digit)s · \(m.title)" : m.title
     }
 
     static func list(_ items: [String]) -> String {
