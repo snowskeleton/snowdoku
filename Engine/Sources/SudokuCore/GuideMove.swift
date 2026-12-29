@@ -14,7 +14,7 @@ public struct GuideMove: Sendable, Equatable {
     }
 
     public var kind: Kind
-    /// What's still to do, in order.
+    /// What's still to do, in order: all of one digit, then the next, as the guide shows them.
     public var items: [Candidate]
     /// What the move is, in a word or two: "Single", "Pair", or its technique.
     public var title: String
@@ -41,7 +41,8 @@ public struct GuideMove: Sendable, Equatable {
     public var isPartDone = false
 
     init(_ kind: Kind, _ items: [Candidate], title: String, technique: Technique? = nil, nudge: String, about: String? = nil, text: String) {
-        self.kind = kind; self.items = items; self.title = title; self.technique = technique
+        let digits = items.map(\.digit).reduce(into: [Int]()) { if !$0.contains($1) { $0.append($1) } }
+        self.kind = kind; self.items = digits.flatMap { d in items.filter { $0.digit == d } }; self.title = title; self.technique = technique
         self.nudge = nudge; self.about = about; self.text = text
     }
 

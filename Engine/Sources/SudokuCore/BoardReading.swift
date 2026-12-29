@@ -65,6 +65,11 @@ public struct BoardReading: Sendable {
     public func isPlaced(_ d: Int, in h: Int) -> Bool { Geometry.houses[h].contains { values[$0] == UInt8(d) } }
     /// Where `d` can still go in house `h`.
     public func spots(_ d: Int, in h: Int) -> [Int] { Geometry.houses[h].filter { candidates[$0] & Mask.bit(d) != 0 } }
+    /// A digit whose only two spots in `h`, both noted, are among `cells`.
+    func pair(in h: Int, within cells: [Int]) -> (digit: Int, cells: [Int])? {
+        for d in 1...9 { if let s = written(d, in: h), s.count == 2, s.allSatisfy(cells.contains) { return (d, s) } }
+        return nil
+    }
     public func reason(_ x: Candidate) -> Reason? { reasons[x.cell * 10 + x.digit] }
 
     // MARK: Reading

@@ -4,7 +4,7 @@
 /// 1. **Fixes:** a wrong digit, notes that clash, a crossed-out note that was the answer.
 /// 2. **One digit at a time**, the most placed first, but staying with the digit in hand and then
 ///    looking around where the player just played: place its singles, cross out its notes that a
-///    pattern rules out, and note it where it has two spots left (or three on a line).
+///    pattern rules out, and note it where it has two spots left (or three, on a line or over a pair).
 /// 3. **The solver's next step**, once no digit has any of that: a digit to place, or a technique.
 ///    The technique's notes are written first, only the ones it needs (`technique`).
 ///
@@ -146,20 +146,27 @@ public struct GuidedSolve: Sendable {
         return m
     }
 
-    /// `d`'s spots in a house, when they're worth noting: two in a box, or two or three that share another house too.
+    /// `d`'s spots in a house, when they're worth noting: two in a box, two or three that share another house
+    /// too, or three in a box where two of them already hold another digit's pair (a triple starts that way).
     private static func mark(_ d: Int, _ read: BoardReading) -> GuideMove? {
         for h in Array(18..<27) + Array(0..<18) {
-            let spots = read.spots(d, in: h), shared = Geometry.sharedHouses(spots).first { $0 != h }
-            guard spots.count == 2 && h >= 18 || (2...3).contains(spots.count) && shared != nil else { continue }
-            let add = spots.filter { !read.noted(d, $0) }
-            guard !add.isEmpty else { continue }
-            let two = spots.count == 2
-            let line = shared.map { ", \(two ? "both" : "all") in \(Geometry.houseName($0))" } ?? ""
-            var m = GuideMove(.addNotes, cands(add, d), title: two ? "Pair" : "Three in line", nudge: "There's a digit to note.",
-                              about: "Find a digit with only \(two ? "two" : "three") spots left in a \(h >= 18 ? "box" : h < 9 ? "row" : "column")\(two ? "" : ", all in line").",
-                              text: "\(d) has \(two ? "two" : "three") spots left in \(Geometry.houseName(h))\(line).")
+            let spots = read.spots(d, in: h)
+            guard (2...3).contains(spots.count), !spots.allSatisfy({ read.noted(d, $0) }) else { continue }
+            let two = spots.count == 2, name = Geometry.houseName(h)
+            let shared = Geometry.sharedHouses(spots).first { $0 != h }
+            let pair = two || shared != nil || h < 18 ? nil : read.pair(in: h, within: spots)
+            guard shared != nil || two && h >= 18 || pair != nil else { continue }
+            var text = "\(d) has \(two ? "two" : "three") spots left in \(name)"
+            if let shared { text += ", \(two ? "both" : "all") in \(Geometry.houseName(shared))" }
+            if let pair { text += ". \(pair.digit)'s pair is in two of them, \(UnfinishedNotes.list(pair.cells.map(Geometry.cellName)))" }
+            let kind = shared != nil && !two ? ", all in line" : pair != nil ? ", two of them on another digit's pair" : ""
+            var m = GuideMove(.addNotes, cands(spots.filter { !read.noted(d, $0) }, d),
+                              title: two ? "Pair" : pair != nil ? "Three on a pair" : "Three in line", nudge: "There's a digit to note.",
+                              about: "Find a digit with only \(two ? "two" : "three") spots left in a \(h >= 18 ? "box" : h < 9 ? "row" : "column")\(kind).",
+                              text: text + ".")
             m.explain(cands(Geometry.houses[h].filter { !spots.contains($0) && read.values[$0] == 0 }, d), read)
             m.houses = [h]
+            if let pair { m.highlights = pair.cells.map { Highlight($0, pair.digit, .pattern) } }
             return m
         }
         return nil
