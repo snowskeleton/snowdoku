@@ -49,7 +49,7 @@ struct BoardContext {
     /// (`Game.guidedMove`), not a hint: the player is meant to work with it, so the selection, the
     /// armed digit and the player's colors still show.
     var fromGuide = false
-    /// A spotlight question's cells (nil when no spotlight limits the board).
+    /// A spotlight question's cells, or the lit part of the introduction's board (nil when nothing limits the board).
     var spotlight: CellSet?
     /// The digit a bounced move clashes with, and the house they share.
     var clash: Int?
@@ -137,6 +137,7 @@ struct BoardContext {
         self.highlightPeers = highlightPeers
         self.glass = glass && GlassHighlights.isAvailable
         if game.spotlightActive, let sp = game.spotlight, sp.cells.count < 81 { spotlight = sp.cells }
+        if let f = game.focus { spotlight = f.area }
         if let c = game.coach, game.hint == nil {
             clash = c.clash
             if let h = c.clashHouse { clashHouse = Geometry.houseSets[h] }

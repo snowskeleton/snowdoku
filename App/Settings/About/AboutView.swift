@@ -24,6 +24,11 @@ struct AboutView: View {
                 } label: {
                     RowLabel("What's New", systemImage: "gift")
                 }
+                Button {
+                    UserDefaults.standard.set(false, forKey: Onboarding.doneKey)
+                } label: {
+                    RowLabel("Introduction", systemImage: "graduationcap")
+                }
                 Group {
                     NavigationLink {
                         PrivacyPolicyView()

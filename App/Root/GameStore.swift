@@ -406,8 +406,26 @@ final class GameStore {
         return mostRecent.map(ContinueAction.resume)
     }
 
-    func performContinue() async {
-        switch continueAction {
+    /// The Play tab's Start, for a player the introduction found new to sudoku or a bit rusty: their
+    /// first lesson or an easy game. Continue replaces it once they've started something, and
+    /// the first finished puzzle (a daily, say) ends it.
+    var startAction: ContinueAction? {
+        guard continueAction == nil, stats.stats.completed.values.allSatisfy({ $0 == 0 }) else { return nil }
+        return start(for: OnboardingLevel.current())
+    }
+
+    func start(for level: OnboardingLevel?) -> ContinueAction? {
+        switch level {
+        case .new: campaign.nextStep.map { .campaign($0.chapter, $0.step) }
+        case .familiar: .newGame(.easy1)
+        case .expert, nil: nil
+        }
+    }
+
+    func performContinue() async { await perform(continueAction) }
+
+    func perform(_ action: ContinueAction?) async {
+        switch action {
         case .resume(let s): continueGame(s.record.slot)
         case .campaign(let ch, let step): await playCampaign(ch, step)
         case .newGame(let l): await newGame(l)

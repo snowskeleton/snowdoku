@@ -17,8 +17,8 @@ import XCTest
         app.tab("Play").tap()
 
         // Free Play → Impossible starts at once, from the bundled bank.
-        XCTAssertTrue(app.staticTexts["General"].waitForExistence(timeout: 5))
-        app.staticTexts["General"].tap()
+        XCTAssertTrue(app.staticTexts["Open Play"].waitForExistence(timeout: 5))
+        app.staticTexts["Open Play"].tap()
         let impossible = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Impossible")).firstMatch
         app.scroll(to: impossible).tap()
         let empty = app.descendants(matching: .any)

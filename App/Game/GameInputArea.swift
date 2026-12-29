@@ -9,6 +9,8 @@ struct GameInputArea: View {
     @Environment(\.panelBarInToolbar) private var barInToolbar
     /// The control panel's height: the most the guide card may cover.
     @State private var height = 0.0
+    @State private var tip: Tip?
+    @AppStorage("smartEntry") private var smartEntry = true
 
     var body: some View {
         ControlPanel(game: game)
@@ -67,6 +69,29 @@ struct GameInputArea: View {
                     .transition(reduceMotion ? .opacity : .scale.combined(with: .opacity))
             }
         }
+        .overlay(alignment: .top) {
+            // Where the Finish pill goes, which takes its place.
+            if let tip, game.hint == nil, !game.canAutoComplete, !game.isComplete {
+                TipCard(text: tip.text(smart: smartEntry)) { self.tip = nil }
+                    .transition(reduceMotion ? .opacity : .scale.combined(with: .opacity))
+            }
+        }
+        .onChange(of: game.revision) {
+            if tip == .stuck { tip = nil }
+            if let t = Tip.due(for: game), t.take() { tip = t }
+        }
+        // Restarts with every move.
+        .task(id: game.revision) {
+            guard Tip.stuck.isDue() else { return }
+            try? await Task.sleep(for: Tip.stuckAfter)
+            if !Task.isCancelled, Tip.allowed(in: game), !game.isPaused, Tip.stuck.take() { tip = .stuck }
+        }
+        .task(id: tip) {
+            guard tip != nil else { return }
+            try? await Task.sleep(for: .seconds(10))
+            if !Task.isCancelled { tip = nil }
+        }
+        .animation(.spring(duration: 0.3), value: tip)
         .animation(.spring(duration: 0.3), value: game.canAutoComplete)
         .animation(.spring(duration: 0.3), value: game.drillState)
         .animation(.spring(duration: 0.3), value: game.coach)

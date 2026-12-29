@@ -33,13 +33,13 @@ struct PanelItemView: View {
                 game.choosePadMode(m)
             }
         case .undo:
-            action("Undo", "arrow.uturn.backward", action: game.undo).disabled(!game.canUndo)
+            action("Undo", "arrow.uturn.backward", action: game.undo).disabled(!game.canUndo || game.focus != nil)
         case .redo:
             action("Redo", "arrow.uturn.forward", action: game.redo).disabled(!game.canRedo)
         case .hint:
             action("Hint", "lightbulb") { withAnimation { game.requestHint() } }
                 // The guide shows every move; a hint would only talk over it.
-                .disabled(game.guided)
+                .disabled(game.guided || game.focus != nil)
         case .highlight:
             HighlightKey(game: game) { on, toggle in action("Highlight", "highlighter", on: on, action: toggle) }
         case .menu:

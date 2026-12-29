@@ -28,6 +28,11 @@ final class Game {
     let practice: Technique?
     /// A puzzle the player brought in from a photo, a screenshot or text (`ImportView`).
     private(set) var imported = false
+    /// The introduction's board (`OnboardingLesson`). It teaches the app as it comes, so it's played
+    /// with the default entry settings, whatever the player's own are.
+    private(set) var isOnboarding = false
+    /// The part of the introduction's board its current step is about.
+    var focus: BoardFocus?
     /// Set for a technique drill: a mid-solve position whose next move is the drill's technique.
     let drill: Drill?
     /// Set for a campaign game (a tutorial puzzle, a race drill, a boss or endless puzzle).
@@ -124,10 +129,10 @@ final class Game {
     /// With Smart Entry on, the pad is one set of big digits that enter notes, and Smart Entry turns
     /// an earned note into a digit: no Digits / Notes switch, no notes pad. The same in every game,
     /// drills and lessons included. Views read the setting through `@AppStorage`.
-    var usesSmartPad: Bool { Prefs.smartEntry }
+    var usesSmartPad: Bool { isOnboarding || Prefs.smartEntry }
     /// What decides a key's entry mode, with the current settings (`EntryInterpreter`).
     var entryContext: EntryInterpreter.Context {
-        EntryInterpreter.Context(style: EntryStyle(smartEntry: Prefs.smartEntry, layout: Prefs.padLayout), padMode: padMode, notation: Prefs.noteNotation)
+        EntryInterpreter.Context(style: EntryStyle(smartEntry: usesSmartPad, layout: Prefs.padLayout), padMode: padMode, notation: Prefs.noteNotation)
     }
     /// The kind of a note no key picked a style for: Fill's, a hint's, Shift-click's.
     private var newNoteKind: NoteKind { EntryInterpreter.noteKind(in: entryContext) }
@@ -238,6 +243,15 @@ final class Game {
                   drill: nil, campaign: nil, spotlight: nil, journal: Journal(values: p.puzzle.cells))
         self.imported = imported
         refreshAutoComplete()
+        startTracking()
+    }
+
+    /// The introduction's board: `puzzle` played with the default settings, in no statistics.
+    convenience init(onboarding puzzle: Grid, solution: Grid) {
+        self.init(id: UUID(), puzzle: puzzle, solution: solution, givens: CellSet((0..<81).filter { puzzle[$0] != 0 }),
+                  difficulty: .beginner, level: .beginner1, techniqueLevel: .beginner3, hardest: .nakedSingle, techniques: [],
+                  dailyKey: nil, practice: nil, drill: nil, campaign: nil, spotlight: nil, journal: Journal(values: puzzle.cells))
+        isOnboarding = true
         startTracking()
     }
 
@@ -424,7 +438,8 @@ final class Game {
     // MARK: Changing the board
 
     private var rules: BoardRules.Settings {
-        BoardRules.Settings(autoRemoveNotes: Prefs.autoRemoveNotes, protectValues: Prefs.protectValues,
+        if isOnboarding { return BoardRules.Settings() }
+        return BoardRules.Settings(autoRemoveNotes: Prefs.autoRemoveNotes, protectValues: Prefs.protectValues,
                             reenterUndoes: Prefs.reenterUndoes, smartEntry: Prefs.smartEntry,
                             smartLogic: Prefs.smartEntryLogic, skipClashingNotes: Prefs.smartEntrySkipsClashes)
     }
@@ -746,7 +761,7 @@ final class Game {
 
     /// Mistakes wait a move whenever the player is told about them, whichever way (`wouldMark`),
     /// and never in a spotlight question, which bounces wrong digits itself.
-    private var delaysMistakes: Bool { Prefs.delayMistakes && Prefs.mistakeMode != .off && !spotlightActive }
+    private var delaysMistakes: Bool { !isOnboarding && Prefs.delayMistakes && Prefs.mistakeMode != .off && !spotlightActive }
 
     /// Whether the chosen mistake mode marks the digit in `c`: a wrong one when checking against
     /// the solution, one that repeats in its row, column or box with Rule conflicts.
@@ -1171,8 +1186,11 @@ final class Game {
     /// The spotlight still limits moves: until its question is answered.
     var spotlightActive: Bool { spotlight != nil && drill != nil && drillState == .searching }
 
-    /// Whether the player may act on a cell (always, unless a spotlight leaves it out).
-    func inSpotlight(_ c: Int) -> Bool { !spotlightActive || spotlight!.cells.contains(c) }
+    /// Whether the player may act on a cell (always, unless a spotlight or the introduction's step leaves it out).
+    func inSpotlight(_ c: Int) -> Bool {
+        if let focus { return focus.cells.contains(c) }
+        return !spotlightActive || spotlight!.cells.contains(c)
+    }
 
     /// The answers to the spotlight's question.
     var spotlightTargets: [Step] { spotlight.map { sp in drillTargets.filter(sp.accepts) } ?? [] }

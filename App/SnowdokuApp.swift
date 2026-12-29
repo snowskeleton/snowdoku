@@ -8,6 +8,9 @@ struct SnowdokuApp: App {
 
     init() {
         Prefs.migrate()
+        #if DEBUG
+        Onboarding.applyDebugArguments()
+        #endif
         Metrics.start()
         ReportAdmin.shared.start()
         #if DEBUG
@@ -83,7 +86,7 @@ struct SnowdokuApp: App {
 }
 
 #if os(macOS)
-/// The Settings window's stack, on the shared path so the Smart Entry introduction can open a page.
+/// The Settings window's stack, on the shared path so other screens can open a page.
 struct SettingsWindow: View {
     @State private var nav = SettingsNavigation.shared
     var body: some View {

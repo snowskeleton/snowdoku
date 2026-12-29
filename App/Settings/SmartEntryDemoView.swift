@@ -16,7 +16,7 @@ struct SmartEntryDemoView: View {
             let t = max(0, date.timeIntervalSince(start)).truncatingRemainder(dividingBy: demo.loop)
             Canvas { ctx, size in draw(&ctx, size: size, t: t) } symbols: { DemoGlyph.symbols(accent: theme.accent) }
         }
-        .aspectRatio(SmartEntryDemo.width / SmartEntryDemo.height, contentMode: .fit)
+        .aspectRatio(SmartEntryDemo.width / demo.shownHeight, contentMode: .fit)
         .frame(maxWidth: 46 * SmartEntryDemo.width)
         .frame(maxWidth: .infinity)
         .onAppear { start = .now }
@@ -25,7 +25,7 @@ struct SmartEntryDemoView: View {
     }
 
     func draw(_ ctx: inout GraphicsContext, size: CGSize, t: Double) {
-        let cell = min(size.width / SmartEntryDemo.width, size.height / SmartEntryDemo.height)
+        let cell = min(size.width / SmartEntryDemo.width, size.height / demo.shownHeight)
         let tint = CellTint(colorScheme: colorScheme, contrast: contrast)
         let entry = demo.entry
         let entered = t >= demo.entryTime
@@ -46,7 +46,7 @@ struct SmartEntryDemoView: View {
             var fill: Color?
             if c == demo.selected {
                 fill = theme.accent.opacity(tint.selected)
-            } else if let a = demo.armed {
+            } else if let a = demo.armed, demo.highlights {
                 if entered && c == entry.cell { fill = theme.accent.opacity(tint.sameDigit) }
                 else if demo.digits[c] == nil && hasNote(c, a) { fill = theme.accent.opacity(tint.noteDigit) }
             } else if demo.selected != nil {
@@ -96,7 +96,7 @@ struct SmartEntryDemoView: View {
                 }
                 var layer = ctx
                 layer.opacity *= alpha
-                layer.draw(n == demo.armed ? .armedNote(n) : .note(n), cell: cell, at: notePoint(c, n), scale: scale)
+                layer.draw(n == demo.armed && demo.highlights ? .armedNote(n) : .note(n), cell: cell, at: notePoint(c, n), scale: scale)
             }
         }
 
@@ -111,23 +111,7 @@ struct SmartEntryDemoView: View {
         }
 
         // The notes pad.
-        ctx.draw(.notesPad, cell: cell, at: CGPoint(x: 0.05 * cell, y: (SmartEntryDemo.padTop - 0.2) * cell), anchor: .leading)
-        for d in 1...9 {
-            let key = CGRect(x: (Double(d - 1) + 0.06) * cell, y: SmartEntryDemo.padTop * cell,
-                             width: cell * 0.88, height: SmartEntryDemo.keyHeight * cell)
-            let shape = Path(roundedRect: key, cornerRadius: cell * 0.16)
-            let pressed = demo.taps.map { tap -> Double in
-                guard tap.onKey && tap.digit == d else { return 0 }
-                let x = t - tap.time
-                return x < -0.05 ? 0 : max(0, 1 - max(0, x) / 0.35)
-            }.max() ?? 0
-            let armed = d == demo.armed
-            ctx.fill(shape, with: .color(armed ? theme.accent : .primary.opacity(0.08 + 0.18 * pressed)))
-            // Small digits in their notes positions, as on the real notes pad.
-            let p = CGPoint(x: key.minX + (Double((d - 1) % 3) + 0.5) / 3 * key.width,
-                            y: key.minY + (Double((d - 1) / 3) + 0.5) / 3 * key.height)
-            ctx.draw(armed ? .armedKey(d) : .key(d), cell: cell, at: p)
-        }
+        if demo.showsPad { drawPad(&ctx, cell: cell, t: t) }
 
         // A hold: a ring fills around the fingertip until the digit goes in.
         for tap in demo.taps where tap.hold && t >= tap.time && t < tap.time + SmartEntryDemo.holdTime {
@@ -168,5 +152,25 @@ struct SmartEntryDemoView: View {
     func backOut(_ u: Double) -> Double {
         let s = 1.7, x = u - 1
         return 1 + (s + 1) * x * x * x + s * x * x
+    }
+
+    func drawPad(_ ctx: inout GraphicsContext, cell: CGFloat, t: Double) {
+        ctx.draw(.notesPad, cell: cell, at: CGPoint(x: 0.05 * cell, y: (SmartEntryDemo.padTop - 0.2) * cell), anchor: .leading)
+        for d in 1...9 {
+            let key = CGRect(x: (Double(d - 1) + 0.06) * cell, y: SmartEntryDemo.padTop * cell,
+                             width: cell * 0.88, height: SmartEntryDemo.keyHeight * cell)
+            let shape = Path(roundedRect: key, cornerRadius: cell * 0.16)
+            let pressed = demo.taps.map { tap -> Double in
+                guard tap.onKey && tap.digit == d else { return 0 }
+                let x = t - tap.time
+                return x < -0.05 ? 0 : max(0, 1 - max(0, x) / 0.35)
+            }.max() ?? 0
+            let armed = d == demo.armed
+            ctx.fill(shape, with: .color(armed ? theme.accent : .primary.opacity(0.08 + 0.18 * pressed)))
+            // Small digits in their notes positions, as on the real notes pad.
+            let p = CGPoint(x: key.minX + (Double((d - 1) % 3) + 0.5) / 3 * key.width,
+                            y: key.minY + (Double((d - 1) / 3) + 0.5) / 3 * key.height)
+            ctx.draw(armed ? .armedKey(d) : .key(d), cell: cell, at: p)
+        }
     }
 }
