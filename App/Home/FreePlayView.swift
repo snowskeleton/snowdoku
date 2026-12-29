@@ -20,7 +20,7 @@ struct FreePlayView: View {
             }
         }
         .buttonStyle(GlassTileStyle())
-        .navigationTitle("General")
+        .navigationTitle("Open Play")
         .onAppear(perform: store.reloadSaved)
         .newGameDialog($newGame, store: store)
     }
@@ -36,10 +36,10 @@ struct FreePlayView: View {
         return inProgress.first.map { "In progress · \(formatTime($0.record.elapsed))" }
     }
 
-    func subtitle(_ d: Difficulty) -> String {
+    /// How many levels it has. What each one uses is on the levels' own tiles.
+    func subtitle(_ d: Difficulty) -> String? {
         let n = Level.levels(in: d).count
-        let blurb = Technique.tierBlurbs[d] ?? ""
-        return n > 1 ? "\(n) levels · \(blurb)" : blurb
+        return n > 1 ? "\(n) levels" : nil
     }
 }
 

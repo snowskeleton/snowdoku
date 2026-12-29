@@ -51,8 +51,7 @@ enum Prefs {
     /// One-time resets of saved settings, for defaults we change on purpose for everyone
     /// (beta only). Each step runs once per install; `settingsVersion` records the last one run.
     /// Outside these steps a stored setting is the player's own pick and is never touched.
-    static func migrate() {
-        let defaults = UserDefaults.standard
+    static func migrate(_ defaults: UserDefaults = .standard) {
         let version = defaults.integer(forKey: "settingsVersion")
         // 1: Auto note style (the new default) for everyone, whatever they had picked.
         // Clearing the key, not writing "auto", keeps it a default rather than a pick.
@@ -62,8 +61,14 @@ enum Prefs {
             defaults.set(old, forKey: "smartEntry")
             defaults.removeObject(forKey: "fillEarnedDigits")
         }
-        // 3 (build 10): show the revised Smart Entry introduction once more to testers who saw it.
-        if version < 3 { defaults.removeObject(forKey: "smartEntryIntroSeen") }
-        defaults.set(3, forKey: "settingsVersion")
+        // 4: only new installs get the introduction. Players from before it saw the Smart Entry one, or
+        // have played.
+        if version < 4 {
+            if defaults.bool(forKey: "smartEntryIntroSeen") || defaults.data(forKey: "lastActivity") != nil {
+                defaults.set(true, forKey: Onboarding.doneKey)
+            }
+            defaults.removeObject(forKey: "smartEntryIntroSeen")
+        }
+        defaults.set(4, forKey: "settingsVersion")
     }
 }

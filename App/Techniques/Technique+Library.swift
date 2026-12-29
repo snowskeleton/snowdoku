@@ -12,11 +12,6 @@ extension Technique {
 
     /// The learnable techniques by family, easiest first within each. Computed once.
     static let libraryByCategory: [TechniqueCategory: [Technique]] = Dictionary(grouping: learnable, by: \.category)
-
-    /// "Pointing, Claiming, Naked Pair and Hidden Pair": a taste of what a tier needs.
-    static let tierBlurbs: [Difficulty: String] = library.mapValues {
-        $0.prefix(4).map(\.name).formatted()
-    }
 }
 
 extension Technique: @retroactive Identifiable {

@@ -26,7 +26,7 @@ enum PlayStyle: String, CaseIterable, Identifiable {
         case .classic:
             "Highlights, mistakes, auto-update notes."
         case .smart:
-            "Classic plus Smart Entry."
+            "Classic, plus taps that place a digit once it's certain."
         }
     }
 

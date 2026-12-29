@@ -10,16 +10,34 @@ struct RootView: View {
     @State private var tab: AppTab = .play
     @State private var techniquePath: [Technique] = []
     @State private var playPath: [PlayRoute] = []
-    @State private var showIntro = SmartEntryIntroView.showsAtLaunch
+    @AppStorage(Onboarding.doneKey) private var onboardingDone = false
     @State private var settingsNav = SettingsNavigation.shared
     #if os(macOS)
-    @Environment(\.openSettings) private var openSettings
     /// True while this window is key or main and the app is active: a window behind
     /// another app's, or behind another Snowdoku window, stops its clock.
     @Environment(\.appearsActive) private var appearsActive
     #endif
 
+    /// The introduction, until it's been finished; then the app.
     var body: some View {
+        Group {
+            if onboardingDone || Onboarding.isSkipped {
+                tabs
+            } else {
+                OnboardingView { withAnimation { onboardingDone = true } }
+            }
+        }
+        // Shown again from Settings: leave any game, and come back to Home.
+        .onChange(of: onboardingDone) { _, done in
+            guard !done else { return }
+            if store.isPlaying { store.leaveGame() }
+            tab = .play
+            playPath = []
+            settingsNav.path = []
+        }
+    }
+
+    var tabs: some View {
         TabView(selection: $tab) {
             Tab("Play", systemImage: "square.grid.3x3", value: .play) {
                 NavigationStack(path: $playPath) {
@@ -89,12 +107,6 @@ struct RootView: View {
             }
         }
         .alert("Hmm", item: $store.errorMessage) { _ in } message: { Text($0) }
-        // The Smart Entry introduction, once, on first launch.
-        #if os(iOS)
-        .fullScreenCover(isPresented: $showIntro, onDismiss: markIntroSeen) { SmartEntryIntroView(onCustomize: customizeSmartEntry) }
-        #else
-        .sheet(isPresented: $showIntro, onDismiss: markIntroSeen) { SmartEntryIntroView(onCustomize: customizeSmartEntry) }
-        #endif
         .environment(store)
         #if DEBUG
         .task {
@@ -117,7 +129,7 @@ struct RootView: View {
                 playPath = [.campaign]
                 if i + 1 < args.count, CampaignChapter.named(args[i + 1]) != nil { playPath.append(.chapter(args[i + 1])) }
             }
-            // `-freePlay [tier]`: open General, or a tier's levels.
+            // `-freePlay [tier]`: the Open Play page, or a tier's levels.
             if let i = args.firstIndex(of: "-freePlay") {
                 playPath = [.freePlay]
                 if i + 1 < args.count, let d = Difficulty.allCases.first(where: { $0.name.lowercased() == args[i + 1] }) {
@@ -145,18 +157,6 @@ struct RootView: View {
         .onChange(of: appearsActive) { _, active in store.isWindowFocused = active }
         #endif
     }
-
-    /// The introduction's Customize button: open Settings → Entry, where the number pad is picked.
-    func customizeSmartEntry() {
-        settingsNav.path = [.entry]
-        #if os(iOS)
-        tab = .settings
-        #else
-        openSettings()
-        #endif
-    }
-
-    func markIntroSeen() { UserDefaults.standard.set(true, forKey: SmartEntryIntroView.seenKey) }
 
     @ViewBuilder func playDestination(_ route: PlayRoute) -> some View {
         switch route {
