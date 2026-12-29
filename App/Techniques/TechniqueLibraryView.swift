@@ -10,6 +10,7 @@ struct TechniqueLibraryView: View {
             if query.trimmingCharacters(in: .whitespaces).isEmpty { grouped } else { results }
         }
         .navigationTitle("Techniques")
+        .browseBanner("techniques_banner")
         #if os(iOS)
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search techniques")
         #else

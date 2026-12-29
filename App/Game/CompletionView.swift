@@ -26,7 +26,7 @@ struct CompletionView: View {
             if !game.isTutorial { RatingStars(game: game) }
             HStack {
                 Button(game.campaign == nil ? "Home" : "Back", action: store.leaveGame).glassButton()
-                Button(nextTitle, action: nextPuzzle).glassProminentButton()
+                Button(nextTitle) { Task { await AdBreak.movingOn(from: game); nextPuzzle() } }.glassProminentButton()
             }
         }
         .padding(28)

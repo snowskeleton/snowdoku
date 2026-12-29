@@ -7,6 +7,10 @@ struct SnowdokuApp: App {
     @AppStorage("appearance") private var appearance: Appearance = .system
 
     init() {
+        #if os(iOS)
+        // Before `Prefs.migrate`, which marks the install as launched.
+        AdGroup.assign(isNew: AdGroup.isNewInstall())
+        #endif
         Prefs.migrate()
         Metrics.start()
         ReportAdmin.shared.start()

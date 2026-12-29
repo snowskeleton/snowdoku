@@ -37,6 +37,14 @@ Every build and release is for iOS and macOS from now on (Dec 22, 2026; see CLAU
 - [x] **Mac screenshots** (Dec 22, 2026): the ten scenes, 2880×1800, on the macOS 0.2 version (`capture-mac.sh`, `upload.py mac`). In shots 1, 2, 3 and 7 the hint or guide panel covers the lower rows of keys, with the key tops showing around it (the same overlap as the Duo in landscape), and on shot 6 the line above the technique's details is cut off under the toolbar. That's how the app looks today; retake them once the layout is fixed.
 - [x] **Submitted macOS 0.2** for review (Dec 22, 2026), build 30, released automatically once approved. A new App Store version needs Game Center turned on before it can be submitted (`POST /v1/gameCenterAppVersions` with the version), or App Review refuses the build (`BUILD_INDICATES_GAME_CENTER_ENABLED`). Once it's live, Mac versions follow iOS: the same version and build, submitted together.
 
+## Ad groups (experiment)
+
+Built Dec 29, 2026 (`Docs/ad-groups.md`), closed until the ad unit exists:
+
+- [ ] **AdMob:** create an **Interstitial** unit for Snowdoku and put its ID in `project.yml` (`AD_INTERSTITIAL_UNIT_ID`, Release).
+- [ ] On a phone off the home network, Debug build, Settings → Ad group → Tons: see a full-screen ad after a finished puzzle and check the next puzzle's clock starts at 0.
+- [ ] With the release that opens it: sync the privacy policy to the report server (`scripts/sync-privacy.mjs` there), and update the App Store review notes, which mention only the banner.
+
 ## Snowdoku Plus
 
 Shipped in 0.2 (Dec 22, 2026); both subscriptions are approved. It was hidden in 0.1 (`Plus.isOffered`) and turned back on for 0.2.

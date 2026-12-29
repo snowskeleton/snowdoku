@@ -59,6 +59,7 @@ struct PlusView: View {
         }
         .navigationTitle("Snowdoku Plus")
         .manageSubscriptionsSheet(isPresented: $showManage)
+        .onAppear { Metrics.plusOpened() }
         .task { await plus.loadPackages() }
         .alert("Something went wrong", isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })) {
             Button("OK") {}
