@@ -34,6 +34,9 @@ enum Metrics {
 
     private static var started = false
 
+    /// Whether an event tracked now goes out.
+    static var sends: Bool { started && isEnabled }
+
     /// Called once at launch, on the main thread. The SDK starts even when the player has turned
     /// metrics off, so turning them back on works at once; nothing is sent while off.
     static func start() {
@@ -44,6 +47,7 @@ enum Metrics {
         Aptabase.shared.initialize(appKey: appKey, with: InitOptions(host: host))
         #endif
         started = true
+        observeForeground()
         Task {
             track("app_started", ["channel": await BuildChannel.resolve()])
             settingsSnapshot()
@@ -72,7 +76,7 @@ enum Metrics {
     static func setDisabled(_ disabled: Bool) {
         if disabled { track("analytics_disabled"); ReportUploader.shared.discardAll() }
         UserDefaults.standard.set(disabled, forKey: disabledKey)
-        if !disabled { track("analytics_enabled") }
+        if !disabled { restartForegroundTimer(); track("analytics_enabled") }
     }
 
     // MARK: Games
