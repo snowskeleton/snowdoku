@@ -14,4 +14,20 @@ struct AdsToggle: View {
         .disabled(!unlocked)
     }
 }
+
+#if DEBUG
+/// Debug builds only: try any `AdGroup`.
+struct AdGroupPicker: View {
+    @AppStorage(AdGroup.key) private var group: AdGroup = .grandfathered
+
+    var body: some View {
+        LabeledContent("Ad group (debug)") {
+            Picker("Ad group (debug)", selection: $group) {
+                ForEach(AdGroup.allCases, id: \.self) { Text($0.rawValue.capitalized).tag($0) }
+            }
+            .labelsHidden()
+        }
+    }
+}
+#endif
 #endif

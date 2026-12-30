@@ -1,12 +1,12 @@
 # Privacy Policy
 
-Last updated December 28, 2026.
+Last updated December 29, 2026.
 
 Snowdoku has no accounts. Your games, statistics and settings stay on your device.
 
 ## Ads
 
-On iPhone and iPad, puzzle screens show a banner ad from Google AdMob. The Mac app has no ads.
+On iPhone and iPad, Snowdoku shows ads from Google AdMob: a banner on puzzle screens and, in some copies of the app, banners on other screens and full-screen ads after puzzles. The Mac app has no ads.
 
 To show and measure ads, Google may collect your device's advertising identifier, your IP address and approximate location, and how you interact with the ads. Google doesn't pass your advertising identifier, IP address or location on to Snowdoku.
 
@@ -14,6 +14,8 @@ To show and measure ads, Google may collect your device's advertising identifier
 - **EU and UK:** the app asks for your consent before any ads load. You can change your choice any time in Snowdoku's Settings → Analytics → Ad Privacy Choices.
 
 To see what the ads earn, the app also tells RevenueCat (see Snowdoku Plus below) when an ad loads, is shown or is tapped, and how much it earned, under the random ID described there.
+
+We're testing how many ads are too many, so new copies of the app are put at random into groups that get different amounts. The group is included in the usage data below and sent to RevenueCat with its random ID.
 
 Google's privacy policy covers what it collects: [policies.google.com/privacy](https://policies.google.com/privacy). How Google uses data from apps: [policies.google.com/technologies/partner-sites](https://policies.google.com/technologies/partner-sites).
 
@@ -31,7 +33,7 @@ We advertise Snowdoku in the App Store. On iPhone and iPad, the app asks Apple f
 
 ## Usage data
 
-If you leave **Share Usage Data** on (Settings → Analytics), the app sends anonymous information about how it's used: when you open and leave the app, what you play, how your games go, which features and settings you use, and any errors the app runs into. This also includes general details such as the app version, your device type, language and approximate region.
+If you leave **Share Usage Data** on (Settings → Analytics), the app sends anonymous information about how it's used: when you open and leave the app, what you play, how your games go, which features and settings you use, which ads were shown, how many days you've had the app, and any errors the app runs into. This also includes general details such as the app version, your device type, language and approximate region.
 
 None of it includes your name, contact details, or anything that identifies you or your device. We use it only to improve the app, and we never sell or share it or use it for advertising. It's separate from the ads and subscriptions above.
 

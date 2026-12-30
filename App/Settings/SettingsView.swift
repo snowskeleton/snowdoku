@@ -19,6 +19,9 @@ struct SettingsView: View {
                     }
                     .buttonStyle(GlassRowStyle(chevron: true))
                     AdsToggle().glassRow()
+                    #if DEBUG
+                    if Ads.isEnabled { AdGroupPicker().glassRow() }
+                    #endif
                 }
             }
             #endif

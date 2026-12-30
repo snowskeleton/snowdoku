@@ -61,6 +61,7 @@ struct StatsView: View {
             }
         }
         .navigationTitle("Statistics")
+        .browseBanner("statistics_banner")
         .navigationDestination(for: Difficulty.self) { DifficultyStatsView(difficulty: $0) }
         .navigationDestination(for: Technique.self, destination: { TechniqueDetailView(technique: $0) })
         #if DEBUG

@@ -53,6 +53,7 @@ struct HomeView: View {
         }
         .buttonStyle(GlassTileStyle())
         .navigationTitle("Snowdoku")
+        .browseBanner("home_banner")
         .toolbar {
             if GameCenter.shared.isAuthenticated {
                 ToolbarItem(placement: .primaryAction) {

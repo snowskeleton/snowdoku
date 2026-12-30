@@ -56,6 +56,13 @@ enum Metrics {
 
     static func track(_ event: String, _ props: [String: any Value] = [:]) {
         guard started, isEnabled else { return }
+        #if os(iOS)
+        // Every event says which ad group it's from and how many days in, so the groups can be compared.
+        var props = props
+        props["ad_group"] = AdGroup.current.rawValue
+        if let day = AdGroup.day() { props["ad_day"] = day }
+        props["channel"] = BuildChannel.current
+        #endif
         Aptabase.shared.trackEvent(event, with: props)
     }
 
@@ -175,6 +182,22 @@ enum Metrics {
     static func importPlayed(source: String, clues: Int, corrected: Int) {
         track("import_played", ["source": source, "clues": clues, "corrected": corrected])
     }
+
+    #if os(iOS)
+    // MARK: Ads
+
+    /// Once per calendar day the app is used. With no user ID, this is what counts installs: the ones with
+    /// `ad_day` 7 over the ones with `ad_day` 0 is the share still playing after a week (`Docs/ad-groups.md`).
+    static func activeDay() {
+        let d = UserDefaults.standard, today = DailySchedule.key()
+        guard sends, d.string(forKey: "metricsActiveDay") != today else { return }
+        track("active_day", ["ads": Ads.areOnNow ? "on" : "off", "plus": Plus.shared.isActive ? "yes" : "no"])
+        d.set(today, forKey: "metricsActiveDay")
+    }
+
+    static func plusOpened() { track("plus_opened") }
+    static func plusSubscribed(yearly: Bool) { track("plus_subscribed", ["plan": yearly ? "yearly" : "monthly"]) }
+    #endif
 
     // MARK: Onboarding and settings
 

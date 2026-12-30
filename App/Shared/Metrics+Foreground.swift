@@ -38,7 +38,11 @@ extension Metrics {
     }
 
     private static func entered() {
-        if timer.enter() { track("app_foregrounded") }
+        guard timer.enter() else { return }
+        track("app_foregrounded")
+        #if os(iOS)
+        activeDay()
+        #endif
     }
 
     /// Whether a visit ended.

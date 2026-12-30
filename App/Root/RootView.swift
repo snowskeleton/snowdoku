@@ -82,6 +82,8 @@ struct RootView: View {
             } else {
                 if playPath.last == .game { playPath.removeLast() }
                 store.leaveGame()
+                let left = store.game
+                Task { await AdBreak.movingOn(from: left) }
             }
         }
         // Also when a drill takes over from a game already on the board.

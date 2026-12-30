@@ -4,9 +4,10 @@ import GoogleMobileAds
 import SwiftUI
 import UserMessagingPlatform
 
-/// The game screen's banner ad (Google AdMob, `AdBanner`). iOS only; the Mac has no ads.
+/// Google AdMob: the banners (`AdBanner`) and full-screen ads (`FullScreenAds`). How many an install gets is its
+/// `AdGroup`. iOS only; the Mac has no ads.
 ///
-/// Nothing happens at launch: the first banner to appear runs `prepare()`, which asks Google's consent form
+/// Nothing happens at launch: the first puzzle's banner runs `prepare()`, which asks Google's consent form
 /// where the law needs one (EU, UK), then Apple's tracking prompt, then starts the SDK. Ads show only once
 /// `canShow` is set. The IDs come from `project.yml` (`GAD_APP_ID`, `AD_BANNER_UNIT_ID`) via Info.plist.
 @MainActor @Observable
@@ -37,7 +38,23 @@ final class Ads {
     /// Whether ads are on, given the switch's stored value, which counts only once it's unlocked.
     nonisolated static func areOn(unlocked: Bool, wanted: Bool) -> Bool { !unlocked || wanted }
 
+    /// Whether this player gets ads right now, for code outside views.
+    static var areOnNow: Bool {
+        isEnabled && areOn(unlocked: isUnlocked, wanted: UserDefaults.standard.bool(forKey: showsKey))
+    }
+
+    /// Set once a puzzle's banner has been through `prepare()`. The banners outside puzzles wait for it, so every
+    /// `AdGroup` gets the consent and tracking prompts at the same point, never over the introduction.
+    static let askedKey = "adsAsked"
+
+    #if DEBUG
+    /// `-adPlaceholders`: gray boxes for banners, to check layouts where ads don't load.
+    static let usesPlaceholders = ProcessInfo.processInfo.arguments.contains("-adPlaceholders")
+    #endif
+
     static let bannerUnitID = Bundle.main.object(forInfoDictionaryKey: "SnowdokuBannerUnitID") as? String ?? ""
+    /// The banners outside puzzles have a unit of their own, so AdMob reports them apart.
+    static let browseBannerUnitID = Bundle.main.object(forInfoDictionaryKey: "SnowdokuBrowseBannerUnitID") as? String ?? ""
 
     func prepare() async {
         guard Self.isEnabled, !preparing else { return }
@@ -51,11 +68,13 @@ final class Ads {
         if ATTrackingManager.trackingAuthorizationStatus == .notDetermined {
             _ = await ATTrackingManager.requestTrackingAuthorization()
         }
+        UserDefaults.standard.set(true, forKey: Self.askedKey)
         // Consent from an earlier launch counts even if this launch's update failed (offline). Without
         // it, the next banner to appear asks again.
         guard consent.canRequestAds else { preparing = false; return }
         await MobileAds.shared.start()
         canShow = true
+        FullScreenAds.shared.load()
     }
 
     /// Google's form for changing ad consent.

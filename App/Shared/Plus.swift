@@ -49,6 +49,8 @@ final class Plus {
         // Which Apple Ads campaign and keyword an install came from, if any. Apple's token for this needs no
         // tracking permission; RevenueCat sends it once per install.
         Purchases.shared.attribution.enableAdServicesAttributionTokenCollection()
+        // So RevenueCat can compare ad income and subscriptions between the ad groups.
+        Purchases.shared.attribution.setAttributes(["ad_group": AdGroup.current.rawValue])
         // The stream only repeats what RevenueCat already knows; on a first launch that's nothing, so ask too.
         Task { await refresh() }
         Task {
@@ -81,6 +83,7 @@ final class Plus {
         start()
         let result = try await Purchases.shared.purchase(package: package)
         update(result.customerInfo)
+        if !result.userCancelled && isActive { Metrics.plusSubscribed(yearly: Self.months(package) >= 12) }
         return !result.userCancelled
     }
 
