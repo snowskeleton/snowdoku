@@ -42,8 +42,8 @@ Every build and release is for iOS and macOS from now on (Dec 22, 2026; see CLAU
 Built Dec 29, 2026 (`Docs/ad-groups.md`):
 
 - [x] **AdMob:** the **Interstitial** unit, in `project.yml` (`AD_INTERSTITIAL_UNIT_ID`, Release).
-- [ ] On a phone off the home network, Debug build, Settings → Ad group → More: see a full-screen ad after a finished puzzle and check the next puzzle's clock starts at 0.
-- [ ] With the release that ships it: sync the privacy policy to the report server (`scripts/sync-privacy.mjs` there), and update the App Store review notes, which mention only the banner.
+- [x] On a phone off the home network, Debug build, Settings → Ad group → More: see a full-screen ad after a finished puzzle and check the next puzzle's clock starts at 0.
+- [ ] With the release that ships it: update the App Store review notes, which mention only the banner.
 
 ## Snowdoku Plus
 
