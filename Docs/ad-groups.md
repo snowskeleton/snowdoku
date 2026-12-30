@@ -13,7 +13,7 @@ Lesson questions have no ads in any group, and a race is never interrupted. Snow
 
 Installs from before the experiment are `grandfathered`: the same ads as `standard`, kept apart because they weren't drawn (people who already stayed look more patient than new ones). Never compare them with the others. Deleting and reinstalling the app counts as a new install.
 
-**The experiment opens when `AD_INTERSTITIAL_UNIT_ID` in `project.yml` has a value** (an AdMob interstitial unit). Until then Release builds draw nobody, and installs made meanwhile are grandfathered.
+**It opens with the first release that has these groups.** To close it to new installs, empty `AD_INTERSTITIAL_UNIT_ID` in `project.yml`: later installs are then grandfathered, and those already drawn keep their group but get no full-screen ads.
 
 ## What's measured
 

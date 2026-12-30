@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Tiles (Home, General): full-width panes of glass that react to the touch. The prominent one (Continue)
+/// Tiles (Home, Open Play): full-width panes of glass that react to the touch. The prominent one (Continue)
 /// is tinted with the accent color. Before Liquid Glass, rounded cards like a grouped list's.
 struct GlassTileStyle: ButtonStyle {
     var prominent = false

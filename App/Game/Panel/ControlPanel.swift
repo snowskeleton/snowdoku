@@ -33,6 +33,8 @@ struct ControlPanel: View {
         if !showsRedo { h.insert(.redo) }
         if !showsHint { h.insert(.hint) }
         if !showsHighlight { h.insert(.highlight) }
+        // The introduction shows only what it teaches, and its menu would lead out of it.
+        if game.isOnboarding { h.formUnion([.redo, .highlight, .menu]); h.remove(.hint) }
         return h
     }
 

@@ -39,11 +39,11 @@ Every build and release is for iOS and macOS from now on (Dec 22, 2026; see CLAU
 
 ## Ad groups (experiment)
 
-Built Dec 29, 2026 (`Docs/ad-groups.md`), closed until the ad unit exists:
+Built Dec 29, 2026 (`Docs/ad-groups.md`):
 
-- [ ] **AdMob:** create an **Interstitial** unit for Snowdoku and put its ID in `project.yml` (`AD_INTERSTITIAL_UNIT_ID`, Release).
+- [x] **AdMob:** the **Interstitial** unit, in `project.yml` (`AD_INTERSTITIAL_UNIT_ID`, Release).
 - [ ] On a phone off the home network, Debug build, Settings → Ad group → Tons: see a full-screen ad after a finished puzzle and check the next puzzle's clock starts at 0.
-- [ ] With the release that opens it: sync the privacy policy to the report server (`scripts/sync-privacy.mjs` there), and update the App Store review notes, which mention only the banner.
+- [ ] With the release that ships it: sync the privacy policy to the report server (`scripts/sync-privacy.mjs` there), and update the App Store review notes, which mention only the banner.
 
 ## Snowdoku Plus
 

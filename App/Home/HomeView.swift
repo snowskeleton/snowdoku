@@ -1,7 +1,7 @@
 import SwiftUI
 import SudokuCore
 
-/// The Play tab: Continue, the daily, the campaign (Lessons), free play (General) and import.
+/// The Play tab: Continue (or a new player's Start), the daily, the campaign (Lessons), free play (Open Play) and import.
 struct HomeView: View {
     @Environment(GameStore.self) private var store
     @Environment(StatsStore.self) private var stats
@@ -24,6 +24,13 @@ struct HomeView: View {
                 .buttonStyle(GlassTileStyle(prominent: true))
                 .accessibilityIdentifier("continue")
             }
+            if let action = store.startAction {
+                Button { Task { await store.perform(action) } } label: {
+                    TileLabel(title: "Start", subtitle: startSubtitle(action), icon: "play.fill")
+                }
+                .buttonStyle(GlassTileStyle(prominent: true))
+                .accessibilityIdentifier("start")
+            }
             Button(action: startDaily) {
                 TileLabel(title: "Daily", subtitle: dailySubtitle, icon: stats.dailyDone ? "checkmark.circle.fill" : "calendar",
                           iconColor: stats.dailyDone ? .green : nil)
@@ -32,7 +39,7 @@ struct HomeView: View {
                 TileLabel(title: "Lessons", subtitle: campaignSubtitle, icon: "map", chevron: true)
             }
             NavigationLink(value: PlayRoute.freePlay) {
-                TileLabel(title: "General", icon: "square.grid.3x3", chevron: true)
+                TileLabel(title: "Open Play", icon: "square.grid.3x3", chevron: true)
             }
             NavigationLink(value: PlayRoute.importPuzzle) {
                 TileLabel(title: "Import", icon: "camera", chevron: true)
@@ -60,6 +67,11 @@ struct HomeView: View {
         case .newGame(let l): "\(l.name) · new game"
         case .newGameAll(let d): "All \(d.name) · new game"
         }
+    }
+
+    func startSubtitle(_ a: GameStore.ContinueAction) -> String {
+        if case .newGame(let l) = a { return l.name }
+        return subtitle(a)
     }
 
     var campaignSubtitle: String {

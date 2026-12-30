@@ -31,9 +31,17 @@ struct SmartEntryDemo {
     /// Seconds before it starts again.
     let loop: Double
     let accessibilityLabel: String
+    /// The notes pad under the row.
+    var showsPad = true
+    /// The armed digit's cells are lit.
+    var highlights = true
+    /// The digit going in takes its notes out of the row.
+    var sweeps = false
 
     /// Size in cells: the row, a gap with the pad's label, and the pad.
     static let width = 9.0, height = 2.6
+    /// How tall this one is, with or without the pad.
+    var shownHeight: Double { showsPad ? Self.height : 1 }
     static let padTop = 1.6, keyHeight = 0.9
 
     /// The last tap: the note it lands on goes in as a digit.
@@ -84,7 +92,7 @@ struct SmartEntryDemo {
     /// When `digit` leaves `cell`'s notes (removed, or swept away by the entry), if it does.
     func removal(of digit: Int, in cell: Int) -> Double? {
         if let tap = taps.first(where: { $0.cell == cell && $0.digit == digit && !$0.adds }) { return tap.time }
-        return cell == entry.cell ? entryTime : nil
+        return cell == entry.cell || sweeps && digit == entry.digit ? entryTime : nil
     }
 
     /// When a tap adds `digit` to `cell`'s notes, if one does.

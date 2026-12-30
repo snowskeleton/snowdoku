@@ -98,6 +98,7 @@ enum Metrics {
         p["hints"] = g.hintsUsed
         p["mistakes"] = g.mistakes
         track("game_completed", p)
+        firstPuzzle(p)
     }
 
     /// An unfinished game replaced by a new one in its slot, never to be finished.
@@ -150,6 +151,7 @@ enum Metrics {
         if let t = g.drill?.technique { p["technique"] = t.name }
         if let t = g.practice { p["technique"] = t.name }
         if let c = g.campaign { p["chapter"] = c.chapter; p["step"] = c.step.key }
+        if g.isOnboarding { p["kind"] = "onboarding" }
         // A game played with the guide at any point (`Game.wasGuided`).
         if g.wasGuided { p["guided"] = "yes" }
         return p
@@ -199,8 +201,22 @@ enum Metrics {
 
     // MARK: Onboarding and settings
 
-    static func introFinished(customize: Bool) {
-        track("intro_finished", ["choice": customize ? "customize" : "start_playing"])
+    static func onboardingStarted(_ level: OnboardingLevel) { track("onboarding_level", ["level": level.rawValue]) }
+
+    /// Each step shown, so the last one says where a player who never finished stopped.
+    static func onboardingStep(_ step: String, _ level: OnboardingLevel?) {
+        track("onboarding_step", ["step": step, "level": level?.rawValue ?? "none"])
+    }
+
+    static func onboardingFinished(_ level: OnboardingLevel?) {
+        track("onboarding_finished", ["level": level?.rawValue ?? "none", "play_style": PlayStyle.current()?.rawValue ?? "custom"])
+    }
+
+    /// The first puzzle finished since the introduction, once per install.
+    private static func firstPuzzle(_ p: [String: any Value]) {
+        guard let level = OnboardingLevel.current(), !UserDefaults.standard.bool(forKey: "firstPuzzleFinished") else { return }
+        UserDefaults.standard.set(true, forKey: "firstPuzzleFinished")
+        track("first_puzzle_finished", p.merging(["onboarding": level.rawValue]) { _, new in new })
     }
 
     /// Every setting's value, at most once a day, so the dashboard shows what players keep.

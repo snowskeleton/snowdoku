@@ -38,7 +38,7 @@ struct HintPanel: View {
                             .glassButton()
                     }
                     // Once the hint names the technique, link to its page.
-                    if h.level >= .technique, let t = h.technique, t != .bruteForce {
+                    if !game.isOnboarding, h.level >= .technique, let t = h.technique, t != .bruteForce {
                         Button { learning = t } label: {
                             Label("Learn", systemImage: "book")
                         }

@@ -79,8 +79,8 @@ targets:
         # since AdMob bans accounts for clicks on their own live ads.
         GAD_APP_ID: ca-app-pub-9439230748590313~2618473095
         AD_BANNER_UNIT_ID: ca-app-pub-9439230748590313/3022184819
-        # The full-screen ads' unit. While it's empty, new installs aren't drawn into ad groups (App/Shared/AdGroup.swift).
-        AD_INTERSTITIAL_UNIT_ID: ""
+        # The full-screen ads' unit. If it's empty, new installs aren't drawn into ad groups (App/Shared/AdGroup.swift).
+        AD_INTERSTITIAL_UNIT_ID: ca-app-pub-9439230748590313/6401315131
         # RevenueCat's public SDK key (project Snowdoku). Public by design; Debug builds buy in Apple's sandbox.
         REVENUECAT_API_KEY: appl_rfkaetCRarSDyGDtEGWracxNIqL
         INFOPLIST_KEY_NSUserTrackingUsageDescription: "Lets the ads you see be more relevant to you. Snowdoku itself never tracks you."

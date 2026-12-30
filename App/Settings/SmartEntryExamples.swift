@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The Smart Entry examples, as glass sections: three looping demos (the last in a house, the last in
 /// a cell, tap and hold) and how to take a digit back.
-/// Shared by the settings page and the first-launch introduction.
+/// The settings page shows them.
 struct SmartEntryExamples: View {
     static let summary = "Automatically switch between candidates and full entries based on your notes."
 

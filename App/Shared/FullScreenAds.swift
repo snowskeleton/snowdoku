@@ -9,7 +9,7 @@ import UIKit
 final class FullScreenAds: NSObject, FullScreenContentDelegate {
     static let shared = FullScreenAds()
 
-    /// `AD_INTERSTITIAL_UNIT_ID` in `project.yml`. Empty until AdMob has the unit, which keeps the experiment closed.
+    /// `AD_INTERSTITIAL_UNIT_ID` in `project.yml`. Without one, the experiment is closed to new installs.
     nonisolated static let unitID = Bundle.main.object(forInfoDictionaryKey: "SnowdokuInterstitialUnitID") as? String ?? ""
 
     private var ad: InterstitialAd?
