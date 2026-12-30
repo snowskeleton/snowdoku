@@ -1,16 +1,18 @@
 import SudokuCore
 
 /// Where an unfinished game is kept: one per Free Play level (Medium 1 and Medium 2 each keep
-/// their own), plus the daily, practice puzzles, drills, the campaign and an imported puzzle.
+/// their own) and per daily (yesterday's can still be finished after today's begins), plus practice puzzles, drills, the campaign and an imported puzzle.
 /// Starting a game replaces only the game in its own slot.
 enum GameSlot: Hashable {
     case random(Level)
-    case daily, practice, drill, campaign, imported
+    /// A daily, by its day (`DailySchedule.key`).
+    case daily(String)
+    case practice, drill, campaign, imported
 
     var key: String {
         switch self {
         case .random(let l): "random.\(l.rawValue)"
-        case .daily: "daily"
+        case .daily(let day): "daily.\(day)"
         case .practice: "practice"
         case .drill: "drill"
         case .campaign: "campaign"
@@ -27,7 +29,7 @@ extension GameSlot {
         else if imported { self = .imported }
         else if drill { self = .drill }
         else if practice != nil { self = .practice }
-        else if dailyKey != nil { self = .daily }
+        else if let dailyKey { self = .daily(dailyKey) }
         else { self = .random(level ?? Level.highest(in: difficulty)) }
     }
 }

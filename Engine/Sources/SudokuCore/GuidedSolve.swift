@@ -23,13 +23,14 @@ public struct GuidedSolve: Sendable {
     ///   - near: the selected cell, whose box is looked at first for a single.
     public mutating func next(_ j: Journal, givens: CellSet, solution: Grid, solver: HumanSolver = HumanSolver(method: .fullNotes),
                               level: Level = .beginner1, near: Int? = nil) -> GuideMove? {
-        guard j.values.contains(0) else { return nil }
+        // Before the check for a full board: one with a wrong digit isn't solved.
         if let c = (0..<81).first(where: { j.values[$0] != 0 && Int(j.values[$0]) != solution[$0] }) {
             let x = Candidate(c, Int(j.values[c]))
             var m = GuideMove(.clear, [x], title: "Wrong digit", nudge: "A digit is wrong.", text: "\(Geometry.cellName(c)) isn't \(x.digit).")
             m.isFix = true
             return m
         }
+        guard j.values.contains(0) else { return nil }
         let hand = current?.digit
         current = current?.rest(j)
         if current != nil { return current }

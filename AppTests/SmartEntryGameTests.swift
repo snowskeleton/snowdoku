@@ -233,8 +233,9 @@ import SudokuCore
 
     @Test func holdingAWrongDigitCountsAMistake() {
         let c = Self.cell(1, 3)
-        game.holdDigit(1, at: c)
-        #expect(game.values[c] == 1 && game.mistakes == 1)
+        let d = Int(game.values[Geometry.peers[c].first { game.values[$0] != 0 }!])
+        game.holdDigit(d, at: c)
+        #expect(game.values[c] == UInt8(d) && game.mistakes == 1)
     }
 
     @Test func holdingAKeyEntersItInTheSelectedCell() {

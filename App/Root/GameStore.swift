@@ -20,6 +20,8 @@ final class GameStore {
         didSet { game?.setFocused(isWindowFocused) }
     }
     var isPlaying = false
+    /// Bumped whenever a game is put on screen, also in place of another, so the window shows the board.
+    private(set) var opened = 0
     var generating: String?
     var errorMessage: String?
     /// What Continue picks up (observable here; saved in `UserDefaults` for every window).
@@ -59,7 +61,7 @@ final class GameStore {
         saved = SavedGames.load()
         if let r = mostRecent?.record {
             game = Game(record: r)
-            game?.pauseClock()
+            game?.hold(.left)
             #if DEBUG && (os(macOS) || targetEnvironment(simulator))
             MoveLog.watch(game)
             #endif
@@ -100,9 +102,7 @@ final class GameStore {
             resume(); return
         }
         guard let s = saved[slot.key] else { return }
-        game = Game(record: s.record)
-        isPlaying = true
-        save()
+        show(Game(record: s.record))
         noteActivity(slot)
     }
 
@@ -116,14 +116,36 @@ final class GameStore {
     }
 
     func resume() {
-        guard game != nil else { return }
-        game?.resumeClock()
+        guard let game else { return }
+        game.returnToBoard()
         isPlaying = true
+        opened += 1
+    }
+
+    /// Puts a game on screen, saving the one it takes over from.
+    private func show(_ g: Game) {
+        if isPlaying {
+            finishFilling()
+            game?.pauseClock()
+            save()
+        }
+        game = g
+        isPlaying = true
+        opened += 1
+        save()
+    }
+
+    /// The player moves on while Finish is still filling the board: the game is finished all the same.
+    private func finishFilling() {
+        guard let g = game, g.autoCompleting else { return }
+        g.finishNow()
+        recordCompletion(g)
     }
 
     /// Called when the board is dismissed, by the Home button or the navigation back button.
     func leaveGame() {
-        game?.pauseClock()
+        finishFilling()
+        game?.hold(.left)
         isPlaying = false
         save()
     }
@@ -134,23 +156,28 @@ final class GameStore {
         Metrics.error(GameStartError(description: message))
     }
 
+    /// Records a finished game, once. A daily solved before counts for nothing more: the player knows its answer.
     func recordCompletion(_ g: Game) {
+        guard !g.completionRecorded else { return }
+        g.completionRecorded = true
+        g.isRepeat = g.dailyKey.map(stats.stats.dailyCompleted.contains) ?? false
         // Drills and campaign levels start mid-solve or are hand-picked, so their times and
         // results say nothing about solving skill at a tier. A guided game was the guide's solve:
         // it counts nowhere (its metrics and solve report still go out, marked).
-        if g.drill == nil && g.campaign == nil && !g.wasGuided { stats.recordCompletion(g) }
-        if g.dailyKey != nil && g.hintsUsed == 0 && !g.wasGuided { GameCenter.shared.reportDaily(seconds: g.elapsed()) }
-        if g.campaign != nil && g.drill == nil && !g.wasGuided { recordCampaignSolve(g) }
+        if g.drill == nil && g.campaign == nil && !g.wasGuided && !g.isRepeat { stats.recordCompletion(g) }
+        // The leaderboard is the current day's, so a daily finished after its day has no place on it.
+        if g.dailyKey == DailySchedule.key() && g.hintsUsed == 0 && !g.wasGuided && !g.isRepeat { GameCenter.shared.reportDaily(seconds: g.elapsed()) }
+        if g.campaign != nil && g.drill == nil { recordCampaignSolve(g) }
+        if g.drill == nil && !g.isRepeat { Task { await stats.recordMoves(g) } }
         Metrics.gameCompleted(g)
         save()
     }
 
     private func start(_ p: GeneratedPuzzle, dailyKey: String? = nil, practice: Technique? = nil, imported: Bool = false) {
-        game = Game(p, dailyKey: dailyKey, practice: practice, imported: imported)
-        if let game { Metrics.gameStarted(game) }
-        stats.recordStart(p.rating.difficulty)
-        isPlaying = true
-        save()
+        let g = Game(p, dailyKey: dailyKey, practice: practice, imported: imported)
+        Metrics.gameStarted(g)
+        if dailyKey.map(stats.stats.dailyCompleted.contains) != true { stats.recordStart(p.rating.difficulty) }
+        show(g)
         if imported { lastActivity = .imported }
         else if dailyKey == nil && practice == nil { lastActivity = .freePlayLevel(p.rating.level) }
     }
@@ -232,10 +259,7 @@ final class GameStore {
         guard let solution else { failedToStart("That drill is broken. Try another."); return }
         // Singles drills narrow to one area so they have a definite answer (see `Spotlight`).
         let spotlight = Spotlight.supports(technique) ? Self.spotlight(d, level: .area) : nil
-        game = Game(drill: d, solution: solution, spotlight: spotlight)
-        if let game { Metrics.gameStarted(game) }
-        isPlaying = true
-        save()
+        start(Game(drill: d, solution: solution, spotlight: spotlight))
     }
 
     // MARK: Campaign
@@ -319,10 +343,8 @@ final class GameStore {
     }
 
     private func start(_ g: Game) {
-        game = g
         Metrics.gameStarted(g)
-        isPlaying = true
-        save()
+        show(g)
     }
 
     /// A spotlight on a random target of the drill.
@@ -332,11 +354,11 @@ final class GameStore {
         return Spotlight.make(d.technique, level: level, targets: targets, pick: { _ in choice })
     }
 
-    /// A boss is done when solved without hints; either way its puzzle has been served.
+    /// A boss is done when solved without hints or the guide; either way its puzzle has been served.
     private func recordCampaignSolve(_ g: Game) {
         guard let c = g.campaign, let ch = c.chapterInfo, c.step == .boss || c.step == .endless else { return }
         if let id = c.puzzleID { campaign.markUsed(ch, c.step, id: id) }
-        if g.hintsUsed == 0 && c.step == .boss {
+        if g.hintsUsed == 0 && !g.wasGuided && c.step == .boss {
             if !campaign.isDone(ch, .boss) { Metrics.chapterFinished(ch.id) }
             campaign.complete(ch, .boss)
         }
@@ -363,20 +385,52 @@ final class GameStore {
         save()
     }
 
+    /// Whether a solved campaign game leaves its step still to do: a boss solved with hints or the guide, or a
+    /// tutorial's last puzzle whose move took a hint. Hints taken after the move don't matter.
+    func needsRetry(_ g: Game) -> Bool {
+        guard let c = g.campaign, let ch = c.chapterInfo, !campaign.isDone(ch, c.step) else { return false }
+        switch c.step {
+        case .boss: return g.hintsUsed > 0 || g.wasGuided
+        case .tutorial:
+            if case .tutorial(let counted) = g.campaignResult { return !counted }
+            return c.stage == .alone && g.hintsUsed > 0
+        default: return false
+        }
+    }
+
     /// Where to go after a campaign game: the same step again after a hinted solve or a drill
-    /// round still short, else the chapter's next unfinished step (the next chapter's first once this one is done).
+    /// round still short, else the chapter's next unfinished step (once this one is done, the next unfinished chapter's).
     func nextCampaignStep(after g: Game) -> (chapter: CampaignChapter, step: CampaignStep)? {
         guard let c = g.campaign, let ch = c.chapterInfo else { return nil }
         if c.step == .endless || c.step == .race { return (ch, c.step) }
         if !campaign.isDone(ch, c.step) { return (ch, c.step) }
         if !campaign.isComplete(ch) { return (ch, campaign.upNext(ch)) }
-        let i = ch.index
-        if campaign.isComplete(ch), i + 1 < CampaignChapter.all.count {
-            let next = CampaignChapter.all[i + 1]
-            return (next, next.steps.first { !campaign.isDone(next, $0) } ?? .boss)
+        let later = CampaignChapter.all.dropFirst(ch.index + 1), all = CampaignChapter.all
+        if let next = later.first(where: { !campaign.isComplete($0) }) ?? all.first(where: { !campaign.isComplete($0) }) {
+            return (next, campaign.upNext(next))
         }
         return (ch, .endless)
     }
+
+    /// The unfinished game that Next puzzle goes back to after `g` instead of replacing it: Open Play's at the
+    /// same level, after a daily, a practice puzzle or an import.
+    func unfinished(after g: Game) -> SavedGame? {
+        playsWholeTier(after: g) || g.drill != nil || g.campaign != nil ? nil : savedGame(.random(nextLevel(after: g)))
+    }
+
+    /// Next puzzle after a finished game that's neither a drill nor the campaign's.
+    func nextPuzzle(after g: Game) async {
+        if playsWholeTier(after: g) { await newGame(all: g.difficulty); return }
+        if let s = unfinished(after: g) { continueGame(s.record.slot); return }
+        await newGame(nextLevel(after: g))
+    }
+
+    /// After an "All" game, another from the whole tier.
+    private func playsWholeTier(after g: Game) -> Bool {
+        lastActivity == .freePlay(g.difficulty) && g.dailyKey == nil && g.practice == nil
+    }
+
+    private func nextLevel(after g: Game) -> Level { Self.playableLevel(g.level ?? Level.highest(in: g.difficulty)) }
 
     /// The Play tab's Continue: what it will do, and doing it.
     enum ContinueAction {
@@ -434,9 +488,26 @@ final class GameStore {
         }
     }
 
+    /// Yesterday's daily, left unfinished when the day changed: it can still be finished.
+    var yesterdaysDaily: SavedGame? { savedGame(.daily(Self.yesterday)) }
+    private static var yesterday: String { DailySchedule.key(for: .now.addingTimeInterval(-86_400)) }
+
+    /// Unfinished dailies from before yesterday make way when today's starts.
+    private func dropOldDailies() {
+        var all = SavedGames.load()
+        for (k, s) in all {
+            guard let day = s.record.dailyKey, case .daily = s.record.slot, day < Self.yesterday else { continue }
+            Metrics.gameAbandoned(s.record)
+            all[k] = nil
+        }
+        SavedGames.store(all)
+        saved = all
+    }
+
     func daily() async {
         let key = DailySchedule.key()
-        if savedGame(.daily)?.record.dailyKey == key { continueGame(.daily); return }
+        if savedGame(.daily(key)) != nil { continueGame(.daily(key)); return }
+        dropOldDailies()
         let difficulty = DailySchedule.difficulty()
         let seed = DailySchedule.seed()
         // From the bank, so the day's puzzle doesn't change when the generator does.

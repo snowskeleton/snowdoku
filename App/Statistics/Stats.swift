@@ -8,8 +8,6 @@ struct Stats: Codable, Equatable {
     var totalTime: [Difficulty: Double] = [:]
     /// Daily keys (UTC dates, `DailySchedule.key`) that were solved.
     var dailyCompleted: Set<String> = []
-    var streak = 0
-    var lastDaily: String?
     /// Every finished game, oldest first. Only games finished since this was added are here.
     var solves: [SolveRecord] = []
     /// How the player does on each technique, from the moves that needed it (drills included).
@@ -33,8 +31,6 @@ struct Stats: Codable, Equatable {
         bestTime = try c.decodeEach([Difficulty: Double].self, forKey: .bestTime)
         totalTime = try c.decodeEach([Difficulty: Double].self, forKey: .totalTime)
         dailyCompleted = try c.decodeEach(Set<String>.self, forKey: .dailyCompleted)
-        streak = try c.decodeIfPresent(Int.self, forKey: .streak) ?? 0
-        lastDaily = try c.decodeIfPresent(String.self, forKey: .lastDaily)
         solves = try c.decodeEach([SolveRecord].self, forKey: .solves)
         skills = try c.decodeEach([Technique: TechniqueSkill].self, forKey: .skills)
         drilled = try c.decodeEach(Set<Technique>.self, forKey: .drilled)

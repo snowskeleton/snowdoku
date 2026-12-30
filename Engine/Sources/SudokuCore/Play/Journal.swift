@@ -125,6 +125,16 @@ public struct Journal: Sendable, Equatable {
     /// takes the placement back (Settings → re-entering undoes).
     public var latestPlacement: Candidate? { latestAction?.placement }
 
+    /// Whether the wrong digit on the board in `m.cell` has been counted as a mistake since it went in
+    /// (undone and redone, it's the same digit).
+    public func isCounted(_ m: Candidate) -> Bool {
+        let placed = timeline.prefix(cursor).last { i in
+            guard case .action(let a) = entries[i].kind else { return false }
+            return a.changes.contains { $0.cell == m.cell && $0.before.value != $0.after.value }
+        } ?? 0
+        return entries[placed...].contains { $0.kind == .mistake(m) }
+    }
+
     /// How many undos reach the last board that `ok` accepts, or nil when no earlier board does.
     /// Only boards before the current one count.
     public func undos(toLast ok: ([UInt8]) -> Bool) -> Int? {
@@ -191,6 +201,7 @@ public struct Journal: Sendable, Equatable {
         entries.append(Entry(t: t, .rewind(cursor - n)))
         timeline.removeSubrange((cursor - n)...)
         cursor -= n
+        if cursor == 0 { undonePlacements = [] }   // a fresh start: nothing is declined
         lastBoardEntry = entries.count - 1
         refold()
     }
@@ -315,6 +326,7 @@ public struct Journal: Sendable, Equatable {
             case .rewind(let n):
                 let n = min(n, cursor)
                 timeline.removeSubrange(n...); cursor = n; lastBoardEntry = i
+                if n == 0 { undonePlacements = [] }
             case .hint: hintsUsed += 1
             case .mistake: mistakes += 1
             }

@@ -29,6 +29,7 @@ struct HTTPReportTransport: ReportTransport {
         request.httpBody = try Gzip.compress(JSONEncoder().encode(reports))
         let (data, response) = try await Self.session.data(for: request)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        if status == 400 || status == 413 { throw ReportsRefused(status: status) }
         guard status == 200 else { throw ServerError(status: status) }
         return try Self.acknowledged(data)
     }

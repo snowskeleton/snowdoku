@@ -84,6 +84,13 @@ struct RootView: View {
                 store.leaveGame()
             }
         }
+        // Also when a drill takes over from a game already on the board.
+        .onChange(of: store.opened) { tab = .play }
+        // The board is on the Play tab: its clock stops while another one shows.
+        .onChange(of: tab) { _, tab in
+            guard store.isPlaying else { return }
+            if tab == .play { store.game?.release(.otherTab) } else { store.game?.hold(.otherTab) }
+        }
         // A Game Center activity: open its chapter, or start today's daily.
         .onChange(of: GameCenter.shared.requestedActivity) { _, activity in
             guard let activity else { return }

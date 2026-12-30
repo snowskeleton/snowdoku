@@ -35,6 +35,11 @@ struct HomeView: View {
                 TileLabel(title: "Daily", subtitle: dailySubtitle, icon: stats.dailyDone ? "checkmark.circle.fill" : "calendar",
                           iconColor: stats.dailyDone ? .green : nil)
             }
+            if let g = store.yesterdaysDaily {
+                Button { store.continueGame(g.record.slot) } label: {
+                    TileLabel(title: "Yesterday", subtitle: "\(g.record.difficulty.name) · \(formatTime(g.record.elapsed))", icon: "calendar")
+                }
+            }
             NavigationLink(value: PlayRoute.campaign) {
                 TileLabel(title: "Lessons", subtitle: campaignSubtitle, icon: "map", chevron: true)
             }
@@ -81,7 +86,8 @@ struct HomeView: View {
 
     var dailySubtitle: String {
         let level = DailySchedule.difficulty().name
-        return stats.stats.streak > 0 ? "\(level) · \(stats.stats.streak)-day streak" : level
+        let streak = DailyStreaks.current(stats.stats.dailyCompleted)
+        return streak > 0 ? "\(level) · \(streak)-day streak" : level
     }
 
     func startDaily() {

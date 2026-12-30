@@ -24,9 +24,11 @@ struct CompletionView: View {
                     .font(.footnote).multilineTextAlignment(.center).foregroundStyle(.secondary)
             }
             if !game.isTutorial { RatingStars(game: game) }
-            HStack {
-                Button(game.campaign == nil ? "Home" : "Back", action: store.leaveGame).glassButton()
-                Button(nextTitle, action: nextPuzzle).glassProminentButton()
+            if game.isRepeat { Text("Already counted").font(.footnote).foregroundStyle(.secondary) }
+            // Side by side, or stacked when large text doesn't leave the room.
+            ViewThatFits(in: .horizontal) {
+                HStack { buttons }.fixedSize()
+                VStack { buttons }
             }
         }
         .padding(28)
@@ -36,11 +38,17 @@ struct CompletionView: View {
         .padding()
     }
 
+    @ViewBuilder var buttons: some View {
+        Button(game.campaign == nil ? "Home" : "Back", action: store.leaveGame).glassButton()
+        Button(nextTitle, action: nextPuzzle).glassProminentButton()
+    }
+
     var chapter: CampaignChapter? { game.campaign?.chapterInfo }
     var step: CampaignStep? { game.campaign?.step }
-    /// A campaign level solved with hints doesn't count.
-    var needsRetry: Bool { game.campaign != nil && step != .endless && game.hintsUsed > 0 }
-    var finishedChapter: Bool { step == .boss && !needsRetry }
+    /// The step still has to be done, and this solve didn't count toward it: a boss solved with hints or the
+    /// guide, or a tutorial's last puzzle whose move took a hint.
+    var needsRetry: Bool { store.needsRetry(game) }
+    var finishedChapter: Bool { step == .boss && game.hintsUsed == 0 && !game.wasGuided }
 
     var headline: String {
         if finishedChapter { return "Chapter complete!" }
@@ -56,9 +64,9 @@ struct CompletionView: View {
 
     var campaignNote: String? {
         guard let c = game.campaign, let ch = chapter else { return nil }
-        if needsRetry { return "No hints to move on." }
-        let next = finishedChapter && ch.index + 1 < CampaignChapter.all.count ? CampaignChapter.all[ch.index + 1] : nil
-        return Self.usedNote(c.focus.count == 1 ? c.focus.first!.name : ch.title, uses: game.focusUses, opens: next?.title)
+        if needsRetry { return game.hintsUsed > 0 ? "No hints to move on." : "No guide to move on." }
+        let next = finishedChapter ? store.nextCampaignStep(after: game)?.chapter : nil
+        return Self.usedNote(c.focus.count == 1 ? c.focus.first!.name : ch.title, uses: game.focusUses, opens: next?.id == ch.id ? nil : next?.title)
     }
 
     /// "You used Full House 21 times. Hidden Single in a Box is open."
@@ -70,10 +78,12 @@ struct CompletionView: View {
 
     var nextTitle: String {
         if game.drill != nil && game.campaign == nil { return "Next drill" }
-        guard game.campaign != nil else { return "Next puzzle" }
+        guard let ch = chapter, let step else { return store.unfinished(after: game) == nil ? "Next puzzle" : "Continue" }
         if needsRetry { return "Try another" }
         if step == .endless { return "Next puzzle" }
         if finishedChapter { return "Next chapter" }
+        // A tutorial takes several puzzles.
+        if game.isTutorial && !campaign.isDone(ch, step) { return "Next puzzle" }
         return "Next level"
     }
 
@@ -85,19 +95,13 @@ struct CompletionView: View {
     func nextPuzzle() {
         if game.campaign != nil {
             guard let next = store.nextCampaignStep(after: game) else { store.leaveGame(); return }
-            Task { await store.playCampaign(next.chapter, next.step) }
+            Task { await store.playCampaign(next.chapter, next.step, fresh: game.drill != nil) }
             return
         }
         if let t = game.drill?.technique {
             Task { await store.drill(t) }
             return
         }
-        // After an "All" game, another from the whole tier.
-        if case .freePlay(let d) = store.lastActivity, d == game.difficulty, game.dailyKey == nil, game.practice == nil {
-            Task { await store.newGame(all: d) }
-            return
-        }
-        let level = game.level ?? Level.highest(in: game.difficulty)
-        Task { await store.newGame(GameStore.playableLevel(level)) }
+        Task { await store.nextPuzzle(after: game) }
     }
 }

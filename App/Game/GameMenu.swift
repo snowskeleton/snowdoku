@@ -73,7 +73,7 @@ struct GameMenu<MenuLabel: View>: View {
             Text("The clock keeps running.")
         }
         #if os(iOS)
-        .sheet(isPresented: $showingSettings, onDismiss: game.resumeClock) {
+        .sheet(isPresented: $showingSettings, onDismiss: { game.release(.sheet) }) {
             NavigationStack {
                 SettingsView()
                     .toolbar {
@@ -82,7 +82,7 @@ struct GameMenu<MenuLabel: View>: View {
                         }
                     }
             }
-            .onAppear(perform: game.pauseClock)
+            .onAppear { game.hold(.sheet) }
         }
         #endif
     }

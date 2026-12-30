@@ -36,6 +36,14 @@ import SudokuCore
         #expect(ImportDraft.grid(fromText: "hello") == nil)
     }
 
+    /// A second picture with no puzzle in it leaves the one under review alone.
+    @Test func aPictureWithNoSudokuKeepsTheGrid() {
+        let draft = ImportDraft()
+        draft.read(text: Self.puzzle)
+        draft.take(GridReading())
+        #expect(draft.digits == Self.digits && draft.started && draft.message != nil)
+    }
+
     // MARK: Checking
 
     @Test func checksTheGrid() {

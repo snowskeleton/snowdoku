@@ -27,9 +27,11 @@ final class ReportQueue {
         save()
     }
 
-    /// Drops reports the server has stored.
-    func remove(_ ids: Set<UUID>) {
-        pending.removeAll { ids.contains($0.id) }
+    /// Drops the reports of `sent` the server is done with (`ids`). One that changed since it was sent (a rating
+    /// given meanwhile) stays, to go again.
+    func remove(_ ids: Set<UUID>, sent: [SolveReport]) {
+        let done = Dictionary(sent.filter { ids.contains($0.id) }.map { ($0.id, $0) }) { $1 }
+        pending.removeAll { done[$0.id] == $0 }
         save()
     }
 

@@ -137,6 +137,8 @@ public enum Geometry {
         case .box: return "box \(h - 17)"
         }
     }
+    /// "a 5", "an 8".
+    public static func aDigit(_ d: Int) -> String { d == 8 ? "an 8" : "a \(d)" }
     public static func cellName(_ c: Int) -> String { "r\(rowOf[c] + 1)c\(colOf[c] + 1)" }
     public static func cellsName<S: Sequence>(_ cells: S) -> String where S.Element == Int {
         cells.map(cellName).joined(separator: ",")

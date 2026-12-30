@@ -40,7 +40,14 @@ for chunk in re.split(r"(?m)^(?===== \d{4}-\d\d-\d\d \d\d:\d\d:\d\d nightly)", l
     runs.append({"start": m.group(1), "lines": chunk.rstrip().splitlines(), "statuses": statuses})
 runs.reverse()
 
-running = LOCK.exists()
+def lock_held():
+    """The lock's owner is alive: one left by a power cut isn't a run (launch.sh clears it)."""
+    pid = read(LOCK / "pid").strip()
+    if not pid: return False
+    r = subprocess.run(["ps", "-o", "command=", "-p", pid], capture_output=True, text=True)
+    return "launch.sh" in r.stdout
+
+running = lock_held()
 status_line = read(LOGS / "status").strip()
 st_time, st_text = "", ""
 if status_line.count(" ") >= 2:
