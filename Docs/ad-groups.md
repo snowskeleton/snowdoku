@@ -1,15 +1,15 @@
 # Ad groups
 
-The question: how many ads will players put up with? On iPhone and iPad, each new install is drawn once, at random, into one of four equal groups (`App/Shared/AdGroup.swift`) and keeps it.
+The question: how many ads will players put up with? On iPhone and iPad, each new install is drawn once, at random, into one of two equal groups (`App/Shared/AdGroup.swift`) and keeps it.
 
 | Group | Ads |
 |---|---|
 | `standard` | A banner under every puzzle, as before |
-| `few` | Also a banner on Home, Techniques and Statistics |
-| `lots` | Also a full-screen ad when moving on from a finished puzzle or drill, at most every 10 minutes |
-| `tons` | The same at most every 2 minutes, and also when leaving an unfinished puzzle (after a minute's play) |
+| `more` | Also a banner on Home, Techniques and Statistics, and a full-screen ad when moving on from a completed puzzle, at most every 2 minutes |
 
-Lesson questions have no ads in any group, and a race is never interrupted. Snowdoku Plus and gift links remove every ad, whatever the group. The Mac has no ads and no groups.
+Drills, lesson questions and puzzles left unfinished never bring up a full-screen ad. Snowdoku Plus and gift links remove every ad, whatever the group. The Mac has no ads and no groups.
+
+Two groups rather than more, because installs are few (about one a day in December 2026) and puzzles are long (18 minutes at the median), so finer steps would look the same. The banners outside puzzles have their own AdMob unit, so what they earn shows apart. The two extras come as a package: a difference in retention can't be pinned on one of them.
 
 Installs from before the experiment are `grandfathered`: the same ads as `standard`, kept apart because they weren't drawn (people who already stayed look more patient than new ones). Never compare them with the others. Deleting and reinstalling the app counts as a new install.
 

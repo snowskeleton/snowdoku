@@ -53,6 +53,8 @@ final class Ads {
     #endif
 
     static let bannerUnitID = Bundle.main.object(forInfoDictionaryKey: "SnowdokuBannerUnitID") as? String ?? ""
+    /// The banners outside puzzles have a unit of their own, so AdMob reports them apart.
+    static let browseBannerUnitID = Bundle.main.object(forInfoDictionaryKey: "SnowdokuBrowseBannerUnitID") as? String ?? ""
 
     func prepare() async {
         guard Self.isEnabled, !preparing else { return }

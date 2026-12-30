@@ -6,7 +6,7 @@ Snowdoku has no accounts. Your games, statistics and settings stay on your devic
 
 ## Ads
 
-On iPhone and iPad, Snowdoku shows ads from Google AdMob: a banner on puzzle screens and, in some copies of the app, banners on other screens and full-screen ads between puzzles. The Mac app has no ads.
+On iPhone and iPad, Snowdoku shows ads from Google AdMob: a banner on puzzle screens and, in some copies of the app, banners on other screens and full-screen ads after puzzles. The Mac app has no ads.
 
 To show and measure ads, Google may collect your device's advertising identifier, your IP address and approximate location, and how you interact with the ads. Google doesn't pass your advertising identifier, IP address or location on to Snowdoku.
 

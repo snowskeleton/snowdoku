@@ -3,7 +3,7 @@ import GoogleMobileAds
 import RevenueCatAdMob
 import UIKit
 
-/// Full-screen ads (AdMob interstitials) between puzzles, for the `AdGroup`s that get them. One is kept
+/// Full-screen ads (AdMob interstitials) after completed puzzles, for the `AdGroup` that gets them. One is kept
 /// loaded; if none is ready when the moment comes, the player just goes on.
 @MainActor
 final class FullScreenAds: NSObject, FullScreenContentDelegate {
@@ -21,7 +21,7 @@ final class FullScreenAds: NSObject, FullScreenContentDelegate {
     /// Loads the next ad, if this install gets them and none is ready. Google's ads go stale after an hour.
     func load() {
         if ad != nil, Date.now.timeIntervalSince(loadedAt) > 55 * 60 { ad = nil }
-        guard Ads.areOnNow, Ads.shared.canShow, !Self.unitID.isEmpty, AdGroup.current.fullScreenGap != nil,
+        guard Ads.areOnNow, Ads.shared.canShow, !Self.unitID.isEmpty, AdGroup.current.hasFullScreenAds,
               ad == nil, !loading else { return }
         loading = true
         Task {
@@ -34,10 +34,10 @@ final class FullScreenAds: NSObject, FullScreenContentDelegate {
     }
 
     /// Shows an ad if the group gets one now, and returns once it's closed (at once if there's none).
-    func show(_ moment: AdGroup.Moment) async {
+    func show() async {
         load() // Drops a stale ad, and has one ready for next time.
         guard Ads.areOnNow, closed == nil, let ad, let top = Self.topController,
-              AdGroup.current.allowsFullScreen(moment, sinceLast: lastShown.map { Date.now.timeIntervalSince($0) }) else { return }
+              AdGroup.current.allowsFullScreen(sinceLast: lastShown.map { Date.now.timeIntervalSince($0) }) else { return }
         await withCheckedContinuation { done in
             closed = done
             ad.present(from: top)

@@ -1,7 +1,7 @@
 import SwiftUI
 
 extension View {
-    /// A banner ad under a tab's first page, for the `AdGroup`s that get one. Nothing on the Mac.
+    /// A banner ad under a tab's first page, for the `AdGroup` that gets one. Nothing on the Mac.
     func browseBanner(_ placement: String) -> some View {
         #if os(iOS)
         modifier(BrowseBanner(placement: placement))
@@ -20,7 +20,7 @@ private struct BrowseBanner: ViewModifier {
     func body(content: Content) -> some View {
         let shows = Ads.isEnabled && Ads.areOn(unlocked: Ads.isUnlocked, wanted: wantsAds) && group.hasBrowseBanners
         content.safeAreaInset(edge: .bottom, spacing: 0) {
-            if shows { AdBanner(placement: placement, asksFirst: false) }
+            if shows { AdBanner(placement: placement, unitID: Ads.browseBannerUnitID, asksFirst: false) }
         }
     }
 }

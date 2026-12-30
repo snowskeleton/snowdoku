@@ -2,17 +2,17 @@
 import Foundation
 
 /// The ad experiment: how many ads this install gets, to learn how many players put up with. A new install
-/// draws one of the four groups at random, once, and keeps it. Installs from before the experiment are
+/// draws `standard` or `more` at random, once, and keeps it. Installs from before the experiment are
 /// `grandfathered`: the same ads as `standard`, but kept apart in the numbers, since they weren't drawn.
 ///
-/// Each group adds to the one before it. How to read the results: `Docs/ad-groups.md`.
+/// How to read the results: `Docs/ad-groups.md`.
 enum AdGroup: String, CaseIterable {
-    case grandfathered, standard, few, lots, tons
+    case grandfathered, standard, more
 
     static let key = "adGroup"
     private static let startKey = "adGroupStart"
     /// The groups a new install can land in, equally likely.
-    static let drawn: [AdGroup] = [.standard, .few, .lots, .tons]
+    static let drawn: [AdGroup] = [.standard, .more]
 
     static var current: AdGroup {
         UserDefaults.standard.string(forKey: key).flatMap(AdGroup.init) ?? .grandfathered
@@ -22,8 +22,8 @@ enum AdGroup: String, CaseIterable {
     /// launch since 0.1.
     static func isNewInstall(_ d: UserDefaults = .standard) -> Bool { d.object(forKey: "settingsVersion") == nil }
 
-    /// Settles this install's group, once. While `isOpen` is false (no full-screen ad unit, so the bigger
-    /// groups couldn't get their ads) nobody is drawn.
+    /// Settles this install's group, once. While `isOpen` is false (no full-screen ad unit, so `more`
+    /// couldn't get its ads) nobody is drawn.
     static func assign(isNew: Bool, isOpen: Bool = !FullScreenAds.unitID.isEmpty, in d: UserDefaults = .standard, now: Date = .now) {
         guard d.string(forKey: key) == nil else { return }
         guard isNew && isOpen else { d.set(grandfathered.rawValue, forKey: key); return }
@@ -37,31 +37,18 @@ enum AdGroup: String, CaseIterable {
         return calendar.dateComponents([.day], from: calendar.startOfDay(for: start), to: calendar.startOfDay(for: now)).day.map { max(0, $0) }
     }
 
-    // MARK: What each group gets, on top of the banner under every puzzle
+    // MARK: What `more` gets, on top of the banner under every puzzle
 
     /// A banner on Home, Techniques and Statistics.
-    var hasBrowseBanners: Bool { self == .few || self == .lots || self == .tons }
+    var hasBrowseBanners: Bool { self == .more }
 
-    /// Where a full-screen ad may go.
-    enum Moment {
-        /// Moving on from a finished puzzle or drill.
-        case finished
-        /// Leaving a puzzle unfinished.
-        case left
-    }
+    /// A full-screen ad when moving on from a completed puzzle.
+    var hasFullScreenAds: Bool { self == .more }
+    /// The least time between two of them.
+    static let fullScreenGap: TimeInterval = 2 * 60
 
-    /// The least time between two full-screen ads; nil for none at all.
-    var fullScreenGap: TimeInterval? {
-        switch self {
-        case .grandfathered, .standard, .few: nil
-        case .lots: 10 * 60
-        case .tons: 2 * 60
-        }
-    }
-
-    func allowsFullScreen(_ moment: Moment, sinceLast: TimeInterval?) -> Bool {
-        guard let gap = fullScreenGap, moment == .finished || self == .tons else { return false }
-        return sinceLast.map { $0 >= gap } ?? true
+    func allowsFullScreen(sinceLast: TimeInterval?) -> Bool {
+        hasFullScreenAds && (sinceLast.map { $0 >= Self.fullScreenGap } ?? true)
     }
 }
 #endif

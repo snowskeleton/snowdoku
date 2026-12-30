@@ -9,6 +9,7 @@ import SwiftUI
 struct AdBanner: View {
     /// The name it's reported under, to RevenueCat and in `ad_shown`. Keep these stable.
     var placement = "game_banner"
+    var unitID = Ads.bannerUnitID
     /// Whether it may bring up the consent and tracking prompts (`Ads.askedKey`).
     var asksFirst = true
     @State private var ads = Ads.shared
@@ -29,7 +30,7 @@ struct AdBanner: View {
         let size = currentOrientationAnchoredAdaptiveBanner(width: max(width, 320))
         return ZStack {
             if ads.canShow && width > 0 {
-                BannerContainer(size: size, placement: placement) {
+                BannerContainer(size: size, placement: placement, unitID: unitID) {
                     // It also refreshes on its own; count the banner once.
                     if !loaded { Metrics.track("ad_shown", ["placement": placement]) }
                     loaded = true
@@ -51,13 +52,14 @@ struct AdBanner: View {
 private struct BannerContainer: UIViewRepresentable {
     let size: AdSize
     let placement: String
+    let unitID: String
     let onLoad: () -> Void
 
     func makeCoordinator() -> Coordinator { Coordinator(onLoad: onLoad) }
 
     func makeUIView(context: Context) -> BannerView {
         let banner = BannerView(adSize: size)
-        banner.adUnitID = Ads.bannerUnitID
+        banner.adUnitID = unitID
         // RevenueCat's load call: the same request, but it also reports the ad and what it earned, so the charts can
         // add ad income to subscriptions. It wraps the delegate and the paid handler, so never set either on the
         // banner; pass them in here.

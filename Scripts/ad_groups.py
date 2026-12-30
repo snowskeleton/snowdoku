@@ -12,7 +12,7 @@ import json
 from collections import Counter, defaultdict
 from math import sqrt
 
-GROUPS = ["standard", "few", "lots", "tons"]
+GROUPS = ["standard", "more"]
 DAYS = [1, 7, 30]
 
 

@@ -53,11 +53,10 @@ import Testing
     }
 
     @Test func fullScreenAdsFollowTheGroup() {
-        for g in [AdGroup.grandfathered, .standard, .few] { #expect(!g.allowsFullScreen(.finished, sinceLast: nil)) }
-        #expect(AdGroup.lots.allowsFullScreen(.finished, sinceLast: nil))
-        #expect(!AdGroup.lots.allowsFullScreen(.finished, sinceLast: 9 * 60))
-        #expect(!AdGroup.lots.allowsFullScreen(.left, sinceLast: nil))
-        #expect(AdGroup.tons.allowsFullScreen(.left, sinceLast: 3 * 60))
-        #expect(!AdGroup.tons.allowsFullScreen(.finished, sinceLast: 60))
+        #expect(!AdGroup.grandfathered.allowsFullScreen(sinceLast: nil))
+        #expect(!AdGroup.standard.allowsFullScreen(sinceLast: nil))
+        #expect(AdGroup.more.allowsFullScreen(sinceLast: nil))
+        #expect(AdGroup.more.allowsFullScreen(sinceLast: 3 * 60))
+        #expect(!AdGroup.more.allowsFullScreen(sinceLast: 60))
     }
 }

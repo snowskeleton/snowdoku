@@ -34,7 +34,7 @@ struct DrillPanel: View {
                             .glassButton()
                     }
                 } trailing: {
-                    Button(nextLabel) { Task { await adBreak(); next() } }
+                    Button(nextLabel, action: next)
                         .glassProminentButton()
                 }
             }
@@ -88,11 +88,6 @@ struct DrillPanel: View {
     func keepSolving() {
         withAnimation { game.drillState = .dismissed }
         store.save()
-    }
-
-    /// Never in the middle of a race.
-    func adBreak() async {
-        if game.campaign?.step != .race || raceFinished { await AdBreak.movingOn(from: game) }
     }
 
     func next() {
