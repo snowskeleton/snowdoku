@@ -82,6 +82,8 @@ struct RootView: View {
             } else {
                 if playPath.last == .game { playPath.removeLast() }
                 store.leaveGame()
+                let left = store.game
+                Task { await AdBreak.movingOn(from: left) }
             }
         }
         // A Game Center activity: open its chapter, or start today's daily.
