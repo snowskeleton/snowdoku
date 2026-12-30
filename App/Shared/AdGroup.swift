@@ -37,6 +37,14 @@ enum AdGroup: String, CaseIterable {
         return calendar.dateComponents([.day], from: calendar.startOfDay(for: start), to: calendar.startOfDay(for: now)).day.map { max(0, $0) }
     }
 
+    /// The calendar day `day` counts by, as `2026-12-30`; later days sort after earlier ones.
+    static func dayKey(now: Date = .now, calendar: Calendar = .current) -> String {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = calendar.timeZone
+        let d = c.dateComponents([.year, .month, .day], from: now)
+        return String(format: "%04d-%02d-%02d", d.year!, d.month!, d.day!)
+    }
+
     // MARK: What `more` gets, on top of the banner under every puzzle
 
     /// A banner on Home, Techniques and Statistics.
