@@ -93,6 +93,17 @@ final class Game {
     /// The Fill key's symbol: a filled grid to fill, an empty one to take the notes back out.
     var fillSymbol: String { canUnfill ? "square.grid.3x3" : "square.grid.3x3.middle.filled" }
 
+    /// The givens arriving on a new game's board, until they're all there. The clock waits for them.
+    var deal: Deal?
+
+    /// Puts every given in place at once. Anything the player does comes through here (`trace`), so a
+    /// slow deal never keeps them waiting.
+    func finishDeal() {
+        guard deal != nil else { return }
+        deal = nil
+        release(.dealing)
+    }
+
     // MARK: Input state (not part of the board, never undone)
 
     /// The selected cell. Setting it (to anything) ends a multi-selection.
@@ -366,9 +377,9 @@ final class Game {
     }
     var isPaused: Bool { resumedAt == nil }
 
-    /// Something that hides the board. The clock stands still while there's any, even when the app
+    /// Something that hides the board, or part of it. The clock stands still while there's any, even when the app
     /// comes back to the front meanwhile.
-    enum ClockHold { case left, otherTab, sheet }
+    enum ClockHold { case left, otherTab, sheet, dealing }
     private var holds: Set<ClockHold> = []
 
     func hold(_ h: ClockHold) {

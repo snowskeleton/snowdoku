@@ -24,6 +24,8 @@ struct BoardContext {
     /// Draw the highlighted digit's cells under glass (`GlassHighlights`) instead of tinting them:
     /// Settings → Appearance → Glass, on iOS / macOS 26.
     var glass: Bool
+    /// A new game's givens are still arriving (`DealView` draws them).
+    var isDealing = false
     // Hint overlay
     var hintHouses: CellSet = CellSet()
     var hintRoles: [Int: [Int: Highlight.Role]] = [:]   // cell -> digit (0 = cell) -> role

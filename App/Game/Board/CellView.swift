@@ -37,11 +37,12 @@ struct CellView: View {
             Group {
             if v != 0 {
                 Text("\(v)")
-                    .font(.system(size: size * 0.62, weight: game.isGiven(cell) ? .semibold : .regular, design: .rounded))
+                    .font(Self.digitFont(given: game.isGiven(cell), size: size))
                     .foregroundStyle(valueColor(v))
                     // Outside a spotlight digits stay readable (they're the clues) but step back,
                     // except the highlighted digit, which is what the player scans for.
-                    .opacity(isContext && v != ctx.highlightDigit ? 0.55 : 1)
+                    // While a new game is dealt, `DealView` draws the givens.
+                    .opacity(ctx.isDealing && game.isGiven(cell) ? 0 : isContext && v != ctx.highlightDigit ? 0.55 : 1)
             } else {
                 NotesView(game: game, cell: cell, ctx: ctx, size: size)
             }
@@ -68,6 +69,10 @@ struct CellView: View {
         .accessibilityLabel(accessibilityText(v))
         .accessibilityAddTraits(ctx.isSelected(cell) ? [.isSelected, .isButton] : .isButton)
         .accessibilityAction { game.tapCell(cell) }
+    }
+
+    static func digitFont(given: Bool, size: CGFloat) -> Font {
+        .system(size: size * 0.62, weight: given ? .semibold : .regular, design: .rounded)
     }
 
     func background(_ v: Int) -> Color {

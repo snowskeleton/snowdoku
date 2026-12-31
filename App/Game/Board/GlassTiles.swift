@@ -10,6 +10,8 @@ struct GlassTiles: View, Animatable {
     let tint: Color
     /// The board's side: the piece is drawn in a board-sized square at the origin.
     let side: CGFloat
+    /// See `CellTilesShape.joins`.
+    var joins = true
     @Environment(\.colorScheme) private var colorScheme
 
     nonisolated var animatableData: CellPresence {
@@ -20,7 +22,7 @@ struct GlassTiles: View, Animatable {
     var body: some View {
         // Worked out once per frame and shared by the glass, sheen, rim and clip, which would each
         // work it out again (with its path merging) from a `CellTilesShape`.
-        let shape = FixedShape(path: CellTilesShape(presence: presence).path(in: CGRect(x: 0, y: 0, width: side, height: side)))
+        let shape = FixedShape(path: CellTilesShape(presence: presence, joins: joins).path(in: CGRect(x: 0, y: 0, width: side, height: side)))
         // White reads much stronger over a black board, so dark mode gets half of it.
         let light = colorScheme == .dark ? 0.5 : 1.0
         Color.clear

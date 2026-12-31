@@ -14,6 +14,7 @@ enum SettingsRoute: Hashable {
     case about
     case reportData
     case giftLinks
+    case dealing
     #if os(iOS)
     case plus
     #endif
@@ -31,6 +32,7 @@ enum SettingsRoute: Hashable {
         case .about: AboutView()
         case .reportData: ReportDataView()
         case .giftLinks: GiftLinksView()
+        case .dealing: DealSettingsView()
         #if os(iOS)
         case .plus: PlusView()
         #endif

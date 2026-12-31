@@ -145,6 +145,7 @@ final class GameStore {
     /// Called when the board is dismissed, by the Home button or the navigation back button.
     func leaveGame() {
         finishFilling()
+        game?.finishDeal()
         game?.hold(.left)
         isPlaying = false
         save()
@@ -177,6 +178,7 @@ final class GameStore {
         let g = Game(p, dailyKey: dailyKey, practice: practice, imported: imported)
         Metrics.gameStarted(g)
         if dailyKey.map(stats.stats.dailyCompleted.contains) != true { stats.recordStart(p.rating.difficulty) }
+        deal(g)
         show(g)
         if imported { lastActivity = .imported }
         else if dailyKey == nil && practice == nil { lastActivity = .freePlayLevel(p.rating.level) }
@@ -344,7 +346,15 @@ final class GameStore {
 
     private func start(_ g: Game) {
         Metrics.gameStarted(g)
+        deal(g)
         show(g)
+    }
+
+    /// Has a new game's givens arrive one by one. Not a drill's or a tutorial's: those start in the
+    /// middle of a solve, come one after another, and a race is timed.
+    private func deal(_ g: Game) {
+        guard g.drill == nil, !SnowdokuApp.noAnimations else { return }
+        g.deal = Deal(cells: g.givens.array)
     }
 
     /// A spotlight on a random target of the drill.

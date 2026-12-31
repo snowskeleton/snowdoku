@@ -4,6 +4,7 @@ import SudokuCore
 struct BoardView: View {
     let game: Game
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("mistakeMode") private var mistakeMode: MistakeMode = .conflicts
     @AppStorage("showNoteMistakes") private var showNoteMistakes = true
     @AppStorage("noteNotation") private var notation: NoteNotation = .standard
@@ -26,8 +27,14 @@ struct BoardView: View {
     #endif
 
     var body: some View {
-        let ctx = BoardContext(game: game, mistakeMode: mistakeMode, showNoteMistakes: showNoteMistakes, notation: notation,
-                               highlightSame: highlightSame, highlightNotes: highlightNotes, highlightPeers: highlightPeers, glass: glass)
+        // With Reduce Motion the givens are simply there.
+        let deal = reduceMotion ? nil : game.deal
+        let ctx = {
+            var ctx = BoardContext(game: game, mistakeMode: mistakeMode, showNoteMistakes: showNoteMistakes, notation: notation,
+                                   highlightSame: highlightSame, highlightNotes: highlightNotes, highlightPeers: highlightPeers, glass: glass)
+            ctx.isDealing = deal != nil
+            return ctx
+        }()
         GeometryReader { geo in
             let side = min(geo.size.width, geo.size.height)
             let cell = side / 9
@@ -43,6 +50,10 @@ struct BoardView: View {
                             }
                         }
                     }
+                }
+                if let deal {
+                    DealView(game: game, deal: deal, glass: ctx.glass, side: side)
+                        .id(deal.id)
                 }
                 GridLines()
                     .stroke(Color.primary.opacity(0.25), lineWidth: 0.5)
