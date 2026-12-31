@@ -201,6 +201,9 @@ final class Game {
     private var progress = 0
     /// Moves whose technique is still being computed.
     private var pendingMoves: [Task<Void, Never>] = []
+    /// This session's shuffles, so a move whose technique was still being computed when the board was
+    /// shuffled gets its cell on the new board.
+    private var shuffles: [GridTransform] = []
     /// Cells a move has been recorded for. A correct digit taken out and put back is no new move.
     private var credited = Set<Int>()
     /// Set once the moves have gone to the statistics, so they're counted once.
@@ -640,6 +643,8 @@ final class Game {
         journal = journal.transformed(by: tr)
         highlights = tr.cells(highlights)
         credited = Set(credited.map(tr.cell))
+        for i in moves.indices { moves[i].cell = moves[i].cell.map(tr.cell) }
+        shuffles.append(tr)
         unrevealed = unrevealed.map(tr.candidate)
         if var run = firstRun, run.digit != 0 { run.digit = tr.digit(run.digit); firstRun = run }
         if var s = segment { s.values = tr.cells(s.values.map(tr.digit)); segment = s }
@@ -1574,11 +1579,12 @@ extension Game {
         guard let s = segment else { return }
         segment = nil
         let at = elapsed()
+        let filled = (0..<81).first { s.values[$0] == 0 && values[$0] != 0 && !isWrong($0) }
+        let shuffled = shuffles.count
         let technique: Task<Technique?, Never>
         if let t = s.drill {
             technique = Task { t }
         } else {
-            let filled = (0..<81).first { s.values[$0] == 0 && values[$0] != 0 && !isWrong($0) }
             // A digit put back into a cell already credited is no new move; its time is dropped.
             if let filled { guard credited.insert(filled).inserted else { return } }
             let board = Board(Grid(cells: s.values))
@@ -1589,8 +1595,9 @@ extension Game {
         }
         pendingMoves.append(Task { [weak self] in
             guard let t = await technique.value, let self else { return }
+            let cell = filled.map { self.shuffles.dropFirst(shuffled).reduce($0) { $1.cell($0) } }
             self.moves.append(TechniqueMove(technique: t, seconds: max(0, at - s.start), at: at, mistakes: s.mistakes,
-                                            hintLevel: s.hintLevel?.rawValue, applied: applied))
+                                            hintLevel: s.hintLevel?.rawValue, applied: applied, cell: cell))
         })
     }
 

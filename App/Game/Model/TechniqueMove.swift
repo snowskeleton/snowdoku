@@ -18,6 +18,9 @@ struct TechniqueMove: Codable, Equatable, Sendable {
     var hintLevel: Int?
     /// The hint's Apply button made the move.
     var applied: Bool
+    /// The cell filled (0 to 80), on the board as the player sees it now: a shuffle moves it along. Nil in
+    /// moves saved before this was kept, and in a drill found without placing a digit.
+    var cell: Int? = nil
 
     /// Made with no hint and no wrong digit along the way.
     var unaided: Bool { mistakes == 0 && hintLevel == nil && !applied }
