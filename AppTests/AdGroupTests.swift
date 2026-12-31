@@ -52,6 +52,21 @@ import Testing
         #expect(AdGroup.day(in: d, now: late + 120, calendar: utc) == 1)
     }
 
+    /// `active_day` goes out when this changes, so it must change when `day` does: at the player's midnight,
+    /// not UTC's.
+    @Test func activeDayTurnsOverWithTheInstallsDay() {
+        var newYork = Calendar(identifier: .gregorian)
+        newYork.timeZone = TimeZone(identifier: "America/New_York")!
+        // 6:30 PM on January 1, New York; UTC's midnight is half an hour later, New York's five and a half.
+        let d = defaults(), start = Date(timeIntervalSince1970: 1_767_310_200)
+        AdGroup.assign(isNew: true, isOpen: true, in: d, now: start)
+        for (hours, day, key) in [(0.0, 0, "2026-01-01"), (1, 0, "2026-01-01"), (6, 1, "2026-01-02")] {
+            let now = start + hours * 3600
+            #expect(AdGroup.day(in: d, now: now, calendar: newYork) == day)
+            #expect(AdGroup.dayKey(now: now, calendar: newYork) == key)
+        }
+    }
+
     @Test func fullScreenAdsFollowTheGroup() {
         #expect(!AdGroup.grandfathered.allowsFullScreen(sinceLast: nil))
         #expect(!AdGroup.standard.allowsFullScreen(sinceLast: nil))

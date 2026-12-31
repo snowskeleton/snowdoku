@@ -68,8 +68,30 @@ import SudokuCore
         let g = game(autoRemove: true)
         let before = g.journal.board
         await g.autoComplete(animated: false)
+        var j = g.journal
+        j.undo(at: 0)
+        #expect(j.board == before)
         g.undo()
-        #expect(g.journal.board == before)
+        #expect(g.isComplete && !g.values.contains(0), "a solved board stays solved")
+    }
+
+    /// Nothing else changes the board, or asks for a hint, while Finish fills it, and leaving finishes it.
+    @Test func nothingInterruptsFinish() async {
+        let g = game(autoRemove: true)
+        let run = Task { await g.autoComplete(animated: true) }
+        while !g.autoCompleting { await Task.yield() }
+        let board = g.values
+        g.requestHint(); g.fillNotes(); g.fillAllNotes(); g.clearAllNotes()
+        let c = (0..<81).first { g.values[$0] == 0 }!
+        g.place(g.solution[c], at: c)
+        g.toggleNote(1, at: c)
+        g.resumeClock()
+        #expect(g.values == board && g.hint == nil && g.hintsUsed == 0 && g.isPaused)
+        g.finishNow()
+        #expect(g.isComplete && !g.autoCompleting)
+        let seconds = g.elapsed()
+        await run.value
+        #expect(g.elapsed() == seconds)
     }
 
     @Test func eachDigitAddsHalfASecond() async {

@@ -88,7 +88,7 @@ extension Technique {
                 .heading("Two matching pairs, far apart"),
                 .text("A **W-Wing** starts with two cells that have the same two notes, say 4 and 9, but don't see each other. On their own, they tell you nothing."),
                 .text("Now look for a strong link on one of their digits between them: a house where the 4 has exactly two spots, one seeing the first cell and one seeing the second."),
-                .diagram(wing, caption: "r2c1 and r8c6 both have 4 and 9. Row 5 has the 4 in just r5c1 and r5c6, below each of them."),
+                .diagram(wing, caption: "r2c1 and r8c6 both have 4 and 9. Row 5 has the 4 in just r5c1 and r5c6, in line with each of them."),
                 .text("One end of row 5's link is the 4. If it's r5c1, then r2c1 (same column) can't be 4, so it's 9. If it's r5c6, then r8c6 can't be 4, so it's 9. Either way, **one of the two pair cells is a 9**."),
                 .diagram(move, caption: "Cells that see both pair cells lose the 9: r8c1 and r2c6."),
                 .tip("Find two cells with the same two notes that don't share a house. Then look for a house where one of their digits has exactly two spots, one seeing each cell."),

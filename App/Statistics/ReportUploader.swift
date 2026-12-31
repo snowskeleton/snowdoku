@@ -62,22 +62,27 @@ final class ReportUploader {
     func discardAll() { queue.removeAll() }
 
     /// Sends everything pending, a batch at a time, stopping at the first failure. Each report is
-    /// tried at most once per call, so a server that acknowledges nothing can't loop it.
+    /// tried at most once per call (again if it changed meanwhile), so a server that acknowledges nothing
+    /// can't loop it. A batch the server refuses outright is sent again in halves, down to the report it's
+    /// about, which is dropped: it would hold up everything after it.
     func upload() async {
         guard playerAllows() else { queue.removeAll(); return }
         guard buildSends, !uploading, retryAfter.map({ now() >= $0 }) ?? true else { return }
         uploading = true
         defer { uploading = false }
-        var tried = Set<UUID>()
+        var tried: [UUID: SolveReport] = [:]
+        var size = Self.batchSize
         while playerAllows() {
-            let batch = Array(queue.pending.lazy.filter { !tried.contains($0.id) }.prefix(Self.batchSize))
+            let batch = Array(queue.pending.lazy.filter { tried[$0.id] != $0 }.prefix(size))
             guard !batch.isEmpty else { return }
-            tried.formUnion(batch.map(\.id))
             do {
                 let done = try await transport.send(batch)
-                queue.remove(done)
+                for r in batch { tried[r.id] = r }
+                queue.remove(done, sent: batch)
                 failures = 0
                 retryAfter = nil
+            } catch is ReportsRefused {
+                if batch.count > 1 { size = batch.count / 2 } else { queue.remove([batch[0].id], sent: batch) }
             } catch {
                 failures += 1
                 retryAfter = now().addingTimeInterval(Self.delay(afterFailures: failures))

@@ -160,6 +160,9 @@ final class Game {
     /// True when the rest of the puzzle is obvious and the player may finish it with one tap.
     private(set) var canAutoComplete = false
     private(set) var autoCompleting = false
+    /// What Finish still has to fill, and whether it has filled anything (its action has begun).
+    private var toFill: [Candidate] = []
+    private var filledAny = false
     /// Per-cell flash counters: bumping one makes that cell flash on and fade out. Each cell has its
     /// own so overlapping flashes (auto-complete's quick fills) fade independently.
     private(set) var flashes = Array(repeating: 0, count: 81)
@@ -202,6 +205,10 @@ final class Game {
     private var credited = Set<Int>()
     /// Set once the moves have gone to the statistics, so they're counted once.
     var movesRecorded = false
+    /// Set once the finished game has been recorded (`GameStore.recordCompletion`).
+    var completionRecorded = false
+    /// A daily that was already solved when this game finished, so it counted for nothing.
+    var isRepeat = false
     /// The player's 1–5 star rating from the completion card, if they gave one. Not saved.
     var rating: Int?
     /// The player's opening run of one digit, for Game Center's hidden "first" achievements.
@@ -306,6 +313,13 @@ final class Game {
             if spotlight != nil { drillTargets = d.targets(); prepareSpotlight(); prepareTutorial() } else { loadDrillTargets() }
         }
         startTracking()
+        // The move being worked on keeps its start, its mistakes and the help it had.
+        if let m = r.currentMove, var s = segment {
+            s.start = m.start
+            s.mistakes = m.mistakes
+            s.hintLevel = [s.hintLevel, m.hintLevel.flatMap(HintLevel.init)].compactMap { $0 }.max()
+            segment = s
+        }
         refreshGuide()
     }
 
@@ -317,7 +331,8 @@ final class Game {
                    spotlight: spotlight, firstRun: firstRun, unrevealed: unrevealed, imported: imported ? true : nil,
                    highlights: highlights.contains { $0 != 0 } ? highlights : nil,
                    guided: guided ? true : nil, wasGuided: wasGuided ? true : nil,
-                   credited: credited.isEmpty ? nil : credited.sorted())
+                   credited: credited.isEmpty ? nil : credited.sorted(),
+                   currentMove: segment.map { .init(start: $0.start, mistakes: $0.mistakes, hintLevel: $0.hintLevel?.rawValue) })
     }
 
     var title: String {
@@ -343,10 +358,31 @@ final class Game {
     }
     /// Starts the clock, or, while the window is out of focus, starts it once the window is back.
     func resumeClock() {
-        guard resumedAt == nil, !isComplete else { return }
+        guard resumedAt == nil, !isComplete, holds.isEmpty, !autoCompleting else { return }
         if isFocused { resumedAt = Date.now } else { resumesOnFocus = true }
     }
     var isPaused: Bool { resumedAt == nil }
+
+    /// Something that hides the board. The clock stands still while there's any, even when the app
+    /// comes back to the front meanwhile.
+    enum ClockHold { case left, otherTab, sheet }
+    private var holds: Set<ClockHold> = []
+
+    func hold(_ h: ClockHold) {
+        holds.insert(h)
+        pauseClock()
+    }
+
+    /// Starts the clock again if `h` was the last thing holding it.
+    func release(_ h: ClockHold) {
+        if holds.remove(h) != nil { resumeClock() }
+    }
+
+    /// The board is back on screen, whatever held the clock before.
+    func returnToBoard() {
+        holds = []
+        resumeClock()
+    }
 
     /// Whether the game's window is the one in front (macOS: key or main, with the app active).
     /// The clock runs only then: losing focus stops it, and getting it back restarts it if it
@@ -399,7 +435,8 @@ final class Game {
         return out
     }
 
-    func remaining(_ d: Int) -> Int { 9 - values.reduce(0) { $0 + ($1 == UInt8(d) ? 1 : 0) } }
+    /// How many copies of `d` are still to place (none with too many on the board).
+    func remaining(_ d: Int) -> Int { max(0, 9 - values.reduce(0) { $0 + ($1 == UInt8(d) ? 1 : 0) }) }
 
     /// How many undos reach the last board with no wrong digit on it, or nil when the board is right.
     var undosToLastCorrect: Int? {
@@ -449,6 +486,7 @@ final class Game {
     /// Returns whether anything happened.
     @discardableResult
     private func perform(_ command: Command) -> Bool {
+        guard !autoCompleting else { return false }
         switch BoardRules.resolve(command, in: journal, settings: rules, justNoted: strayNotes) {
         case .nothing:
             return false
@@ -511,12 +549,25 @@ final class Game {
         let c = p.cell, d = p.digit
         if revealed?.cell == c { revealed = nil }
         if delaysMistakes && unrevealed == nil && wouldMark(c) {
-            unrevealed = p
-        } else if d != solution[c] {
-            countMistake(p)
+            // On a full board there's no next move to wait for.
+            if values.contains(0) { unrevealed = p } else { revealed = p }
         }
+        countMarked()
         trackFirstRun(d, at: c)
         flashIfCompleted(d)
+    }
+
+    /// Counts the wrong digits marked red now that haven't been counted. A wrong digit the player isn't shown
+    /// (one that breaks no rule yet with Rule conflicts, any with mistakes off) is no mistake until it is.
+    private func countMarked() {
+        let marked: [Int] = switch Prefs.mistakeMode {
+        case .solution: Array(0..<81)
+        case .conflicts: shownConflicts.sorted()
+        case .off: []
+        }
+        for c in marked where isWrong(c) && !isUnrevealed(c) && !journal.isCounted(Candidate(c, value(c))) {
+            countMistake(Candidate(c, value(c)))
+        }
     }
 
     private func countMistake(_ m: Candidate) {
@@ -529,6 +580,7 @@ final class Game {
         hint = nil
         // Undoing the unrevealed digit is a correction: it's never counted.
         if let u = unrevealed, values[u.cell] != UInt8(u.digit) { unrevealed = nil }
+        countMarked()
         trackProgress(tracked: false, applied: false)
         checkDrill()
         refreshAutoComplete()
@@ -537,14 +589,14 @@ final class Game {
 
     func undo() {
         let t = trace("undo"); defer { t.end() }
-        guard !autoCompleting, journal.canUndo else { return }
+        guard !autoCompleting, !isComplete, journal.canUndo else { return }
         journal.undo(at: elapsed())
         historyMoved()
     }
 
     func redo() {
         let t = trace("redo"); defer { t.end() }
-        guard !autoCompleting, journal.canRedo else { return }
+        guard !autoCompleting, !isComplete, journal.canRedo else { return }
         journal.redo(at: elapsed())
         historyMoved()
     }
@@ -587,6 +639,7 @@ final class Game {
         givens = CellSet(givens.map(tr.cell))
         journal = journal.transformed(by: tr)
         highlights = tr.cells(highlights)
+        credited = Set(credited.map(tr.cell))
         unrevealed = unrevealed.map(tr.candidate)
         if var run = firstRun, run.digit != 0 { run.digit = tr.digit(run.digit); firstRun = run }
         if var s = segment { s.values = tr.cells(s.values.map(tr.digit)); segment = s }
@@ -699,6 +752,9 @@ final class Game {
         let t = trace("toggleNote", ["digit": d, "cell": c, "kind": kind.rawValue, "confirms": confirms]); defer { t.end() }
         let declines = confirms && usesSmartPad && values[c] == UInt8(d) && !isGiven(c)
         guard !isComplete, values[c] == 0 || declines, inSpotlight(c), mayMove(touching: [c]) else { return }
+        // Smart Entry would enter it: in a spotlight question, only the answer goes in, as in `place`.
+        if spotlightActive, confirms, rules.smartEntry, values[c] == 0, !answersSpotlight(d, at: c),
+           BoardRules.proves(d, at: c, in: journal, logic: rules.smartLogic) { bounce(d, at: c); return }
         perform(.toggleNote(digit: d, cell: c, kind: kind, confirms: confirms))
     }
 
@@ -774,18 +830,18 @@ final class Game {
     }
 
     /// Called before every move. With a digit still unrevealed, the move doesn't happen: the digit
-    /// is shown instead (and counted if it's wrong), and the player sees it before going on. A
+    /// is shown instead (and counted if it's wrong, `countMarked`), and the player sees it before going on. A
     /// move that changes that cell (`touching`) is a correction, and goes ahead with nothing counted.
+    /// While Finish fills the board, no move goes ahead.
     private func mayMove(touching cells: [Int] = []) -> Bool {
+        guard !autoCompleting else { return false }
         guard let u = unrevealed else { return true }
         unrevealed = nil
         guard values[u.cell] == UInt8(u.digit), !cells.contains(u.cell) else { return true }
-        let wrong = u.digit != solution[u.cell]
-        // Held under a setting since turned off: count it as an undelayed slip would have been,
-        // without stopping the move.
-        guard delaysMistakes else { if wrong { countMistake(u) }; return true }
+        countMarked()
+        // Held under a setting since turned off: it doesn't stop the move.
+        guard delaysMistakes else { return true }
         revealed = u
-        if wrong { countMistake(u) }
         return false
     }
 
@@ -946,7 +1002,7 @@ final class Game {
         let bit = Mask.bit(e.digit)
         let changes = values[c] == 0 && (notes[c] & bit != 0) != e.adding
             && !(e.adding && BoardRules.skipsNote(e.digit, at: c, in: journal, settings: rules))
-        guard changes, !e.stopped, !isComplete, inSpotlight(c) else { return }
+        guard changes, !e.stopped, !isComplete, !autoCompleting, inSpotlight(c) else { return }
         e.cells.append(c)
         let command = Command.setNote(digit: e.digit, cells: e.cells, adding: e.adding, kind: e.kind)
         if e.cells.count == 1 {
@@ -1075,20 +1131,41 @@ final class Game {
         armed = nil
         lastDigit = nil
         hint = nil
-        for (i, p) in placements.enumerated() {
-            // A placement like the player's: it takes its peers' copies of the digit with it.
-            var e = BoardEdit(journal, autoRemoveNotes: Prefs.autoRemoveNotes)
-            e.place(p.digit, at: p.cell)
-            accumulated += Self.autoCompleteSecondsPerDigit
-            if i == 0 || !journal.amend(with: e.changes) {
-                journal.append(Action(source: .autoComplete, command: .autoComplete, changes: e.changes), at: elapsed())
-            }
-            // Flash just this cell rather than highlighting every cell with the digit.
-            flashes[p.cell] += 1
-            flashIfCompleted(p.digit)
+        toFill = placements
+        filledAny = false
+        while !toFill.isEmpty {
+            fillNext()
             // Slow enough to watch each cell fill in.
             if animated { try? await Task.sleep(for: .milliseconds(500)) }
         }
+        endAutoComplete()
+    }
+
+    /// The player left while Finish was filling the board: fills the rest at once.
+    func finishNow() {
+        guard autoCompleting else { return }
+        while !toFill.isEmpty { fillNext() }
+        endAutoComplete()
+    }
+
+    private func fillNext() {
+        let p = toFill.removeFirst()
+        // A placement like the player's: it takes its peers' copies of the digit with it.
+        var e = BoardEdit(journal, autoRemoveNotes: Prefs.autoRemoveNotes)
+        e.place(p.digit, at: p.cell)
+        accumulated += Self.autoCompleteSecondsPerDigit
+        if !filledAny || !journal.amend(with: e.changes) {
+            journal.append(Action(source: .autoComplete, command: .autoComplete, changes: e.changes), at: elapsed())
+        }
+        filledAny = true
+        // Flash just this cell rather than highlighting every cell with the digit.
+        flashes[p.cell] += 1
+        flashIfCompleted(p.digit)
+    }
+
+    private func endAutoComplete() {
+        // `finishNow` may have ended it while `autoComplete` slept.
+        guard autoCompleting else { return }
         autoCompleting = false
         trackProgress(tracked: false, applied: false)
         checkComplete()
@@ -1152,13 +1229,15 @@ final class Game {
     }
 
     /// The target the player has carried out: its placements made and its eliminations gone from
-    /// the notes (or the cell filled with a different digit).
+    /// the notes, with the cell's answer still there (noted or placed), so clearing a cell's notes isn't it.
     var drillFoundStep: Step? {
         drillTargets.first { s in
             (spotlight?.accepts(s) ?? true)
                 && s.placements.allSatisfy { values[$0.cell] == UInt8($0.digit) }
                 && s.eliminations.allSatisfy { e in
-                    values[e.cell] == 0 ? notes[e.cell] & Mask.bit(e.digit) == 0 : values[e.cell] != UInt8(e.digit)
+                    let answer = solution[e.cell]
+                    return values[e.cell] == 0 ? notes[e.cell] & Mask.bit(e.digit) == 0 && notes[e.cell] & Mask.bit(answer) != 0
+                        : value(e.cell) == answer
                 }
         }
     }
@@ -1394,6 +1473,7 @@ final class Game {
             return
         }
         var e = BoardEdit(journal, autoRemoveNotes: Prefs.autoRemoveNotes)
+        var placed: Candidate?
         /// A restored note: a cell with no notes takes the style Fill gives it.
         func addNote(_ c: Candidate) {
             let s = e.cell(c.cell)
@@ -1411,14 +1491,22 @@ final class Game {
             for x in c.notes { e.removeNote(x.digit, at: x.cell) }
         case .move(let m):
             e.apply(m, style: newNoteKind)
-            if m.kind == .place { selected = m.items[0].cell }
+            if m.kind == .place { placed = m.items[0] }
         case .step(let s, _):
             for x in s.eliminations { e.removeNote(x.digit, at: x.cell) }
-            for p in s.placements { e.place(p.digit, at: p.cell); selected = p.cell }
+            for p in s.placements { e.place(p.digit, at: p.cell); placed = p }
         }
         let changes = e.changes
         if changes.isEmpty { hint = nil; return }
         commit(Action(source: .hint, command: .hint, changes: changes))
+        // As after a digit from the pad: nothing selected or armed, so the next key arms its digit.
+        if let p = placed, !isComplete {
+            selected = nil
+            armed = nil
+            lastDigit = p.digit
+            lastCell = p.cell
+            flashes[p.cell] += 1
+        }
     }
 }
 

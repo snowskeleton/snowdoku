@@ -104,8 +104,8 @@ public struct Spotlight: Hashable, Codable, Sendable {
         case (.nakedSingle, _): return "Find a cell where only one digit fits"
         case (_, .exact): return "Where does the \(digit ?? 0) go in \(where_)?"
         case (_, .area): return "Which digit has one spot in \(where_)?"
-        case (.hiddenSingleBox, .digit), (.pairSingleBox, .digit): return "Find a box with one spot for a \(digit ?? 0)"
-        case (_, .digit): return "Find a row or column with one spot for a \(digit ?? 0)"
+        case (.hiddenSingleBox, .digit), (.pairSingleBox, .digit): return "Find a box with one spot for \(Geometry.aDigit(digit ?? 0))"
+        case (_, .digit): return "Find a row or column with one spot for \(Geometry.aDigit(digit ?? 0))"
         case (.hiddenSingleBox, _), (.pairSingleBox, _): return "Find a digit with one spot in a box"
         default: return "Find a digit with one spot in a row or column"
         }
@@ -160,7 +160,7 @@ public enum SpotlightFeedback: Hashable, Sendable {
 
     public var message: String {
         switch self {
-        case let .conflict(d, h, _): "There's already a \(d) in \(Geometry.houseName(h))."
+        case let .conflict(d, h, _): "There's already \(Geometry.aDigit(d)) in \(Geometry.houseName(h))."
         case let .blocked(d, house, _, line?, _):
             "\(Geometry.houseName(house).sentenceCase)'s \(d) is in \(Geometry.houseName(line)), so there's no \(d) here."
         case let .blocked(d, house, cells, nil, locked):

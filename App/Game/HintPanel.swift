@@ -68,7 +68,7 @@ struct HintPanel: View {
                     if e.translation.height > 40 || e.predictedEndTranslation.height > 120 { close() }
                     withAnimation(.spring(duration: 0.25)) { drag = 0 }
                 })
-            .sheet(item: $learning, onDismiss: game.resumeClock) { t in
+            .sheet(item: $learning, onDismiss: { game.release(.sheet) }) { t in
                 NavigationStack {
                     TechniqueDetailView(technique: t, showsPractice: false)
                         .toolbar {
@@ -77,7 +77,7 @@ struct HintPanel: View {
                             }
                         }
                 }
-                .onAppear(perform: game.pauseClock)
+                .onAppear { game.hold(.sheet) }
                 #if os(macOS)
                 .frame(minWidth: 480, idealWidth: 560, minHeight: 560, idealHeight: 720)
                 #endif

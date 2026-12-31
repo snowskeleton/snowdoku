@@ -136,7 +136,7 @@ public struct ClashingNotes: Sendable, Equatable {
     /// Why, for the guide: "Row 1 already has a 5 in r1c3."
     var reason: String {
         let name = Geometry.houseName(house), others = notes.count - 1
-        return "\(name.sentenceCase) already has a \(note.digit) in \(Geometry.cellName(placed))."
+        return "\(name.sentenceCase) already has \(Geometry.aDigit(note.digit)) in \(Geometry.cellName(placed))."
             + (others == 0 ? "" : others == 1 ? " 1 other note clashes too." : " \(others) other notes clash too.")
     }
 
@@ -151,9 +151,9 @@ public struct ClashingNotes: Sendable, Equatable {
         case .region:
             return "Look at \(houseName). One of its notes is a digit already placed there."
         case .pattern:
-            return "Look at the \(note.digit) noted in \(Geometry.cellName(note.cell)). \(houseName.sentenceCase) already has a \(note.digit)."
+            return "Look at the \(note.digit) noted in \(Geometry.cellName(note.cell)). \(houseName.sentenceCase) already has \(Geometry.aDigit(note.digit))."
         case .answer:
-            let main = "The \(note.digit) noted in \(Geometry.cellName(note.cell)) can't go there: \(Geometry.cellName(placed)) in \(houseName) already holds a \(note.digit)."
+            let main = "The \(note.digit) noted in \(Geometry.cellName(note.cell)) can't go there: \(Geometry.cellName(placed)) in \(houseName) already holds \(Geometry.aDigit(note.digit))."
             let others = notes.count - 1
             if others == 0 { return main + " Remove the note." }
             return main + " \(others == 1 ? "1 other note clashes" : "\(others) other notes clash") with a placed digit too. Remove them all."

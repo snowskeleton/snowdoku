@@ -113,7 +113,7 @@ final class OnboardingLesson {
     private func reason(_ d: Int, at c: Int) -> String {
         for (h, name) in zip(Geometry.housesOfCell[c], ["row", "column", "box"])
         where Geometry.houses[h].contains(where: { $0 != c && game.value($0) == d }) {
-            return "This \(name) already has a \(d)."
+            return "This \(name) already has \(Geometry.aDigit(d))."
         }
         return "Not \(d)."
     }

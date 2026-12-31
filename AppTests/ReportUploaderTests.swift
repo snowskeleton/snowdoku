@@ -15,11 +15,17 @@ import SudokuCore
         var batches: [[SolveReport]] = []
         var failing = false
         var acknowledge: ([SolveReport]) -> Set<UUID> = { Set($0.map(\.id)) }
+        /// Turns batches away for good.
+        var refuses: ([SolveReport]) -> Bool = { _ in false }
+        /// Runs while a batch is on its way.
+        var meanwhile: () -> Void = {}
         struct Down: Error {}
 
         func send(_ reports: [SolveReport]) async throws -> Set<UUID> {
             batches.append(reports)
             if failing { throw Down() }
+            if refuses(reports) { throw ReportsRefused(status: 400) }
+            meanwhile()
             return acknowledge(reports)
         }
     }
@@ -66,6 +72,31 @@ import SudokuCore
         #expect(t.batches.map { $0.map(\.id) } == [[r.id], [r.id]])
         #expect(t.batches.map { $0.first?.rating } == [nil, 5])
         #expect(u.queue.pending.isEmpty)
+    }
+
+    /// A rating given while the report is on its way isn't dropped with it.
+    @Test func aRatingDuringTheUploadIsSentToo() async {
+        let t = FakeTransport()
+        let u = uploader(t, reports: 0)
+        var r = report()
+        u.enqueue(r)
+        r.rating = 4
+        t.meanwhile = { [rated = r] in t.meanwhile = {}; u.enqueue(rated) }
+        await u.upload()
+        #expect(t.batches.map { $0.map(\.rating) } == [[nil], [4]])
+        #expect(u.queue.pending.isEmpty)
+    }
+
+    /// A report the server can't take is found and dropped, and everything else goes through.
+    @Test func aRefusedReportDoesntHoldUpTheRest() async {
+        let t = FakeTransport()
+        let u = uploader(t, reports: 60)
+        let ids = u.queue.pending.map(\.id), bad = ids[7]
+        t.refuses = { $0.contains { $0.id == bad } }
+        await u.upload()
+        #expect(u.queue.pending.isEmpty && u.failures == 0)
+        let sent = t.batches.filter { !t.refuses($0) }.flatMap { $0 }.map(\.id)
+        #expect(sent == ids.filter { $0 != bad })
     }
 
     /// A rating given before the upload replaces the pending report, so it's sent once.

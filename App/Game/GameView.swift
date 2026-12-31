@@ -81,7 +81,6 @@ struct GameView: View {
         .onKeyPress(phases: .down, action: handleKey)
         .onChange(of: game.isComplete) { _, done in
             if done { store.recordCompletion(game) }
-            if done && game.drill == nil { Task { await stats.recordMoves(game) } }
         }
         // A drill's move is the drill; whatever the player solves after it isn't tracked.
         .onChange(of: game.drillState) { _, s in
@@ -102,6 +101,9 @@ struct GameView: View {
         .onChange(of: game.values) { store.save() }
         .onChange(of: game.revision) { store.save() }
         .onChange(of: game.highlights) { store.save() }
+        // A drag's later cells join its first one's entry, and More on a hint adds none.
+        .onChange(of: game.isStroking) { _, stroking in if !stroking { store.save() } }
+        .onChange(of: game.hint?.level) { store.save() }
         .onChange(of: autoCompletePref) { game.refreshAutoComplete() }
         .onChange(of: autoCompleteThreshold) { game.refreshAutoComplete() }
         .sensoryFeedback(.success, trigger: game.isComplete)
@@ -153,20 +155,12 @@ struct GameView: View {
                               in: .init(style: EntryStyle(smartEntry: smartEntry, layout: padLayout), padMode: game.padMode, notation: notation))
     }
 
-    /// Shifted number-row symbols (US layout) map to small digits.
-    static let shiftedDigits: [Character: Int] = ["!": 1, "@": 2, "#": 3, "$": 4, "%": 5, "^": 6, "&": 7, "*": 8, "(": 9]
-
     /// Number = big digit, Shift+number = small (note) digit. With one pad in Notes or Center mode, a
     /// plain number is that kind of note, and N steps through the modes. With the Smart Entry pad, a
     /// plain number is a note too, as its keys are.
     func handleKey(_ press: KeyPress) -> KeyPress.Result {
-        if let ch = press.characters.first {
-            if let d = ch.wholeNumberValue, (1...9).contains(d) {
-                game.tapDigit(d, mode: keyMode(shift: press.modifiers.contains(.shift))); return .handled
-            }
-            if let d = Self.shiftedDigits[ch] {
-                game.tapDigit(d, mode: keyMode(shift: true)); return .handled
-            }
+        if let d = NumberKey.digit(press.characters.first, shift: press.modifiers.contains(.shift), key: NumberKey.pressed) {
+            game.tapDigit(d, mode: keyMode(shift: press.modifiers.contains(.shift))); return .handled
         }
         switch press.key {
         case .upArrow: game.moveSelection(dr: -1, dc: 0, kind: moveKind(press))

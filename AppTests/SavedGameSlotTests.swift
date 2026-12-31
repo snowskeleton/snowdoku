@@ -83,10 +83,10 @@ import SudokuCore
 
         let moved = SavedGames.rekeyed(["random.medium": medium, "random.easy": easy,
                                         "random.impossible": impossible, "daily": daily])
-        #expect(Set(moved.keys) == ["random.medium2", "random.easy3", "random.impossible", "daily"])
+        #expect(Set(moved.keys) == ["random.medium2", "random.easy3", "random.impossible", "daily.2026-12-09"])
         #expect(moved["random.medium2"]?.record.id == medium.record.id)
         #expect(moved["random.easy3"]?.record.id == easy.record.id, "no level: the tier's hardest, where its hints work")
-        #expect(moved["daily"]?.record.id == daily.record.id)
+        #expect(moved["daily.2026-12-09"]?.record.id == daily.record.id)
         #expect(SavedGames.rekeyed(moved).keys.sorted() == moved.keys.sorted(), "already moved: unchanged")
     }
 

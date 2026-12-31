@@ -189,8 +189,9 @@ enum Metrics {
     /// Once per calendar day the app is used. With no user ID, this is what counts installs: the ones with
     /// `ad_day` 7 over the ones with `ad_day` 0 is the share still playing after a week (`Docs/ad-groups.md`).
     static func activeDay() {
-        let d = UserDefaults.standard, today = DailySchedule.key()
-        guard sends, d.string(forKey: "metricsActiveDay") != today else { return }
+        // The player's own day, as `ad_day` counts it, not the dailies' UTC one.
+        let d = UserDefaults.standard, today = AdGroup.dayKey()
+        guard sends, d.string(forKey: "metricsActiveDay").map({ $0 < today }) ?? true else { return }
         track("active_day", ["ads": Ads.areOnNow ? "on" : "off", "plus": Plus.shared.isActive ? "yes" : "no"])
         d.set(today, forKey: "metricsActiveDay")
     }

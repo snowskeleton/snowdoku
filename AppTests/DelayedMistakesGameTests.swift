@@ -87,22 +87,60 @@ import SudokuCore
         #expect(game.values[a] == UInt8(game.solution[a]) && game.mistakes == 0)
     }
 
-    /// With Rule conflicts a wrong digit that breaks no rule isn't marked, so nothing holds it.
+    /// With Rule conflicts a wrong digit that breaks no rule isn't marked, so nothing holds it
+    /// and it's no mistake, until a digit it clashes with goes in and turns it red.
     @Test func withRuleConflictsAWrongDigitThatBreaksNoRuleIsntHeld() {
         let game = makeGame(mode: .conflicts)
         let a = Self.cell(1, 3)
         game.place(wrongDigit(a, in: game), at: a)
-        #expect(!game.isUnrevealed(a) && game.mistakes == 1)
+        #expect(!game.isUnrevealed(a) && game.mistakes == 0)
         let b = elsewhere(a, in: game)
         game.place(game.solution[b], at: b)
         #expect(game.values[b] == UInt8(game.solution[b]), "the next move goes ahead")
+        #expect(game.mistakes == 0, "nobody told the player")
+        // The right digit that clashes with it: once both are red, the wrong one counts, once.
+        let d = game.value(a)
+        let clash = Geometry.peers[a].first { game.solution[$0] == d && game.values[$0] == 0 }!
+        game.place(d, at: clash)
+        #expect(game.isUnrevealed(clash) && game.mistakes == 0)
+        let e = (0..<81).first { game.values[$0] == 0 }!
+        game.place(game.solution[e], at: e)
+        #expect(game.shownConflicts.contains(a) && game.mistakes == 1)
+        game.place(game.solution[e], at: e)
+        game.undo(); game.redo()
+        #expect(game.mistakes == 1)
+    }
+
+    @Test func aFixedDigitThatWasNeverRedIsntAMistake() {
+        let game = makeGame(mode: .conflicts)
+        let a = Self.cell(1, 3)
+        game.place(wrongDigit(a, in: game), at: a)
+        game.selected = a
+        game.erase()
+        game.place(game.solution[a], at: a)
+        #expect(game.values[a] == UInt8(game.solution[a]) && game.mistakes == 0)
+    }
+
+    /// The last digit has no next move to be shown on.
+    @Test func aWrongLastDigitShowsAtOnce() {
+        for mode in [MistakeMode.conflicts, .solution] {
+            let game = makeGame(mode: mode)
+            let empty = (0..<81).filter { game.values[$0] == 0 }
+            for c in empty.dropLast() { game.place(game.solution[c], at: c) }
+            let c = empty.last!
+            game.place(game.solution[c] % 9 + 1, at: c)
+            #expect(!game.values.contains(0) && !game.isUnrevealed(c) && game.mistakes == 1)
+            #expect(game.shownConflicts.contains(c))
+            game.setGuided(true)
+            #expect(game.guidedMove?.kind == .clear, "the guide has a move too")
+        }
     }
 
     @Test func withMistakesOffNothingIsHeld() {
         let game = makeGame(mode: .off)
         let a = Self.cell(1, 3)
         game.place(clashingDigit(a, in: game), at: a)
-        #expect(!game.isUnrevealed(a) && game.mistakes == 1)
+        #expect(!game.isUnrevealed(a) && game.mistakes == 0, "never marked, never counted")
         let b = elsewhere(a, in: game)
         game.place(game.solution[b], at: b)
         #expect(game.values[b] == UInt8(game.solution[b]))
@@ -118,6 +156,6 @@ import SudokuCore
         let b = elsewhere(a, in: game)
         game.place(game.solution[b], at: b)
         #expect(game.values[b] == UInt8(game.solution[b]))
-        #expect(game.mistakes == 1, "counted as an undelayed slip would have been")
+        #expect(game.mistakes == 0, "never marked, never counted")
     }
 }

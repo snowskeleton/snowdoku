@@ -43,4 +43,12 @@ struct GameRecord: Codable {
     /// Cells a move has been recorded for (`Game.credited`), missing when none. Older saves work
     /// it out from the board.
     var credited: [Int]? = nil
+    /// The move being worked on (`Game.Segment`): when it began, and the mistakes and hint level so far.
+    var currentMove: CurrentMove? = nil
+
+    struct CurrentMove: Codable {
+        var start: Double
+        var mistakes: Int
+        var hintLevel: Int?
+    }
 }

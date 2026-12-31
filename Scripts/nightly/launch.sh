@@ -16,10 +16,16 @@ exec >>"$logs/nightly.log" 2>&1
 status() { echo "$(date '+%F %T') $*" > "$logs/status"; echo "$(date '+%F %T') status: $*"; }
 
 echo; echo "==== $(date '+%F %T') nightly (pid $$) ===="
+# The lock names its owner. One whose owner is gone (the Mac lost power mid-build) is cleared.
+owner="$(cat "$home/lock/pid" 2>/dev/null)"
+if [[ -d "$home/lock" ]] && ! { [[ -n "$owner" ]] && ps -o command= -p "$owner" | grep -q launch.sh; }; then
+  echo "clearing a lock left behind (pid ${owner:-unknown})"; rm -rf "$home/lock"
+fi
 if ! mkdir "$home/lock" 2>/dev/null; then
   echo "another nightly is running ($home/lock); not starting"; exit 0
 fi
-trap 'rmdir "$home/lock"' EXIT
+echo $$ > "$home/lock/pid"
+trap 'rm -rf "$home/lock"' EXIT
 
 # The network can lag after a wake; retry for half an hour.
 for try in 1 2 3 4 5 6 7; do

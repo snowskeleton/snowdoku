@@ -152,12 +152,12 @@ final class GameCenter: NSObject {
     }
 
     /// Dailies and streaks, first solves and solve counts per tier (Free Play and dailies), drills,
-    /// the hidden digit runs, all from the saved statistics, and the streak leaderboard (a classic
-    /// board keeps each player's best, so the current streak is enough).
+    /// the hidden digit runs, all from the saved statistics, and the leaderboard of longest streaks.
     func reportStats(_ store: StatsStore) {
         let s = store.stats
         var achievements = [achievement(ID.firstDaily, s.dailyCompleted.isEmpty ? 0 : 1)]
-        for days in Self.streaks { achievements.append(achievement(ID.dailyStreak(days), Double(s.streak) / Double(days))) }
+        let streak = DailyStreaks.longest(s.dailyCompleted)
+        for days in Self.streaks { achievements.append(achievement(ID.dailyStreak(days), Double(streak) / Double(days))) }
         for d in Difficulty.allCases {
             let solved = s.completed[d] ?? 0
             achievements.append(achievement(ID.firstSolve(d), solved > 0 ? 1 : 0))
@@ -172,7 +172,7 @@ final class GameCenter: NSObject {
         }
         // Hidden achievements are reported only once earned.
         for d in s.digitsFirst.sorted() { achievements.append(achievement(ID.digitFirst(d), 1)) }
-        report(achievements, leaderboard: (ID.streakLeaderboard, s.streak))
+        report(achievements, leaderboard: (ID.streakLeaderboard, streak))
     }
 
     /// A daily solved without hints: its time in whole seconds (the recurring daily leaderboard

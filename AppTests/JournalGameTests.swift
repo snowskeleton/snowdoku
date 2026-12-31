@@ -27,7 +27,7 @@ import SudokuCore
 
     @Test func undoNeverLowersMistakes() {
         let c = Self.cell(1, 3)
-        game.place(wrongDigit(c), at: c)
+        game.place(Int(game.values[Geometry.peers[c].first { game.values[$0] != 0 }!]), at: c)
         #expect(game.mistakes == 1)
         game.undo()
         #expect(game.mistakes == 1 && game.values[c] == 0)

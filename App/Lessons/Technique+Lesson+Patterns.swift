@@ -175,7 +175,7 @@ extension Technique {
             move.remove("r3c4=47")
             return [
                 .heading("One solution only"),
-                .text("A proper sudoku has exactly one solution. The techniques in this chapter use that as a clue. (They're the only ones that do. If a puzzle had several solutions, they could go wrong.)"),
+                .text("A proper sudoku has exactly one solution. The techniques in this chapter use that as a clue. (If a puzzle had several solutions, they could go wrong.)"),
                 .text("Picture four cells at the corners of a rectangle, on two rows, two columns, and **exactly two boxes**, holding just two digits, 4 and 7, diagonally."),
                 .diagram(deadly, caption: "Four corners, two rows, two columns, two boxes."),
                 .text("Swap the 4s and 7s, and every row, column, and box still has the same digits as before. If a puzzle reached this, it would have two solutions, so a proper puzzle never can. This is called the **deadly pattern**."),

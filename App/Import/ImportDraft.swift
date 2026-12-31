@@ -45,16 +45,22 @@ final class ImportDraft {
         reading = true
         defer { reading = false }
         let r = await Task.detached(priority: .userInitiated) { await GridReader.read(image) }.value
+        take(r)
+    }
+
+    /// Puts what was read in the grid. A picture with no puzzle in it leaves the one under review alone.
+    func take(_ r: GridReading) {
+        message = r.image == nil ? "No sudoku found. Try a closer photo, or type the puzzle in."
+            : r.count == 0 ? "No digits found. Try a sharper photo, or type the puzzle in." : nil
+        Metrics.importRead(source: source, found: r.image != nil, clues: r.count, unsure: r.unsure.count)
+        if r.count == 0 && digits.contains(where: { $0 != 0 }) { return }
         photo = r.image
         unsure = r.unsure
         leftOut = r.leftOut
         selected = nil
         set(r.digits)
         started = true
-        message = r.image == nil ? "No sudoku found. Try a closer photo, or type the puzzle in."
-            : r.count == 0 ? "No digits found. Try a sharper photo, or type the puzzle in." : nil
         asRead = r.digits
-        Metrics.importRead(source: source, found: r.image != nil, clues: r.count, unsure: r.unsure.count)
     }
 
     /// Reads 81 digits from text, with 0, `.` or `_` for blanks; returns false if it isn't one.

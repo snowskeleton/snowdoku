@@ -44,12 +44,7 @@ final class StatsStore {
         if g.hintsUsed == 0 { stats.bestTime[d] = min(stats.bestTime[d] ?? .infinity, t) }
         stats.solves.append(SolveRecord(id: g.id, date: .now, difficulty: d, seconds: t, mistakes: g.mistakes,
                                         hintsUsed: g.hintsUsed, hardest: g.hardest, daily: g.dailyKey != nil))
-        if let key = g.dailyKey, !stats.dailyCompleted.contains(key) {
-            stats.dailyCompleted.insert(key)
-            let yesterday = DailySchedule.key(for: .now.addingTimeInterval(-86_400))
-            stats.streak = stats.lastDaily == yesterday ? stats.streak + 1 : 1
-            stats.lastDaily = key
-        }
+        if let key = g.dailyKey { stats.dailyCompleted.insert(key) }
         save()
         GameCenter.shared.reportStats(self)
     }

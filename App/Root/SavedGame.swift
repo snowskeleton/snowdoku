@@ -26,17 +26,33 @@ enum SavedGames {
     static func load() -> [String: SavedGame] {
         for k in oldKeys where defaults.object(forKey: k) != nil { defaults.removeObject(forKey: k) }
         guard let data = defaults.data(forKey: key) else { return [:] }
-        let all: [String: SavedGame]
-        do { all = try JSONDecoder().decode([String: SavedGame].self, from: data) } catch {
+        let entries: [String: Entry]
+        do { entries = try JSONDecoder().decode([String: Entry].self, from: data) } catch {
             Metrics.report(SavedDataError(key, error))
             // The next save replaces it; keep a copy to recover from.
             defaults.set(data, forKey: key + ".unreadable")
             return [:]
         }
+        let all = entries.compactMapValues(\.game)
+        // One game this build can't read loses only that game, and only once.
+        if let error = entries.values.lazy.compactMap(\.error).first {
+            Metrics.report(SavedDataError(key, error))
+            defaults.set(data, forKey: key + ".unreadable")
+            store(all)
+        }
         // Games of an older campaign's steps (`CampaignStep.retired`) are dropped.
         let moved = rekeyed(all.filter { $0.value.record.campaign?.step != .retired })
         if Set(moved.keys) != Set(all.keys) { store(moved) }
         return moved
+    }
+
+    /// One slot's game, or why it couldn't be read.
+    private struct Entry: Decodable {
+        var game: SavedGame?
+        var error: (any Error)?
+        init(from decoder: any Decoder) {
+            do { game = try SavedGame(from: decoder) } catch { self.error = error }
+        }
     }
 
     /// Every game under its slot's current key. Free Play once kept one game per tier
