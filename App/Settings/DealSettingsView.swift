@@ -1,8 +1,8 @@
 import SwiftUI
 import SudokuCore
 
-/// Settings → Dealing, developer only: how fast a new game's givens arrive (`Deal`), tried out on a
-/// board of its own.
+/// Settings → Dealing, developer only: how fast a new game's givens and Fill's candidates arrive
+/// (`Deal`), tried out on a board of its own.
 struct DealSettingsView: View {
     @AppStorage(Deal.intervalKey) private var interval = Deal.defaultInterval
     @State private var game = Self.example()
@@ -45,6 +45,8 @@ struct DealSettingsView: View {
                 .glassRow()
                 Button("Replay", action: replay)
                     .buttonStyle(GlassRowStyle())
+                Button("Fill", action: fill)
+                    .buttonStyle(GlassRowStyle())
             }
         }
         .navigationTitle("Dealing")
@@ -57,6 +59,12 @@ struct DealSettingsView: View {
     }
 
     private func replay() {
-        game.deal = Deal(cells: game.givens.array)
+        game.clearAllNotes()
+        game.deal = Deal(.givens, cells: game.givens.array)
+    }
+
+    private func fill() {
+        game.clearAllNotes()
+        game.dealNotes(game.fillAllNotes)
     }
 }

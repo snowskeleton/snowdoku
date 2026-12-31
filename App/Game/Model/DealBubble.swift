@@ -1,10 +1,12 @@
 import SwiftUI
 
-/// One dealt digit at a moment of its life: its bubble springs in as the armed digit's glass does,
+/// One dealt digit (or cell of notes) at a moment of its life: its bubble springs in as the armed digit's glass does,
 /// holds the digit magnified for a moment, swells, and pops, leaving a burst that fades.
 struct DealBubble {
     /// Seconds since the bubble started to grow.
     let time: Double
+    /// How much the bubble magnifies what's in it, as the highlight's glass does (`CellView.magnification`).
+    var magnification = 1.15
 
     /// The bubble pops this long after it starts to grow.
     static let popAt = 0.7
@@ -25,12 +27,12 @@ struct DealBubble {
         return Self.size * Self.spring.value(target: 1, time: time) + 0.08 * swelling * swelling
     }
 
-    /// The digit's scale: it grows with its bubble, magnified as under any glass, and springs back
+    /// The contents' scale: it grows with its bubble, magnified as under any glass, and springs back
     /// to its own size as the bubble pops.
-    var digit: Double {
+    var contents: Double {
         guard time > 0 else { return 0 }
-        guard time >= Self.popAt else { return 1.15 * Self.spring.value(target: 1, time: time) }
-        return 1.15 - 0.15 * Spring(duration: 0.25, bounce: 0.45).value(target: 1, time: time - Self.popAt)
+        guard time >= Self.popAt else { return magnification * Self.spring.value(target: 1, time: time) }
+        return magnification - (magnification - 1) * Spring(duration: 0.25, bounce: 0.45).value(target: 1, time: time - Self.popAt)
     }
 
     /// How far the burst has gone, 0 to 1; nil when there's none.

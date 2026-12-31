@@ -93,15 +93,25 @@ final class Game {
     /// The Fill key's symbol: a filled grid to fill, an empty one to take the notes back out.
     var fillSymbol: String { canUnfill ? "square.grid.3x3" : "square.grid.3x3.middle.filled" }
 
-    /// The givens arriving on a new game's board, until they're all there. The clock waits for them.
+    /// Numbers arriving on the board, until they're all there: a new game's givens, or Fill's notes.
+    /// The views take no input meanwhile, and the clock waits.
     var deal: Deal?
 
-    /// Puts every given in place at once. Anything the player does comes through here (`trace`), so a
-    /// slow deal never keeps them waiting.
+    /// Puts every number in place.
     func finishDeal() {
         guard deal != nil else { return }
         deal = nil
         release(.dealing)
+    }
+
+    /// Runs a fill from the player's menu, dealing the notes it adds. Cells that already had notes
+    /// change at once.
+    func dealNotes(_ fill: () -> Void) {
+        let before = notes
+        fill()
+        guard Deal.isOn else { return }
+        let cells = (0..<81).filter { before[$0] == 0 && notes[$0] != 0 }
+        if !cells.isEmpty { deal = Deal(.notes, cells: cells) }
     }
 
     // MARK: Input state (not part of the board, never undone)

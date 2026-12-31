@@ -1,16 +1,16 @@
 import SwiftUI
 import SudokuCore
 
-/// Deals a new game's givens onto the board (`Deal`): each digit springs in inside a glass bubble,
-/// which pops a moment later. It draws the givens itself while it runs (`CellView` leaves them out),
-/// at the size and place the cells do, so nothing moves when they take over.
+/// Deals a new game's givens or Fill's notes onto the board (`Deal`): each cell's springs in inside a
+/// glass bubble, which pops a moment later. It draws those cells' contents itself while it runs
+/// (`CellView` leaves them out), at the size and place the cells do, so nothing moves when they take over.
 struct DealView: View {
     @Environment(\.theme) private var theme
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
     let game: Game
     let deal: Deal
-    let glass: Bool
+    let ctx: BoardContext
     let side: CGFloat
     /// Set once the board is on screen.
     @State private var start: Date?
@@ -18,11 +18,11 @@ struct DealView: View {
     var body: some View {
         TimelineView(.animation(paused: start == nil)) { timeline in
             let now = start.map { timeline.date.timeIntervalSince($0) } ?? 0
-            let bubbles = deal.order.indices.map { DealBubble(time: now - deal.launch($0)) }
+            let bubbles = deal.order.indices.map { DealBubble(time: now - deal.launch($0), magnification: deal.kind == .givens ? 1.15 : 1.08) }
             ZStack(alignment: .topLeading) {
                 glassLayer(bubbles)
                 bursts(bubbles)
-                digits(bubbles)
+                contents(bubbles)
             }
         }
         .frame(width: side, height: side)
@@ -31,7 +31,8 @@ struct DealView: View {
         .task {
             game.hold(.dealing)
             start = .now
-            do { try await Task.sleep(for: .seconds(deal.duration)) } catch { return }
+            // Cut short when the board goes away: the numbers are then simply there when it's back.
+            try? await Task.sleep(for: .seconds(deal.duration))
             // Another deal may have taken over meanwhile.
             if game.deal?.id == deal.id { game.finishDeal() }
         }
@@ -48,7 +49,7 @@ struct DealView: View {
     @ViewBuilder private func glassLayer(_ bubbles: [DealBubble]) -> some View {
         let tint = theme.accent.opacity(CellTint(colorScheme: colorScheme, contrast: contrast).sameDigit)
         let presence = presence(bubbles)
-        if glass, #available(iOS 26, macOS 26, *) {
+        if ctx.glass, #available(iOS 26, macOS 26, *) {
             GlassTiles(presence: presence, tint: tint.opacity(GlassHighlights.tintShare), side: side, joins: false)
         } else {
             CellTilesShape(presence: presence, joins: false).fill(tint)
@@ -85,15 +86,35 @@ struct DealView: View {
         }
     }
 
-    private func digits(_ bubbles: [DealBubble]) -> some View {
+    private func contents(_ bubbles: [DealBubble]) -> some View {
         ForEach(bubbles.indices, id: \.self) { i in
-            if bubbles[i].digit > 0 {
-                Text("\(game.value(deal.order[i]))")
-                    .font(CellView.digitFont(given: true, size: cell))
-                    .frame(width: cell, height: cell)
-                    .scaleEffect(bubbles[i].digit)
-                    .position(centre(i))
+            if bubbles[i].contents > 0 {
+                Group {
+                    switch deal.kind {
+                    case .givens:
+                        Text("\(game.value(deal.order[i]))")
+                            .font(CellView.digitFont(given: true, size: cell))
+                    case .notes:
+                        DealtNotes(game: game, cell: deal.order[i], ctx: ctx, size: cell).equatable()
+                    }
+                }
+                .frame(width: cell, height: cell)
+                .scaleEffect(bubbles[i].contents)
+                .position(centre(i))
             }
         }
     }
+}
+
+/// A dealt cell's notes. They don't change while they're dealt, so they're laid out once rather
+/// than every frame.
+private struct DealtNotes: View, Equatable {
+    let game: Game
+    let cell: Int
+    let ctx: BoardContext
+    let size: CGFloat
+
+    nonisolated static func == (a: Self, b: Self) -> Bool { a.cell == b.cell && a.size == b.size }
+
+    var body: some View { NotesView(game: game, cell: cell, ctx: ctx, size: size) }
 }

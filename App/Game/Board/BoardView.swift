@@ -4,7 +4,6 @@ import SudokuCore
 struct BoardView: View {
     let game: Game
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("mistakeMode") private var mistakeMode: MistakeMode = .conflicts
     @AppStorage("showNoteMistakes") private var showNoteMistakes = true
     @AppStorage("noteNotation") private var notation: NoteNotation = .standard
@@ -27,14 +26,8 @@ struct BoardView: View {
     #endif
 
     var body: some View {
-        // With Reduce Motion the givens are simply there.
-        let deal = reduceMotion ? nil : game.deal
-        let ctx = {
-            var ctx = BoardContext(game: game, mistakeMode: mistakeMode, showNoteMistakes: showNoteMistakes, notation: notation,
-                                   highlightSame: highlightSame, highlightNotes: highlightNotes, highlightPeers: highlightPeers, glass: glass)
-            ctx.isDealing = deal != nil
-            return ctx
-        }()
+        let ctx = BoardContext(game: game, mistakeMode: mistakeMode, showNoteMistakes: showNoteMistakes, notation: notation,
+                               highlightSame: highlightSame, highlightNotes: highlightNotes, highlightPeers: highlightPeers, glass: glass)
         GeometryReader { geo in
             let side = min(geo.size.width, geo.size.height)
             let cell = side / 9
@@ -51,8 +44,8 @@ struct BoardView: View {
                         }
                     }
                 }
-                if let deal {
-                    DealView(game: game, deal: deal, glass: ctx.glass, side: side)
+                if let deal = game.deal {
+                    DealView(game: game, deal: deal, ctx: ctx, side: side)
                         .id(deal.id)
                 }
                 GridLines()
@@ -62,17 +55,17 @@ struct BoardView: View {
                 if !ctx.links.isEmpty { LinkArrows(links: ctx.links, cell: cell) }
                 // Guided mode, hints and tutorials: where each crossed-off cell is ruled out from, or a
                 // technique's shape. A new move (or hint level) draws anew.
-                if !ctx.rays.isEmpty {
+                if !ctx.rays.isEmpty, game.deal == nil {
                     GuideRays(rays: ctx.rays, filled: game.values.map { $0 != 0 }, noted: game.notes.map { $0 != 0 },
                               targets: ctx.rayTargets, cell: cell)
                         .id(ctx.drawingKey)
                 }
-                if let sh = ctx.shape {
+                if let sh = ctx.shape, game.deal == nil {
                     GuideShapeView(shape: sh, occupied: (0..<81).map { game.values[$0] != 0 || game.notes[$0] != 0 }, cell: cell)
                         .id(ctx.drawingKey)
                 }
                 // Guided mode: the next gesture, acted out. A new gesture is a new finger.
-                if game.hint == nil, let path = game.guidedGestures.first {
+                if game.hint == nil, game.deal == nil, let path = game.guidedGestures.first {
                     GuideFinger(path: path, hold: game.guidedHold, cell: cell)
                         .id(path.map(String.init).joined(separator: ",") + (game.guidedHold ? "h" : "") + "\(game.guidedMove?.digit ?? 0)")
                 }
@@ -104,6 +97,8 @@ struct BoardView: View {
             #endif
             // Dragging enters the armed digit as a note in every cell it crosses, or with none armed selects them.
             .boardDrag { drag($0, cell: cell) }
+            // Numbers being dealt can't be skipped.
+            .allowsHitTesting(game.deal == nil)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .aspectRatio(1, contentMode: .fit)

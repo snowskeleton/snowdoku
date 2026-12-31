@@ -19,19 +19,17 @@ struct MoveTrace {
 }
 
 extension Game {
-    /// Opens a trace of the action `op`, which also ends the deal of a new game; call `end()` on it (with `defer`) when the action is done.
+    /// Opens a trace of the action `op`; call `end()` on it (with `defer`) when the action is done.
     func trace(_ op: String, _ args: @autoclosure () -> [String: Any] = [:]) -> MoveTrace {
-        finishDeal()
         #if DEBUG && (os(macOS) || targetEnvironment(simulator))
-        return MoveLog.begin(self, op, args())
+        MoveLog.begin(self, op, args())
         #else
-        return MoveTrace()
+        MoveTrace()
         #endif
     }
 
     /// Logs a property the views set directly (selection, armed digit, …), unless an action set it.
     func traceSet(_ op: String, _ args: @autoclosure () -> [String: Any] = [:]) {
-        finishDeal()
         #if DEBUG && (os(macOS) || targetEnvironment(simulator))
         guard MoveLog.depth == 0 else { return }
         MoveLog.begin(self, op, args()).end()

@@ -353,8 +353,8 @@ final class GameStore {
     /// Has a new game's givens arrive one by one. Not a drill's or a tutorial's: those start in the
     /// middle of a solve, come one after another, and a race is timed.
     private func deal(_ g: Game) {
-        guard g.drill == nil, !SnowdokuApp.noAnimations else { return }
-        g.deal = Deal(cells: g.givens.array)
+        guard g.drill == nil, Deal.isOn else { return }
+        g.deal = Deal(.givens, cells: g.givens.array)
     }
 
     /// A spotlight on a random target of the drill.
@@ -559,6 +559,8 @@ final class GameStore {
         #endif
         if let p = value(after: "-puzzle"), let grid = Grid(p) {
             start(puzzle: grid)
+            // A board set up further along is there at once.
+            if !Set(args).isDisjoint(with: ["-prefill", "-allNotes", "-guided"]) { game?.finishDeal() }
             if let n = value(after: "-prefill").flatMap(Int.init) {
                 game?.debugPrefill(leaving: n, wrong: args.contains("-wrong"), ones: args.contains("-leaveOnes"))
             }
@@ -573,6 +575,7 @@ final class GameStore {
         if let id = value(after: "-campaign"), let ch = CampaignChapter.named(id) {
             let step = args.firstIndex(of: "-campaign").flatMap { $0 + 2 < args.count ? CampaignStep(key: args[$0 + 2]) : nil } ?? .tutorial(0)
             await playCampaign(ch, step)
+            game?.finishDeal()
             if let n = value(after: "-prefill").flatMap(Int.init) { game?.debugPrefill(leaving: n, wrong: false, ones: args.contains("-leaveOnes")) }
             if let level = value(after: "-hint").flatMap(Int.init) {
                 for _ in 0...level { game?.requestHint() }
@@ -591,6 +594,7 @@ final class GameStore {
               let level = Level(rawValue: name) ?? Difficulty.allCases.first(where: { $0.name.lowercased() == name }).map(Level.highest) else { return }
         await newGame(level)
         guard let g = game else { return }
+        g.finishDeal()
         g.fillNotes()
         g.selected = g.values.firstIndex(of: 0)
         if let digit = value(after: "-arm").flatMap(Int.init) {

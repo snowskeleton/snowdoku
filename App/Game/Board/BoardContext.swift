@@ -24,8 +24,8 @@ struct BoardContext {
     /// Draw the highlighted digit's cells under glass (`GlassHighlights`) instead of tinting them:
     /// Settings → Appearance → Glass, on iOS / macOS 26.
     var glass: Bool
-    /// A new game's givens are still arriving (`DealView` draws them).
-    var isDealing = false
+    /// The cells whose numbers are still arriving (`Game.deal`): `DealView` draws them, and no highlight shows them early.
+    var dealing = CellSet()
     // Hint overlay
     var hintHouses: CellSet = CellSet()
     var hintRoles: [Int: [Int: Highlight.Role]] = [:]   // cell -> digit (0 = cell) -> role
@@ -128,6 +128,7 @@ struct BoardContext {
         // A digit held a move (`Game.unrevealed`) isn't shown as a conflict yet. Notes still go red
         // for it: any digit, right or wrong, makes its peers' copies stale, so that gives nothing away.
         conflicts = mistakeMode == .off ? [] : game.shownConflicts
+        if let d = game.deal { dealing = CellSet(d.order) }
         let values = game.values, notes = game.notes
         clashingNotes = mistakeMode == .off || !showNoteMistakes
             ? Array(repeating: 0, count: 81)
