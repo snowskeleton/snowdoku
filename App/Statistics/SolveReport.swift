@@ -9,7 +9,7 @@ struct SolveReport: Codable, Identifiable, Equatable {
     enum Kind: String, Codable { case random, daily, practice, drill }
 
     /// Bump when the fields change, so the server can read old reports.
-    static let schema = 5
+    static let schema = 6
 
     var schema = SolveReport.schema
     /// The game's ID, so a report uploaded twice is counted once.
@@ -29,6 +29,7 @@ struct SolveReport: Codable, Identifiable, Equatable {
     var seconds: Double
     var mistakes: Int
     var hintsUsed: Int
+    /// Each with the cell it filled, as an index into `puzzle` (schema 6).
     var moves: [TechniqueMove]
     /// The player's level (`SolverLevel.level`) from before this game counted; nil until they have
     /// enough clean solves.

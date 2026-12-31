@@ -54,9 +54,27 @@ import SudokuCore
         let moves = await g.finishedMoves()
         #expect(moves.count == empties.count - 10)
         let r = SolveReport(g, moves: moves, solverLevel: nil)
-        #expect(r.schema == 5)
+        #expect(r.schema == 6)
         #expect(r.autoFilled == 10)
         #expect(r.guided == false)
+    }
+
+    /// A move's cell is an index into the report's puzzle, so a shuffle moves it along, for moves
+    /// already recorded, saved, or still being worked out.
+    @Test func movesKeepTheirCellsThroughShuffles() async {
+        let g = Self.game()
+        let empties = (0..<81).filter { g.values[$0] == 0 }
+        g.place(g.solution[empties[0]], at: empties[0])
+        #expect(await g.finishedMoves().map(\.cell) == [empties[0]])
+        g.place(g.solution[empties[1]], at: empties[1])
+        var rng = SystemRandomNumberGenerator()
+        let tr = GridTransform.random(using: &rng), again = GridTransform.random(using: &rng)
+        g.shuffle(tr)
+        let expected = empties[0...1].map(tr.cell)
+        #expect(await g.finishedMoves().map(\.cell) == expected)
+        let restored = Game(record: g.record)
+        restored.shuffle(again)
+        #expect(await restored.finishedMoves().map(\.cell) == expected.map(again.cell))
     }
 
     @Test func reportSaysTheGameWasGuided() async {
