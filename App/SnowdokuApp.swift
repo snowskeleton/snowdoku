@@ -2,7 +2,7 @@ import SwiftUI
 
 @main
 struct SnowdokuApp: App {
-    @State private var stats = StatsStore()
+    @State private var stats: StatsStore
     @State private var campaign = CampaignProgress()
     @AppStorage("appearance") private var appearance: Appearance = .system
 
@@ -15,6 +15,9 @@ struct SnowdokuApp: App {
         #if DEBUG
         Onboarding.applyDebugArguments()
         #endif
+        let stats = StatsStore()
+        _stats = State(initialValue: stats)
+        Reminders.shared.start(stats: stats)
         Metrics.start()
         ReportAdmin.shared.start()
         #if DEBUG

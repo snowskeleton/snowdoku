@@ -49,6 +49,7 @@ extension Metrics {
     @discardableResult private static func left() -> Bool {
         guard let seconds = timer.leave() else { return false }
         track("app_backgrounded", ["seconds": seconds])
+        visitReminder = nil
         return true
     }
 

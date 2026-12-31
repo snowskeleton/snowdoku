@@ -12,6 +12,7 @@ struct RootView: View {
     @State private var playPath: [PlayRoute] = []
     @AppStorage(Onboarding.doneKey) private var onboardingDone = false
     @State private var settingsNav = SettingsNavigation.shared
+    @State private var reminders = Reminders.shared
     #if os(macOS)
     /// True while this window is key or main and the app is active: a window behind
     /// another app's, or behind another Snowdoku window, stops its clock.
@@ -83,7 +84,11 @@ struct RootView: View {
                 if playPath.last == .game { playPath.removeLast() }
                 store.leaveGame()
                 let left = store.game
-                Task { await AdBreak.movingOn(from: left) }
+                Task {
+                    await AdBreak.movingOn(from: left)
+                    // Not if they've already started something else.
+                    if !store.isPlaying { await Reminders.shared.puzzleLeft(left) }
+                }
             }
         }
         // Also when a drill takes over from a game already on the board.
@@ -102,6 +107,13 @@ struct RootView: View {
             case .daily: tab = .play; Task { await store.daily() }
             }
         }
+        // A tapped reminder, which may also be what launched the app: today's daily, or Home if it's solved.
+        .onChange(of: reminders.wantsDaily, initial: true) { _, wanted in
+            guard wanted, reminders.takeOpenRequest() else { return }
+            tab = .play
+            if !stats.dailyDone { Task { await store.daily() } }
+        }
+        .sheet(isPresented: $reminders.isOffering) { ReminderOfferView() }
         // The back button or a swipe popped the board.
         .onChange(of: playPath) { _, path in
             if path.last != .game && store.isPlaying { store.isPlaying = false }
@@ -145,6 +157,7 @@ struct RootView: View {
                     playPath.append(.freePlayTier(d))
                 }
             }
+            if args.contains("-reminderOffer") { reminders.offer() }
             if args.contains("-dumpLessons") { LessonDump.run() }
             if args.contains("-importPage") || args.contains("-importImage") { playPath = [.importPuzzle] }
             // `-lesson <chapterId>`: open a chapter's lesson.

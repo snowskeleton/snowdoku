@@ -44,8 +44,13 @@ struct SettingsView: View {
                 .buttonStyle(GlassRowStyle(chevron: true))
             }
             GlassSection {
-                NavigationLink(value: SettingsRoute.appearance) {
-                    RowLabel("Appearance", systemImage: "circle.lefthalf.filled")
+                Group {
+                    NavigationLink(value: SettingsRoute.appearance) {
+                        RowLabel("Appearance", systemImage: "circle.lefthalf.filled")
+                    }
+                    NavigationLink(value: SettingsRoute.reminders) {
+                        RowLabel("Reminders", systemImage: "bell")
+                    }
                 }
                 .buttonStyle(GlassRowStyle(chevron: true))
             }
@@ -90,11 +95,11 @@ struct SettingsView: View {
             if ProcessInfo.processInfo.arguments.contains("-smartEntryPage") { SettingsNavigation.shared.path = [.entry, .smartEntry] }
             if ProcessInfo.processInfo.arguments.contains("-reportDataPage") { SettingsNavigation.shared.path = [.reportData] }
             if ProcessInfo.processInfo.arguments.contains("-giftLinksPage") { SettingsNavigation.shared.path = [.giftLinks] }
-            // `-settingsPage [entry|highlighting|mistakes|autoComplete|appearance|analytics|about]`: open Settings, or one of its pages.
+            // `-settingsPage [entry|highlighting|mistakes|autoComplete|appearance|reminders|analytics|about]`: open Settings, or one of its pages.
             let args = ProcessInfo.processInfo.arguments
             if let i = args.firstIndex(of: "-settingsPage"), i + 1 < args.count {
                 let pages: [String: SettingsRoute] = ["entry": .entry, "highlighting": .highlighting, "mistakes": .mistakes,
-                                                      "autoComplete": .autoComplete, "appearance": .appearance, "analytics": .analytics, "about": .about]
+                                                      "autoComplete": .autoComplete, "appearance": .appearance, "reminders": .reminders, "analytics": .analytics, "about": .about]
                 if let page = pages[args[i + 1]] { SettingsNavigation.shared.path = [page] }
             }
             #if os(iOS)
