@@ -46,6 +46,7 @@ final class StatsStore {
                                         hintsUsed: g.hintsUsed, hardest: g.hardest, daily: g.dailyKey != nil))
         if let key = g.dailyKey { stats.dailyCompleted.insert(key) }
         save()
+        if g.dailyKey != nil { Reminders.shared.dailySolved() }
         GameCenter.shared.reportStats(self)
     }
 

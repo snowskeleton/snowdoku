@@ -1,6 +1,6 @@
 # Privacy Policy
 
-Last updated December 29, 2026.
+Last updated December 30, 2026.
 
 Snowdoku has no accounts. Your games, statistics and settings stay on your device.
 
@@ -33,11 +33,15 @@ We advertise Snowdoku in the App Store. On iPhone and iPad, the app asks Apple f
 
 ## Usage data
 
-If you leave **Share Usage Data** on (Settings → Analytics), the app sends anonymous information about how it's used: when you open and leave the app, what you play, how your games go, which features and settings you use, which ads were shown, how many days you've had the app, and any errors the app runs into. This also includes general details such as the app version, your device type, language and approximate region.
+If you leave **Share Usage Data** on (Settings → Analytics), the app sends anonymous information about how it's used: when you open and leave the app, what you play, how your games go, which features and settings you use, which ads were shown, whether you turned reminders on and came back after one, how many days you've had the app, and any errors the app runs into. This also includes general details such as the app version, your device type, language and approximate region.
 
 None of it includes your name, contact details, or anything that identifies you or your device. We use it only to improve the app, and we never sell or share it or use it for advertising. It's separate from the ads and subscriptions above.
 
 Turn Share Usage Data off and nothing is sent.
+
+## Reminders
+
+If you turn on reminders, the app schedules them on your device. No server is involved. While Share Usage Data is on, the app skips some at random, to learn whether reminders help. You can turn them off any time in Settings → Reminders.
 
 ## Game Center
 

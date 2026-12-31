@@ -11,6 +11,9 @@ import SudokuCore
 /// `isAnalyticsDisabled`). Every event goes through here, never `Aptabase` directly.
 @MainActor
 enum Metrics {
+    /// The kind of reminder whose tap began this visit; every event until the player leaves carries it.
+    static var visitReminder: String?
+
     private static let appKey = "A-SH-7212087415"
     private static let host = "https://metrics.lyonslabs.net"
     static let disabledKey = "isAnalyticsDisabled"
@@ -56,12 +59,13 @@ enum Metrics {
 
     static func track(_ event: String, _ props: [String: any Value] = [:]) {
         guard started, isEnabled else { return }
+        var props = props
+        props["channel"] = BuildChannel.current
+        if let visitReminder { props["from_reminder"] = visitReminder }
         #if os(iOS)
         // Every event says which ad group it's from and how many days in, so the groups can be compared.
-        var props = props
         props["ad_group"] = AdGroup.current.rawValue
         if let day = AdGroup.day() { props["ad_day"] = day }
-        props["channel"] = BuildChannel.current
         #endif
         Aptabase.shared.trackEvent(event, with: props)
     }
@@ -84,6 +88,8 @@ enum Metrics {
         if disabled { track("analytics_disabled"); ReportUploader.shared.discardAll() }
         UserDefaults.standard.set(disabled, forKey: disabledKey)
         if !disabled { restartForegroundTimer(); track("analytics_enabled") }
+        // Reminders are held back only while they're measured.
+        Reminders.shared.replan()
     }
 
     // MARK: Games
@@ -242,6 +248,7 @@ enum Metrics {
         #if os(iOS)
         p["ads"] = Ads.areOn(unlocked: Ads.isUnlocked, wanted: d.bool(forKey: Ads.showsKey)) ? "on" : "off"
         #endif
+        p["reminders"] = Reminders.wasOn ? "on" : "off"
         p["shiftClickNotes"] = flag("shiftClickNotes", true)
         p["autoCompleteThreshold"] = d.object(forKey: "autoCompleteThreshold") == nil ? 15 : d.integer(forKey: "autoCompleteThreshold")
         track("settings", p)
