@@ -104,14 +104,16 @@ final class Game {
         release(.dealing)
     }
 
-    /// Runs a fill from the player's menu, dealing the notes it adds. Cells that already had notes
-    /// change at once.
+    /// The givens, as `Deal` takes them.
+    var givenNumbers: [Candidate] { givens.map { Candidate($0, value($0)) } }
+
+    /// Runs a fill from the player's menu, dealing the notes it adds.
     func dealNotes(_ fill: () -> Void) {
         let before = notes
         fill()
         guard Deal.isOn else { return }
-        let cells = (0..<81).filter { before[$0] == 0 && notes[$0] != 0 }
-        if !cells.isEmpty { deal = Deal(.notes, cells: cells) }
+        let added = (0..<81).flatMap { c in Mask.digits(notes[c] & ~before[c]).map { Candidate(c, $0) } }
+        if !added.isEmpty { deal = Deal(.notes, added) }
     }
 
     // MARK: Input state (not part of the board, never undone)

@@ -41,13 +41,12 @@ struct CellView: View {
                     .foregroundStyle(valueColor(v))
                     // Outside a spotlight digits stay readable (they're the clues) but step back,
                     // except the highlighted digit, which is what the player scans for.
-                    .opacity(isContext && v != ctx.highlightDigit ? 0.55 : 1)
+                    // While it's dealt, `DealView` draws it.
+                    .opacity(ctx.dealing[cell] != 0 ? 0 : isContext && v != ctx.highlightDigit ? 0.55 : 1)
             } else {
                 NotesView(game: game, cell: cell, ctx: ctx, size: size)
             }
             }
-            // While they're dealt, `DealView` draws them.
-            .opacity(ctx.dealing.contains(cell) ? 0 : 1)
             // Only the size springs; the contents (a note turning bold, its color) change at once,
             // so they never trail the lens.
             .transaction { $0.animation = nil }
@@ -86,7 +85,7 @@ struct CellView: View {
         if ctx.conflicts.contains(cell) { return .red.opacity(t.conflict) }
         // The player's colors give way only to a hint's, so the two never mix.
         if !ctx.hintOnBoard, let h = game.highlight(cell) { return h.color.opacity(t.player) }
-        if ctx.highlightDigit != 0 && !ctx.glass && !ctx.dealing.contains(cell) {
+        if ctx.highlightDigit != 0 && !ctx.glass && !ctx.isDealt(Candidate(cell, ctx.highlightDigit)) {
             if ctx.highlightSame && v == ctx.highlightDigit { return theme.accent.opacity(t.sameDigit) }
             if ctx.highlightNotes && v == 0 && game.notes[cell] & Mask.bit(ctx.highlightDigit) != 0 { return theme.accent.opacity(t.noteDigit) }
         }

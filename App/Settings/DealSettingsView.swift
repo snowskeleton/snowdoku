@@ -60,7 +60,7 @@ struct DealSettingsView: View {
 
     private func replay() {
         game.clearAllNotes()
-        game.deal = Deal(.givens, cells: game.givens.array)
+        game.deal = Deal(.givens, game.givenNumbers)
     }
 
     private func fill() {

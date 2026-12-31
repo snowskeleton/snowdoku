@@ -6,18 +6,19 @@ import SudokuCore
 /// Givens and Fill's notes arriving (`Deal`): in what order, and what ends it.
 @MainActor struct DealTests {
     static let puzzle = Grid("530070000600195000098000060800060003400803001700020006060000280000419005000080079")!
-    static let givens = (0..<81).filter { puzzle[$0] != 0 }
+    static let givens = (0..<81).filter { puzzle[$0] != 0 }.map { Candidate($0, Int(puzzle[$0])) }
 
-    static func hop(_ order: [Int]) -> Double {
-        zip(order, order.dropFirst()).map { hypot(Double($0 / 9 - $1 / 9), Double($0 % 9 - $1 % 9)) }.reduce(0, +) / Double(order.count - 1)
+    static func hop(_ numbers: [Candidate]) -> Double {
+        let order = numbers.map(\.cell)
+        return zip(order, order.dropFirst()).map { hypot(Double($0 / 9 - $1 / 9), Double($0 % 9 - $1 % 9)) }.reduce(0, +) / Double(order.count - 1)
     }
 
     @Test func everyGivenArrivesOnceSpreadOut() {
         var rng = SplitMix64(seed: 7)
         var spread = 0.0, shuffled = 0.0
         for _ in 0..<200 {
-            let order = Deal.spread(Self.givens, using: &rng).map(\.cell)
-            #expect(order.sorted() == Self.givens)
+            let order = Deal.spread(Self.givens, beats: Self.givens.count, using: &rng).map(\.number)
+            #expect(order.count == Self.givens.count && Set(order) == Set(Self.givens))
             spread += Self.hop(order)
             shuffled += Self.hop(Self.givens.shuffled(using: &rng))
         }
@@ -25,31 +26,36 @@ import SudokuCore
     }
 
     @Test func bubblesAreGoneAtTheEnd() {
-        let deal = Deal(.givens, cells: Self.givens, interval: 0.04)
+        let deal = Deal(.givens, Self.givens, interval: 0.04)
         for i in deal.order.indices {
             let b = DealBubble(time: deal.duration - deal.launch(i))
             #expect(b.bubble == 0 && b.pop == nil && abs(b.contents - 1) < 0.01)
         }
     }
 
-    @Test func notesArriveTwoOrThreeAtATimeFromDifferentBoxes() {
-        var rng = SplitMix64(seed: 7)
-        let empty = (0..<81).filter { Self.puzzle[$0] == 0 }
-        for _ in 0..<200 {
-            let dealt = Deal.spread(empty, perBeat: 2...3, using: &rng)
-            #expect(dealt.map(\.cell).sorted() == empty)
-            let beats = Dictionary(grouping: dealt, by: \.beat)
-            #expect(beats.keys.sorted() == Array(0..<beats.count))
-            for b in beats.values {
-                #expect(b.count <= 3 && Set(b.map { GlassHighlights.box(of: $0.cell) }).count == b.count)
+    /// However many there are, and at any speed: never more at a time than the limit asks for, and
+    /// two from one box only when the box has more than there are beats.
+    @Test(arguments: [0.05, 0.15, 0.5], [5, 40, 100, 1000]) func candidatesAreInWithinTheLimit(interval: Double, most: Int) {
+        let g = Game(onboarding: Self.puzzle, solution: BruteForce.solution(Self.puzzle)!)
+        g.fillAllNotes()
+        let all = Array((0..<81).flatMap { c in Mask.digits(g.notes[c]).map { Candidate(c, $0) } }.shuffled().prefix(most))
+        for _ in 0..<20 {
+            let deal = Deal(.notes, all, interval: interval)
+            #expect(deal.order.count == all.count && Set(deal.order) == Set(all))
+            #expect(deal.duration <= Deal.notesLimit)
+            let limit = Int((Deal.notesLimit - DealBubble.duration) / interval) + 1
+            let boxes = Dictionary(grouping: all) { GlassHighlights.box(of: $0.cell) }.mapValues(\.count)
+            for beat in Dictionary(grouping: deal.order.indices, by: { deal.beats[$0] }).values {
+                #expect(beat.count <= (all.count + limit - 1) / limit)
+                let same = Dictionary(grouping: beat) { GlassHighlights.box(of: deal.order[$0].cell) }.values.map(\.count).max()!
+                #expect(same <= (boxes.values.max()! + limit - 1) / limit)
             }
-            #expect(beats.count < empty.count * 6 / 10, "\(beats.count) beats for \(empty.count) cells")
         }
     }
 
     @Test func actionsDontEndIt() {
         let g = Game(onboarding: Self.puzzle, solution: BruteForce.solution(Self.puzzle)!)
-        g.deal = Deal(.givens, cells: Self.givens)
+        g.deal = Deal(.givens, Self.givens)
         g.hold(.dealing)
         g.tapCell(2)
         #expect(g.deal != nil && g.isPaused)
@@ -57,12 +63,13 @@ import SudokuCore
         #expect(g.deal == nil && !g.isPaused)
     }
 
-    @Test func fillDealsOnlyCellsThatWereEmpty() {
+    @Test func fillDealsOnlyTheCandidatesItAdds() {
         let g = Game(onboarding: Self.puzzle, solution: BruteForce.solution(Self.puzzle)!)
         g.toggleNote(1, at: 2)
         g.dealNotes(g.fillNotes)
+        let all = Set((0..<81).flatMap { c in Mask.digits(g.notes[c]).map { Candidate(c, $0) } })
         #expect(g.deal?.kind == .notes)
-        #expect(g.deal?.order.sorted() == (0..<81).filter { Self.puzzle[$0] == 0 && $0 != 2 })
+        #expect(Set(g.deal?.order ?? []) == all.subtracting([Candidate(2, 1)]))
         g.finishDeal()
         g.dealNotes(g.fillNotes)
         #expect(g.deal == nil, "taking the notes back out deals nothing")

@@ -15,8 +15,6 @@ struct CellTilesShape: Shape {
     /// Gap kept between a tile's free edges and its cell's edges, in points, so the glass's edge
     /// stands clear of the grid lines.
     var inset: CGFloat = 1.5
-    /// Whether tiles side by side join into one piece; off, each stays a bubble of its own.
-    var joins = true
     /// The size two neighbouring tiles must both reach before they start to join, as a share of a cell.
     static let joinsFrom = 0.85
 
@@ -44,7 +42,7 @@ struct CellTilesShape: Shape {
             // rounded bubble.
             func near(_ dr: Int, _ dc: Int) -> CGFloat {
                 let nr = r + dr, nc = col + dc
-                guard joins, (0..<9).contains(nr), (0..<9).contains(nc), nr / 3 == r / 3, nc / 3 == col / 3 else { return 0 }
+                guard (0..<9).contains(nr), (0..<9).contains(nc), nr / 3 == r / 3, nc / 3 == col / 3 else { return 0 }
                 let both = min(presence[nr * 9 + nc], p)
                 return CGFloat(min(max((both - Self.joinsFrom) / (1 - Self.joinsFrom), 0), 1))
             }

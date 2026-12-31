@@ -354,7 +354,7 @@ final class GameStore {
     /// middle of a solve, come one after another, and a race is timed.
     private func deal(_ g: Game) {
         guard g.drill == nil, Deal.isOn else { return }
-        g.deal = Deal(.givens, cells: g.givens.array)
+        g.deal = Deal(.givens, g.givenNumbers)
     }
 
     /// A spotlight on a random target of the drill.

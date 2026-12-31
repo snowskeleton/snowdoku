@@ -44,9 +44,11 @@ struct BoardView: View {
                         }
                     }
                 }
-                if let deal = game.deal {
-                    DealView(game: game, deal: deal, ctx: ctx, side: side)
-                        .id(deal.id)
+                .overlayPreferenceValue(DealtNote.Key.self) { notes in
+                    if let deal = game.deal {
+                        DealView(game: game, deal: deal, glass: ctx.glass, side: side, notes: notes)
+                            .id(deal.id)
+                    }
                 }
                 GridLines()
                     .stroke(Color.primary.opacity(0.25), lineWidth: 0.5)
