@@ -24,10 +24,17 @@ public struct HumanSolver: Sendable {
 
     /// The full-notes order (`SolvingMethod.fullNotes`): the same strategies, with the singles in the
     /// order a player with every candidate noted sees them (naked singles first).
-    public static let fullNotesStrategies: [any Strategy] = [
+    public static let fullNotesStrategies: [any Strategy] = fullNotesSingles + fullNotesSubsets + afterSubsets
+
+    /// The planner's order (`GuidedSolve`), for hints and Guide Me on a board with few notes. It looks
+    /// for a naked single before asking for any notes, but otherwise looks where digits go: a hidden
+    /// subset before the naked ones of its size, as in `allStrategies`.
+    public static let guideStrategies: [any Strategy] = fullNotesSingles + snyderSubsets + afterSubsets
+
+    static let fullNotesSingles: [any Strategy] = [
         FullHouse(), NakedSingle(), HiddenSingle(inBox: true), HiddenSingle(inBox: false),
         PairSingle(inBox: true), PairSingle(inBox: false),
-    ] + fullNotesSubsets + afterSubsets
+    ]
 
     static let snyderSingles: [any Strategy] = [
         FullHouse(), HiddenSingle(inBox: true), PairSingle(inBox: true),
@@ -86,6 +93,11 @@ public struct HumanSolver: Sendable {
     /// A solver restricted to a subset of techniques (e.g. a campaign chapter's).
     public init(allowing techniques: Set<Technique>, method: SolvingMethod = .snyder) {
         strategies = Self.strategies(for: method).filter { techniques.contains($0.technique) }
+    }
+
+    /// The planner's solver (`guideStrategies`), with only `techniques` when given.
+    public static func guide(allowing techniques: Set<Technique>? = nil) -> HumanSolver {
+        HumanSolver(strategies: guideStrategies.filter { techniques?.contains($0.technique) ?? true })
     }
 
     public static func strategies(for method: SolvingMethod) -> [any Strategy] {

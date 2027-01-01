@@ -29,6 +29,8 @@ public struct GuideMove: Sendable, Equatable {
     public var text: String
     /// A hint's whole answer, when it isn't just what to do and then why.
     public var answer: String?
+    /// Where to look and what to ask there, for a move found by scanning. A hint gives it in place of `houses`.
+    public var scan: String?
     /// Where to look.
     public var houses: [Int] = []
     /// What the reasoning uses, to draw: cells and notes, a chain's links, the reasons spots are
@@ -123,6 +125,7 @@ public struct GuideMove: Sendable, Equatable {
         case .nudge: return nudge
         case .technique: return about ?? nudge
         case .region:
+            if let scan { return scan }
             var look = Set(houses.isEmpty ? Geometry.sharedHouses(lookAt) : houses)
             if look.isEmpty { look = Set(lookAt.map { 18 + Geometry.boxOf[$0] }) }
             return "Look at \(UnfinishedNotes.list(look.sorted().map(Geometry.houseName)))." + Highlight.ghostNote(highlights)

@@ -5,7 +5,8 @@
 /// 2. **One digit at a time**, the most placed first, but staying with the digit in hand and then
 ///    looking around where the player just played: place its singles, cross out its notes that a
 ///    pattern rules out, and note it where it has two spots left (or three, on a line or over a pair).
-/// 3. **The solver's next step**, once no digit has any of that: a digit to place, or a technique.
+/// 3. **The solver's next step** toward a digit (`HumanSolver.nextNeededStep`), once no digit has any of
+///    that: one to place, or a technique it needs.
 ///    The technique's notes are written first, only the ones it needs (`technique`).
 ///
 /// What each cell can hold is `BoardReading`'s answer, so each reason is there for the player to
@@ -21,7 +22,7 @@ public struct GuidedSolve: Sendable {
     /// - Parameters:
     ///   - solver: the techniques to use, and `level`, the puzzle's: harder ones only once those run out.
     ///   - near: the selected cell, whose box is looked at first for a single.
-    public mutating func next(_ j: Journal, givens: CellSet, solution: Grid, solver: HumanSolver = HumanSolver(method: .fullNotes),
+    public mutating func next(_ j: Journal, givens: CellSet, solution: Grid, solver: HumanSolver = .guide(),
                               level: Level = .beginner1, near: Int? = nil) -> GuideMove? {
         // Before the check for a full board: one with a wrong digit isn't solved.
         if let c = (0..<81).first(where: { j.values[$0] != 0 && Int(j.values[$0]) != solution[$0] }) {
@@ -180,7 +181,9 @@ public struct GuidedSolve: Sendable {
     private static func step(_ read: BoardReading, _ solver: HumanSolver, _ level: Level, givens: CellSet) -> GuideMove? {
         let board = Board(values: read.values, candidates: read.candidates, givens: givens)
         let simple = HumanSolver(strategies: solver.strategies.filter { ![.pairSingleBox, .pairSingleLine].contains($0.technique) })
-        let s = simple.nextStep(board, level: level) ?? solver.nextStep(board, level: level)
+        // While notes wait to be crossed out, all that matters is whether a digit can go in first.
+        let s = (read.stale.isEmpty ? simple.nextNeededStep(board, level: level) : simple.nextStep(board, level: level))
+            ?? solver.nextStep(board, level: level)
         // A triple or quad's cross-outs, unless a digit can go in without them.
         if !read.stale.isEmpty, s?.placements.isEmpty != false { return crossOut(read) }
         return s.map { technique($0, read) }
@@ -229,8 +232,9 @@ public struct GuidedSolve: Sendable {
                 m.highlights = on.map { Highlight($0, 0, .pattern) }
                 m.explain(cells: on, read)
             } else if [.hiddenPair, .hiddenTriple, .hiddenQuad].contains(t), let h = s.houses.first {
-                let others = Geometry.houses[h].filter { read.values[$0] == 0 && !on.contains($0) }
-                m.explain(Set(pattern.map(\.digit)).sorted().flatMap { cands(others, $0) }, read)
+                let others = Geometry.houses[h].filter { read.values[$0] == 0 && !on.contains($0) }, digits = Set(pattern.map(\.digit)).sorted()
+                m.explain(digits.flatMap { cands(others, $0) }, read)
+                m.scan = scan(for: digits, in: h, others: others, read)
             }
             return m
         }
@@ -240,6 +244,25 @@ public struct GuidedSolve: Sendable {
             m.answer = m.text
         }
         return m
+    }
+
+    /// How a player finds a hidden subset without noting what each cell can hold: by asking where its
+    /// digits go in `h`. The clue is the houses that have all of them and so close off several of
+    /// `others`, the cells the digits stay out of, at once.
+    static func scan(for digits: [Int], in h: Int, others: [Int], _ read: BoardReading) -> String {
+        let ds = UnfinishedNotes.list(digits.map(String.init)), name = Geometry.houseName(h)
+        let full = (0..<27).filter { k in k != h && digits.allSatisfy { read.isPlaced($0, in: k) } }
+        var open = Set(others), clues: [Int] = []
+        // The one that closes off the most, each time, and no more than three: a longer list is no clue.
+        // Ties go to the first, so the words don't change.
+        while clues.count < 3, let k = full.max(by: { (open.intersection(Geometry.houses[$0]).count, -$0) < (open.intersection(Geometry.houses[$1]).count, -$1) }),
+              !open.isDisjoint(with: Geometry.houses[k]) {
+            clues.append(k)
+            open.subtract(Geometry.houses[k])
+        }
+        guard !clues.isEmpty else { return "Where can \(ds) go in \(name)?" }
+        let both = clues.count == 1 ? "has" : clues.count == 2 ? "both have" : "all have"
+        return "\(UnfinishedNotes.list(clues.map(Geometry.houseName)).sentenceCase) \(both) \(ds). Where can they go in \(name)?"
     }
 
     /// When nothing the solver knows works.
