@@ -91,6 +91,8 @@ struct GameInputArea: View {
             try? await Task.sleep(for: .seconds(10))
             if !Task.isCancelled { tip = nil }
         }
+        // Not `disabled`: the keys would go gray for a moment at every start and fill.
+        .allowsHitTesting(game.deal == nil)
         .animation(.spring(duration: 0.3), value: tip)
         .animation(.spring(duration: 0.3), value: game.canAutoComplete)
         .animation(.spring(duration: 0.3), value: game.drillState)

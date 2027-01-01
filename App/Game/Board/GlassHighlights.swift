@@ -34,7 +34,7 @@ struct GlassHighlights: View {
     /// The kind of glass the highlighted digit puts on a cell, if any.
     static func kind(of c: Int, game: Game, ctx: BoardContext) -> Kind? {
         let d = ctx.highlightDigit
-        guard ctx.glass, d != 0, !ctx.hintOnBoard else { return nil }
+        guard ctx.glass, d != 0, !ctx.hintOnBoard, !ctx.isDealt(Candidate(c, d)) else { return nil }
         let v = game.value(c)
         if ctx.highlightSame && v == d { return .value }
         if ctx.highlightNotes && v == 0 && game.notes[c] & Mask.bit(d) != 0 { return .note }

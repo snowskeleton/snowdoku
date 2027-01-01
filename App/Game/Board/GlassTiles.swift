@@ -10,7 +10,6 @@ struct GlassTiles: View, Animatable {
     let tint: Color
     /// The board's side: the piece is drawn in a board-sized square at the origin.
     let side: CGFloat
-    @Environment(\.colorScheme) private var colorScheme
 
     nonisolated var animatableData: CellPresence {
         get { presence }
@@ -18,9 +17,23 @@ struct GlassTiles: View, Animatable {
     }
 
     var body: some View {
-        // Worked out once per frame and shared by the glass, sheen, rim and clip, which would each
-        // work it out again (with its path merging) from a `CellTilesShape`.
-        let shape = FixedShape(path: CellTilesShape(presence: presence).path(in: CGRect(x: 0, y: 0, width: side, height: side)))
+        GlassPiece(path: CellTilesShape(presence: presence).path(in: CGRect(x: 0, y: 0, width: side, height: side)), tint: tint)
+    }
+}
+
+/// A path as tinted glass, with the bubble's rim, sheen and shadow (`GlassTiles`).
+@available(iOS 26, macOS 26, *)
+struct GlassPiece: View {
+    /// Worked out once per frame and shared by the glass, sheen, rim and clip, which would each
+    /// work it out again (with its path merging) from a `CellTilesShape`.
+    let path: Path
+    let tint: Color
+    /// How heavy the rim and shadow are: 1 for bubbles the size of a cell.
+    var weight: CGFloat = 1
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        let shape = FixedShape(path: path)
         // White reads much stronger over a black board, so dark mode gets half of it.
         let light = colorScheme == .dark ? 0.5 : 1.0
         Color.clear
@@ -37,12 +50,12 @@ struct GlassTiles: View, Animatable {
                         .init(color: .white.opacity(0.9 * light), location: 0),
                         .init(color: .white.opacity(0), location: 0.5),
                         .init(color: .white.opacity(0.45 * light), location: 1),
-                    ], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 2.5)
+                    ], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 2.5 * weight)
                     .clipShape(shape)
                 }
                 .drawingGroup()
             }
-            .shadow(color: .black.opacity(colorScheme == .dark ? 0.5 : 0.18), radius: 3, y: 1.5)
+            .shadow(color: .black.opacity(colorScheme == .dark ? 0.5 : 0.18), radius: 3 * weight, y: 1.5 * weight)
     }
 }
 

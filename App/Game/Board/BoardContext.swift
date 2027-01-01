@@ -24,6 +24,8 @@ struct BoardContext {
     /// Draw the highlighted digit's cells under glass (`GlassHighlights`) instead of tinting them:
     /// Settings → Appearance → Glass, on iOS / macOS 26.
     var glass: Bool
+    /// The numbers still arriving (`Game.deal`), per cell: `DealView` draws them, and no highlight shows them early.
+    var dealing = [DigitMask](repeating: 0, count: 81)
     // Hint overlay
     var hintHouses: CellSet = CellSet()
     var hintRoles: [Int: [Int: Highlight.Role]] = [:]   // cell -> digit (0 = cell) -> role
@@ -112,6 +114,8 @@ struct BoardContext {
         return game.armed?.digit ?? single.map { game.value($0) } ?? game.lastDigit ?? 0
     }
 
+    func isDealt(_ n: Candidate) -> Bool { dealing[n.cell] & Mask.bit(n.digit) != 0 }
+
     func isSelected(_ c: Int) -> Bool { multiSelection.isEmpty ? selected == c : multiSelection.contains(c) }
 
     @MainActor
@@ -126,6 +130,7 @@ struct BoardContext {
         // A digit held a move (`Game.unrevealed`) isn't shown as a conflict yet. Notes still go red
         // for it: any digit, right or wrong, makes its peers' copies stale, so that gives nothing away.
         conflicts = mistakeMode == .off ? [] : game.shownConflicts
+        for n in game.deal?.order ?? [] { dealing[n.cell] |= Mask.bit(n.digit) }
         let values = game.values, notes = game.notes
         clashingNotes = mistakeMode == .off || !showNoteMistakes
             ? Array(repeating: 0, count: 81)

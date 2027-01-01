@@ -159,6 +159,8 @@ struct GameView: View {
     /// plain number is that kind of note, and N steps through the modes. With the Smart Entry pad, a
     /// plain number is a note too, as its keys are.
     func handleKey(_ press: KeyPress) -> KeyPress.Result {
+        // Numbers being dealt can't be skipped.
+        guard game.deal == nil else { return .handled }
         if let d = NumberKey.digit(press.characters.first, shift: press.modifiers.contains(.shift), key: NumberKey.pressed) {
             game.tapDigit(d, mode: keyMode(shift: press.modifiers.contains(.shift))); return .handled
         }

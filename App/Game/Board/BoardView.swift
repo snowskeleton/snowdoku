@@ -44,6 +44,12 @@ struct BoardView: View {
                         }
                     }
                 }
+                .overlayPreferenceValue(DealtNote.Key.self) { notes in
+                    if let deal = game.deal {
+                        DealView(game: game, deal: deal, glass: ctx.glass, side: side, notes: notes)
+                            .id(deal.id)
+                    }
+                }
                 GridLines()
                     .stroke(Color.primary.opacity(0.25), lineWidth: 0.5)
                 GridLines(boxesOnly: true)
@@ -51,17 +57,17 @@ struct BoardView: View {
                 if !ctx.links.isEmpty { LinkArrows(links: ctx.links, cell: cell) }
                 // Guided mode, hints and tutorials: where each crossed-off cell is ruled out from, or a
                 // technique's shape. A new move (or hint level) draws anew.
-                if !ctx.rays.isEmpty {
+                if !ctx.rays.isEmpty, game.deal == nil {
                     GuideRays(rays: ctx.rays, filled: game.values.map { $0 != 0 }, noted: game.notes.map { $0 != 0 },
                               targets: ctx.rayTargets, cell: cell)
                         .id(ctx.drawingKey)
                 }
-                if let sh = ctx.shape {
+                if let sh = ctx.shape, game.deal == nil {
                     GuideShapeView(shape: sh, occupied: (0..<81).map { game.values[$0] != 0 || game.notes[$0] != 0 }, cell: cell)
                         .id(ctx.drawingKey)
                 }
                 // Guided mode: the next gesture, acted out. A new gesture is a new finger.
-                if game.hint == nil, let path = game.guidedGestures.first {
+                if game.hint == nil, game.deal == nil, let path = game.guidedGestures.first {
                     GuideFinger(path: path, hold: game.guidedHold, cell: cell)
                         .id(path.map(String.init).joined(separator: ",") + (game.guidedHold ? "h" : "") + "\(game.guidedMove?.digit ?? 0)")
                 }
@@ -93,6 +99,8 @@ struct BoardView: View {
             #endif
             // Dragging enters the armed digit as a note in every cell it crosses, or with none armed selects them.
             .boardDrag { drag($0, cell: cell) }
+            // Numbers being dealt can't be skipped.
+            .allowsHitTesting(game.deal == nil)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .aspectRatio(1, contentMode: .fit)

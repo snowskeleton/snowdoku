@@ -45,6 +45,11 @@ enum Prefs {
     static var smartEntrySkipsClashes: Bool { bool("smartEntrySkipsClashes", true) }
     /// Notes whose digit is already placed in their row, column or box are drawn red (Mistakes).
     static var showNoteMistakes: Bool { bool("showNoteMistakes", true) }
+    /// Milliseconds between numbers as they're dealt (`Deal`). Also a launch argument, `-dealInterval 200`.
+    static var dealInterval: Double {
+        guard UserDefaults.standard.object(forKey: Deal.intervalKey) != nil else { return Deal.defaultInterval }
+        return min(max(UserDefaults.standard.double(forKey: Deal.intervalKey), Deal.intervals.lowerBound), Deal.intervals.upperBound)
+    }
     static var padLayout: PadLayout { PadLayout(rawValue: UserDefaults.standard.string(forKey: "padLayout") ?? "") ?? .standard }
     static var mistakeMode: MistakeMode { MistakeMode(rawValue: UserDefaults.standard.string(forKey: "mistakeMode") ?? "") ?? .conflicts }
 

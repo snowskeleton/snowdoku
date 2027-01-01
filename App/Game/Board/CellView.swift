@@ -37,11 +37,12 @@ struct CellView: View {
             Group {
             if v != 0 {
                 Text("\(v)")
-                    .font(.system(size: size * 0.62, weight: game.isGiven(cell) ? .semibold : .regular, design: .rounded))
+                    .font(Self.digitFont(given: game.isGiven(cell), size: size))
                     .foregroundStyle(valueColor(v))
                     // Outside a spotlight digits stay readable (they're the clues) but step back,
                     // except the highlighted digit, which is what the player scans for.
-                    .opacity(isContext && v != ctx.highlightDigit ? 0.55 : 1)
+                    // While it's dealt, `DealView` draws it.
+                    .opacity(ctx.dealing[cell] != 0 ? 0 : isContext && v != ctx.highlightDigit ? 0.55 : 1)
             } else {
                 NotesView(game: game, cell: cell, ctx: ctx, size: size)
             }
@@ -70,6 +71,10 @@ struct CellView: View {
         .accessibilityAction { game.tapCell(cell) }
     }
 
+    static func digitFont(given: Bool, size: CGFloat) -> Font {
+        .system(size: size * 0.62, weight: given ? .semibold : .regular, design: .rounded)
+    }
+
     func background(_ v: Int) -> Color {
         let t = CellTint(colorScheme: colorScheme, contrast: contrast)
         if ctx.hintWrong.contains(cell) { return .red.opacity(t.hint) }
@@ -80,7 +85,7 @@ struct CellView: View {
         if ctx.conflicts.contains(cell) { return .red.opacity(t.conflict) }
         // The player's colors give way only to a hint's, so the two never mix.
         if !ctx.hintOnBoard, let h = game.highlight(cell) { return h.color.opacity(t.player) }
-        if ctx.highlightDigit != 0 && !ctx.glass {
+        if ctx.highlightDigit != 0 && !ctx.glass && !ctx.isDealt(Candidate(cell, ctx.highlightDigit)) {
             if ctx.highlightSame && v == ctx.highlightDigit { return theme.accent.opacity(t.sameDigit) }
             if ctx.highlightNotes && v == 0 && game.notes[cell] & Mask.bit(ctx.highlightDigit) != 0 { return theme.accent.opacity(t.noteDigit) }
         }

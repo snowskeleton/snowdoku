@@ -24,8 +24,8 @@ struct GameMenu<MenuLabel: View>: View {
                 }
             }
             Section {
-                Button(game.canUnfill ? "Unfill" : "Fill", systemImage: game.fillSymbol, action: game.fillNotes)
-                Button(action: game.fillAllNotes) {
+                Button(game.canUnfill ? "Unfill" : "Fill", systemImage: game.fillSymbol) { game.dealNotes(game.fillNotes) }
+                Button { game.dealNotes(game.fillAllNotes) } label: {
                     Label("Fill All", systemImage: "rectangle.grid.3x3")
                 }
                 Button("Clear Notes", systemImage: "square.slash", role: .destructive, action: game.clearAllNotes)

@@ -17,6 +17,7 @@ struct GameHeader: ToolbarContent {
             // Leading, beside the back button.
             ToolbarItemGroup(placement: .topBarLeading) {
                 ForEach(barItems, id: \.self) { PanelItemView(game: game, item: $0, look: .toolbar, context: context) }
+                    .disabled(game.deal != nil)
             }
         }
         #endif

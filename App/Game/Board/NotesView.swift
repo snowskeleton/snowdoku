@@ -94,17 +94,26 @@ struct NotesView: View {
     func note(_ d: Int, shown: Bool, fontSize: CGFloat, centered: Bool) -> some View {
         let cand = Candidate(cell, d)
         let roles = roles
+        let font = Font.system(size: fontSize, weight: noteWeight(d, roles), design: .rounded)
+        let style = Self.split(noteColors(d, roles, cand))
         return Text(shown ? "\(d)" : " ")
-            .font(.system(size: fontSize, weight: noteWeight(d, roles), design: .rounded))
+            .font(font)
             .strikethrough(ctx.hintElims.contains(cand), color: .red)
             // Restored notes are green; underline them too when color can't be relied on.
             .underline(differentiateWithoutColor && ctx.hintMissing.contains(cand), color: .green)
-            .foregroundStyle(Self.split(noteColors(d, roles, cand)))
+            .foregroundStyle(style)
+            // While it's dealt, `DealView` draws it, right here.
+            .opacity(ctx.isDealt(cand) ? 0 : 1)
             // A grid note's box is drawn under the grid (`boxGroups`); a centered one hugs the digit.
             .frame(width: centered ? nil : gridBox, height: centered ? nil : gridBox)
             .padding(.horizontal, centered ? size * 0.015 : 0)
             .background(centered ? noteBackground(d, roles, cand) : AnyShapeStyle(.clear), in: RoundedRectangle(cornerRadius: size * 0.06))
             .overlay { if isGhost(d) { ghostOutline } }
+            .overlay {
+                if ctx.isDealt(cand) {
+                    Color.clear.anchorPreference(key: DealtNote.Key.self, value: .center) { [cand: DealtNote(centre: $0, font: font, style: style)] }
+                }
+            }
     }
 
     /// The dashed outline around a ghost note, in the pattern's color (deepened in light mode,
