@@ -88,7 +88,7 @@ import Testing
             while let m = p.next(level: b.rating.techniqueLevel) {
                 for l in HintLevel.allCases {
                     let t = m.hintText(l)
-                    #expect(t.hasSuffix(".") && !t.contains("  ") && !t.contains("..") && !t.contains(" ."), "\(m.title): \(t)")
+                    #expect((t.hasSuffix(".") || t == m.scan && t.hasSuffix("?")) && !t.contains("  ") && !t.contains("..") && !t.contains(" ."), "\(m.title): \(t)")
                 }
                 // Until the answer, a hint doesn't give the digit away.
                 if m.title == "Single" { #expect(!m.hintText(.pattern).contains(" \(m.digit) ")) }

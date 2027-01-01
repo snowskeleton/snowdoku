@@ -1407,7 +1407,7 @@ final class Game {
 
     /// The planner's next move on the board as it is.
     private func nextMove(near: Int? = nil) -> GuideMove? {
-        planner.next(journal, givens: givens, solution: solution, solver: hintSolver, level: techniqueLevel ?? .beginner1, near: near)
+        planner.next(journal, givens: givens, solution: solution, solver: guideSolver, level: techniqueLevel ?? .beginner1, near: near)
     }
 
     /// Arms the move's digit as its pad key would: a digit for a placement (or for taking a wrong one
@@ -1554,7 +1554,10 @@ extension Game {
         journal.start.contains { $0.notes != 0 } || Prefs.solvingMethod == .fullNotes
     }
 
-    /// The solver hints and the guide use: `solver`'s techniques, in the full-notes order.
+    /// The planner's solver (`GuidedSolve`): `solver`'s techniques, in the order a player with few notes finds them.
+    var guideSolver: HumanSolver { .guide(allowing: campaign?.allowed) }
+
+    /// The solver for hints that read full notes: `solver`'s techniques, in the full-notes order.
     var hintSolver: HumanSolver {
         campaign.map { HumanSolver(allowing: $0.allowed, method: .fullNotes) } ?? HumanSolver(method: .fullNotes)
     }
