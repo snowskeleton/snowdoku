@@ -38,6 +38,8 @@ struct PanelItemView: View {
             action("Redo", "arrow.uturn.forward", action: game.redo).disabled(!game.canRedo)
         case .hint:
             action("Hint", "lightbulb") { withAnimation { game.requestHint() } }
+                // A hint can take a moment to work out on the hardest puzzles.
+                .symbolEffect(.pulse, isActive: game.isPlanning && !game.guided)
                 // The guide shows every move; a hint would only talk over it.
                 .disabled(game.guided || game.focus != nil)
         case .highlight:

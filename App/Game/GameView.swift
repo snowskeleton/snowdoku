@@ -97,13 +97,8 @@ struct GameView: View {
         .onChange(of: game.digitFirst) { _, d in
             if let d, game.drill == nil, game.campaign == nil, !game.wasGuided { stats.recordDigitFirst(d) }
         }
-        // Every edit (notes too) changes the undo history; digits placed by other means change values.
-        .onChange(of: game.values) { store.save() }
-        .onChange(of: game.revision) { store.save() }
-        .onChange(of: game.highlights) { store.save() }
-        // A drag's later cells join its first one's entry, and More on a hint adds none.
-        .onChange(of: game.isStroking) { _, stroking in if !stroking { store.save() } }
-        .onChange(of: game.hint?.level) { store.save() }
+        // One save for a move, whatever it changed. A drag is saved once it's over.
+        .onChange(of: game.unsaved) { _, now in if !now.isStroking { store.save() } }
         .onChange(of: autoCompletePref) { game.refreshAutoComplete() }
         .onChange(of: autoCompleteThreshold) { game.refreshAutoComplete() }
         .sensoryFeedback(.success, trigger: game.isComplete)

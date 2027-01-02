@@ -12,7 +12,7 @@ struct GuidePanel: View {
     let maxHeight: Double
 
     var body: some View {
-        if let m = game.guidedMove {
+        if let m = game.guideCardMove {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(alignment: .firstTextBaseline) {
                     Image(systemName: "hand.point.up.left.fill")
@@ -27,6 +27,9 @@ struct GuidePanel: View {
                     words(m)
                     ScrollView { words(m) }
                 }
+                // The last move, until the next is worked out.
+                .opacity(game.isPlanning ? 0.4 : 1)
+                .animation(.easeInOut(duration: 0.2), value: game.isPlanning)
             }
             .padding()
             .frame(maxWidth: .infinity, maxHeight: maxHeight > 0 ? maxHeight : nil, alignment: .topLeading)

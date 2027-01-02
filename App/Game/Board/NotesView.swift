@@ -1,17 +1,18 @@
 import SwiftUI
 import SudokuCore
 
-struct NotesView: View {
+struct NotesView: View, Equatable {
     @Environment(\.theme) private var theme
-    let game: Game
     let cell: Int
-    let ctx: BoardContext
+    let ctx: NotesContext
     let size: CGFloat
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
     @Environment(\.colorScheme) private var colorScheme
 
+    nonisolated static func == (a: NotesView, b: NotesView) -> Bool { a.cell == b.cell && a.size == b.size && a.ctx == b.ctx }
+
     var body: some View {
-        if game.drawsCentered(cell, ctx.notation) { centeredNotes } else { grid }
+        if ctx.isCentered { centeredNotes } else { grid }
     }
 
     /// Each digit in its own spot: 1 top left … 9 bottom right, drawn a little in from the cell's edges.
@@ -33,8 +34,9 @@ struct NotesView: View {
                 .compositingGroup()
                 .opacity(group.alpha)
             }
-            ForEach(1...9, id: \.self) { d in
-                note(d, shown: isShown(d), fontSize: size * 0.27, centered: false)
+            // Only the notes there are: a view for every digit of every cell makes the whole board slow.
+            ForEach(Mask.digits(ctx.shown), id: \.self) { d in
+                note(d, fontSize: size * 0.27, centered: false)
                     .position(spot(d))
             }
         }
@@ -54,64 +56,52 @@ struct NotesView: View {
 
     /// The shown grid notes' boxes, grouped by opacity.
     var boxGroups: [(alpha: Double, boxes: [(digit: Int, colors: [Color])])] {
-        let roles = roles
         var groups: [Double: [(digit: Int, colors: [Color])]] = [:]
-        for d in 1...9 where isShown(d) {
-            if let (colors, alpha) = noteBox(d, roles, Candidate(cell, d)) { groups[alpha, default: []].append((d, colors)) }
+        for d in Mask.digits(ctx.shown) {
+            if let (colors, alpha) = noteBox(d) { groups[alpha, default: []].append((d, colors)) }
         }
         return groups.keys.sorted().map { (alpha: $0, boxes: groups[$0]!) }
     }
 
     /// The shown digits side by side in the middle, on two lines past five.
     var centeredNotes: some View {
-        let digits = (1...9).filter(isShown)
+        let digits = Mask.digits(ctx.shown)
         let lines = digits.count > 5 ? [Array(digits.prefix((digits.count + 1) / 2)), Array(digits.dropFirst((digits.count + 1) / 2))] : [digits]
         let fontSize = size * (digits.count > 5 ? 0.22 : digits.count > 3 ? 0.24 : 0.28)
         return VStack(spacing: 0) {
             ForEach(lines.indices, id: \.self) { i in
                 HStack(spacing: size * 0.01) {
-                    ForEach(lines[i], id: \.self) { d in note(d, shown: true, fontSize: fontSize, centered: true) }
+                    ForEach(lines[i], id: \.self) { d in note(d, fontSize: fontSize, centered: true) }
                 }
             }
         }
         .frame(width: size, height: size)
     }
 
-    func isShown(_ d: Int) -> Bool {
-        let cand = Candidate(cell, d)
-        return game.notes[cell] & Mask.bit(d) != 0 || roles[d] != nil || ctx.hintElims.contains(cand) || ctx.hintMissing.contains(cand) || isGhost(d)
-            // A ray's cause: a mark or lock the drawing names, noted or not.
-            || ctx.rayNotes[cand] != nil
-    }
-
     /// A digit the hint's pattern counts on that this cell has lost: drawn faint, in a dashed outline.
-    func isGhost(_ d: Int) -> Bool { game.notes[cell] & Mask.bit(d) == 0 && ctx.hintGhosts.contains(Candidate(cell, d)) }
+    func isGhost(_ d: Int) -> Bool { ctx.ghosts & Mask.bit(d) != 0 }
 
-    var roles: [Int: Highlight.Role] { ctx.hintRoles[cell] ?? [:] }
-
-    /// `centered`: drawn centered (a Center note, or few notes under Auto), worked out once in `body`
-    /// because `Game.drawsCentered` looks at the cell's houses.
-    func note(_ d: Int, shown: Bool, fontSize: CGFloat, centered: Bool) -> some View {
-        let cand = Candidate(cell, d)
-        let roles = roles
-        let font = Font.system(size: fontSize, weight: noteWeight(d, roles), design: .rounded)
-        let style = Self.split(noteColors(d, roles, cand))
-        return Text(shown ? "\(d)" : " ")
+    /// `centered`: drawn centered (a Center note, or few notes under Auto).
+    func note(_ d: Int, fontSize: CGFloat, centered: Bool) -> some View {
+        let bit = Mask.bit(d)
+        let font = Font.system(size: fontSize, weight: noteWeight(d), design: .rounded)
+        let style = Self.split(noteColors(d))
+        return Text("\(d)")
             .font(font)
-            .strikethrough(ctx.hintElims.contains(cand), color: .red)
+            .strikethrough(ctx.eliminated & bit != 0, color: .red)
             // Restored notes are green; underline them too when color can't be relied on.
-            .underline(differentiateWithoutColor && ctx.hintMissing.contains(cand), color: .green)
+            .underline(differentiateWithoutColor && ctx.missing & bit != 0, color: .green)
             .foregroundStyle(style)
             // While it's dealt, `DealView` draws it, right here.
-            .opacity(ctx.isDealt(cand) ? 0 : 1)
+            .opacity(ctx.dealt & bit != 0 ? 0 : 1)
             // A grid note's box is drawn under the grid (`boxGroups`); a centered one hugs the digit.
             .frame(width: centered ? nil : gridBox, height: centered ? nil : gridBox)
             .padding(.horizontal, centered ? size * 0.015 : 0)
-            .background(centered ? noteBackground(d, roles, cand) : AnyShapeStyle(.clear), in: RoundedRectangle(cornerRadius: size * 0.06))
+            .background(centered ? noteBackground(d) : AnyShapeStyle(.clear), in: RoundedRectangle(cornerRadius: size * 0.06))
             .overlay { if isGhost(d) { ghostOutline } }
             .overlay {
-                if ctx.isDealt(cand) {
-                    Color.clear.anchorPreference(key: DealtNote.Key.self, value: .center) { [cand: DealtNote(centre: $0, font: font, style: style)] }
+                if ctx.dealt & bit != 0 {
+                    Color.clear.anchorPreference(key: DealtNote.Key.self, value: .center) { [Candidate(cell, d): DealtNote(centre: $0, font: font, style: style)] }
                 }
             }
     }
@@ -126,32 +116,31 @@ struct NotesView: View {
             .accessibilityHidden(true)
     }
 
-    func noteWeight(_ d: Int, _ roles: [Int: Highlight.Role]) -> Font.Weight {
+    func noteWeight(_ d: Int) -> Font.Weight {
         if isGhost(d) { return .regular }
-        if ctx.rayNotes[Candidate(cell, d)] != nil { return .heavy }
-        return (roles[d] != nil || (ctx.highlightNotes && d == ctx.highlightDigit)) ? .heavy : .medium
+        return ctx.rays[d] != nil || ctx.roles[d] != nil || ctx.bold & Mask.bit(d) != 0 ? .heavy : .medium
     }
 
     /// A note's color, or two when it's in two of a hint's patterns.
-    func noteColors(_ d: Int, _ roles: [Int: Highlight.Role], _ cand: Candidate) -> [Color] {
-        if ctx.hintElims.contains(cand) || ctx.clashingNotes[cell] & Mask.bit(d) != 0 { return [.red] }
-        if ctx.hintMissing.contains(cand) { return [.green] }
+    func noteColors(_ d: Int) -> [Color] {
+        let bit = Mask.bit(d)
+        if (ctx.eliminated | ctx.clashing) & bit != 0 { return [.red] }
+        if ctx.missing & bit != 0 { return [.green] }
         // The cause of the guide's rays, in their colors.
-        if let colors = ctx.rayNotes[cand] { return colors }
+        if let colors = ctx.rays[d] { return colors }
         if isGhost(d) { return [.secondary.opacity(0.55)] }
-        if roles[d] != nil { return [.primary] }
-        if ctx.highlightNotes && d == ctx.highlightDigit { return [theme.accent] }
-        return [.secondary]
+        if ctx.roles[d] != nil { return [.primary] }
+        return [ctx.bold & bit != 0 ? theme.accent : .secondary]
     }
 
-    func noteBackground(_ d: Int, _ roles: [Int: Highlight.Role], _ cand: Candidate) -> AnyShapeStyle {
-        noteBox(d, roles, cand).map { AnyShapeStyle(Self.split($0.colors).opacity($0.alpha)) } ?? AnyShapeStyle(.clear)
+    func noteBackground(_ d: Int) -> AnyShapeStyle {
+        noteBox(d).map { AnyShapeStyle(Self.split($0.colors).opacity($0.alpha)) } ?? AnyShapeStyle(.clear)
     }
 
     /// The tint behind a note, and how strong: a hint's role, a ray's cause (the tints of two), a ghost.
-    func noteBox(_ d: Int, _ roles: [Int: Highlight.Role], _ cand: Candidate) -> (colors: [Color], alpha: Double)? {
-        if let role = roles[d] { return ([role.color], 0.45) }
-        if let colors = ctx.rayNotes[cand] { return (colors, 0.2) }
+    func noteBox(_ d: Int) -> (colors: [Color], alpha: Double)? {
+        if let role = ctx.roles[d] { return ([role.color], 0.45) }
+        if let colors = ctx.rays[d] { return (colors, 0.2) }
         if isGhost(d) { return ([Highlight.Role.ghost.color], 0.15) }
         return nil
     }

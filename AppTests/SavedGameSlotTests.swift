@@ -54,6 +54,23 @@ import SudokuCore
         }
     }
 
+    /// A save encodes only its own game, so the others must come through as they were.
+    @Test func savingOneGameKeepsTheOthers() async throws {
+        try await withCleanDefaults {
+            func stored() throws -> [String: SavedGame] {
+                try JSONDecoder().decode([String: SavedGame].self, from: #require(UserDefaults.standard.data(forKey: "savedGames.v2")))
+            }
+            let easy = Game(try #require(PuzzleBank.random(.easy1))), hard = Game(try #require(PuzzleBank.random(.hard1)))
+            for g in [easy, hard] { SavedGames.store(SavedGame(record: g.record, savedAt: .now), in: g.slot.key) }
+            hard.fillAllNotes()
+            SavedGames.store(SavedGame(record: hard.record, savedAt: .now), in: hard.slot.key)
+            #expect(Game(record: try #require(stored()[easy.slot.key]).record).values == easy.values)
+            #expect(Game(record: try #require(stored()[hard.slot.key]).record).notes == hard.notes)
+            SavedGames.store(nil, in: hard.slot.key)
+            #expect(try Set(stored().keys) == [easy.slot.key])
+        }
+    }
+
     @Test func allPicksALevelWithNoGameInProgress() async throws {
         await withCleanDefaults {
             let s = store()
