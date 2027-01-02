@@ -14,6 +14,34 @@ import Testing
         #expect(BankedPuzzle(line: "not a puzzle") == nil)
     }
 
+    /// Added givens come from the solution and leave the level and the hardest technique alone.
+    @Test func fittingGivensKeepsTheLevel() throws {
+        var rng = SplitMix64(seed: 31)
+        var fitted = 0
+        for _ in 0..<60 {
+            let (p, s) = Generator.makePuzzle(using: &rng)
+            let made = GeneratedPuzzle(puzzle: p, solution: s, rating: Rater.rate(p, solution: s))
+            guard made.rating.level < .impossible else { continue }
+            guard let f = Generator.fitGivens(made, using: &rng) else { continue }
+            fitted += 1
+            #expect(f.rating.difficulty.givens.contains(f.puzzle.givenCount))
+            #expect(f.rating == Rater.rate(f.puzzle) && f.rating.level == made.rating.level)
+            #expect(f.rating.hardest == made.rating.hardest)
+            #expect((0..<81).allSatisfy { f.puzzle[$0] == p[$0] || (p[$0] == 0 && f.puzzle[$0] == s[$0]) })
+        }
+        #expect(fitted > 30)
+    }
+
+    @Test func generatedPuzzlesFitTheirTier() throws {
+        var rng = SplitMix64(seed: 32)
+        for d in [Difficulty.beginner, .easy, .medium, .hard, .expert, .master] {
+            let p = try #require(Generator.generate(difficulty: d, using: &rng))
+            #expect(p.rating.difficulty == d && d.givens.contains(p.puzzle.givenCount), "\(d.name)")
+        }
+        let practice = try #require(Generator.generate(requiring: .xWing, using: &rng))
+        #expect(practice.rating.counts[.xWing] != nil && practice.rating.difficulty.givens.contains(practice.puzzle.givenCount))
+    }
+
     @Test func dailyPickIsDeterministic() throws {
         var rng = SplitMix64(seed: 5)
         let pool = (0..<5).map { _ in
@@ -81,6 +109,8 @@ import Testing
             // never shrink below it.
             #expect((levels[l] ?? 0) >= Daily.poolSize[l] ?? 0, "\(l.name) is smaller than its daily pool")
         }
+        let misfits = bank.filter { !$0.difficulty.givens.contains($0.puzzle.givenCount) }
+        #expect(misfits.isEmpty, "\(misfits.count) puzzles have too few or too many givens for their tier; run `sudokugen bank-fit`")
         let mismatches = Locked<[String]>([])
         DispatchQueue.concurrentPerform(iterations: bank.count) { i in
             let b = bank[i]

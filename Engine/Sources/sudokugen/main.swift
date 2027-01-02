@@ -66,6 +66,10 @@ sudokugen — Snowdoku puzzle tooling
                                            bank format, easiest tier first (input order within a tier);
                                            drops duplicates, invalid puzzles and ones that need trial
                                            and error; prints per-level counts to stderr
+  sudokugen bank-fit [--spares FILE] FILE  Give a bank's puzzles as many givens as their tier starts
+                                           with (`Difficulty.givens`), keeping their levels and the
+                                           bank's order. One that can't get there is swapped for the
+                                           next spare of its level (rated bank lines), or dropped
   sudokugen bank-stats [FILE]              Puzzles per tier and level; how many bank puzzles use each
                                            technique, in all and per tier, and how many have it as their
                                            hardest (default FILE: App/Resources/Puzzles.tsv); lists
@@ -173,11 +177,14 @@ case "generate", "stats":
         while results.with({ $0.count }) < count {
             let (p, s) = Generator.makePuzzle(symmetry: symmetry, using: &rng)
             attempts.with { $0 += 1 }
+            if let tier = level?.tier ?? difficulty, p.givenCount > tier.givens.upperBound { continue }
             let rated = level.map { Rater.rate(p, solution: s, ifIn: $0) }
                 ?? difficulty.map { Rater.rate(p, solution: s, ifIn: $0) } ?? Rater.rate(p, solution: s, solver: solver)
             guard let r = rated else { continue }
             if let technique, r.counts[technique] == nil { continue }
-            let gp = GeneratedPuzzle(puzzle: p, solution: s, rating: r)
+            let made = GeneratedPuzzle(puzzle: p, solution: s, rating: r)
+            // Stats are of puzzles as they come.
+            guard let gp = cmd == "stats" ? made : Generator.fitGivens(made, keeping: technique, symmetry: symmetry, using: &rng) else { continue }
             let emitted = results.with { list -> Bool in
                 guard list.count < count, !list.contains(where: { $0.puzzle == gp.puzzle }) else { return false }
                 list.append(gp)
@@ -450,6 +457,42 @@ case "bank":
         FileHandle.standardError.write("\(d.name): \(tier.count)\(levels)\n".data(using: .utf8)!)
     }
 
+case "bank-fit":
+    var spares: [Level: [BankedPuzzle]] = [:]
+    let sparesPath = option("--spares", in: args)
+    if let sparesPath {
+        guard let text = try? String(contentsOfFile: sparesPath, encoding: .utf8) else { fail("Can't read \(sparesPath)") }
+        spares = Dictionary(grouping: BankedPuzzle.parse(text).filter { $0.difficulty.givens.contains($0.puzzle.givenCount) }, by: \.level)
+    }
+    guard let path = args.last, path != sparesPath, let text = try? String(contentsOfFile: path, encoding: .utf8) else { fail("Usage: sudokugen bank-fit [--spares FILE] FILE") }
+    let bank = BankedPuzzle.parse(text)
+    let fitted = Locked([BankedPuzzle?](repeating: nil, count: bank.count))
+    DispatchQueue.concurrentPerform(iterations: bank.count) { i in
+        let b = bank[i]
+        guard b.puzzle.givenCount <= b.difficulty.givens.upperBound, let p = b.generated() else { return }
+        var rng = SplitMix64(seed: UInt64(i))  // the same givens every run
+        for _ in 0..<10 {
+            guard let f = Generator.fitGivens(p, using: &rng) else { continue }
+            fitted.with { $0[i] = BankedPuzzle(puzzle: f.puzzle, rating: f.rating) }
+            return
+        }
+    }
+    var swapped: [Level: Int] = [:], dropped: [Level: Int] = [:]
+    for (b, f) in zip(bank, fitted.with { $0 }) {
+        if let f {
+            print(f.line)
+        } else if let spare = spares[b.level]?.first {
+            spares[b.level]!.removeFirst()
+            swapped[b.level, default: 0] += 1
+            print(spare.line)
+        } else {
+            dropped[b.level, default: 0] += 1
+        }
+    }
+    for l in Level.allCases where swapped[l] != nil || dropped[l] != nil {
+        FileHandle.standardError.write("\(l.name): \(swapped[l] ?? 0) swapped, \(dropped[l] ?? 0) dropped\n".data(using: .utf8)!)
+    }
+
 case "bank-stats":
     let path = args.dropFirst().first ?? "App/Resources/Puzzles.tsv"
     guard let text = try? String(contentsOfFile: path, encoding: .utf8) else { fail("Can't read \(path)") }
@@ -473,6 +516,11 @@ case "bank-stats":
             "\(l.name) \(perLevel[l] ?? 0)" + (bumped[l].map { " (\($0) bumped)" } ?? "")
         }.joined(separator: ", "))
     }
+    print("Givens: " + tiers.compactMap { d in
+        let n = bank.filter { $0.difficulty == d }.map(\.puzzle.givenCount)
+        guard let least = n.min(), let most = n.max() else { return nil }
+        return "\(d.name) \(least)-\(most) (average \(String(format: "%.1f", Double(n.reduce(0, +)) / Double(n.count))))"
+    }.joined(separator: ", "))
     print("Daily pools pinned (dailies pick a level of the tier evenly): " + Level.allCases.filter { $0 != .impossible }.map { l in
         "\(l.name) \(Daily.poolSize[l] ?? 0)"
     }.joined(separator: ", ") + "\n")

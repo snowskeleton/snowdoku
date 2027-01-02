@@ -50,7 +50,33 @@ public enum Generator {
         return (puzzle, solution)
     }
 
-    /// Generates puzzles until one matches the requested constraints.
+    /// The puzzle with as many givens as its tier starts with (`Difficulty.givens`). One with fewer
+    /// gets random digits of its solution, up to a random count in the range, each only if the
+    /// puzzle stays at its level and still uses `technique` (nil: its hardest one). Nil when it has
+    /// too many givens (they can't be taken away) or can't reach the range this time.
+    public static func fitGivens<R: RandomNumberGenerator>(_ p: GeneratedPuzzle, keeping technique: Technique? = nil,
+                                                           symmetry: Symmetry = .none, using rng: inout R) -> GeneratedPuzzle? {
+        let range = p.rating.difficulty.givens
+        var count = p.puzzle.givenCount
+        guard count < range.lowerBound else { return count <= range.upperBound ? p : nil }
+        let keep = technique ?? p.rating.hardest
+        let target = Int.random(in: range, using: &rng)
+        var out = p
+        for cell in (0..<81).shuffled(using: &rng) where count < target && out.puzzle[cell] == 0 {
+            let orbit = symmetry.orbit(cell)
+            guard count + orbit.count <= range.upperBound else { continue }
+            var puzzle = out.puzzle
+            for c in orbit { puzzle[c] = p.solution[c] }
+            guard let r = Rater.rate(puzzle, solution: p.solution, ifIn: p.rating.level), r.counts[keep] != nil else { continue }
+            out.puzzle = puzzle
+            out.rating = r
+            count += orbit.count
+        }
+        return count >= range.lowerBound ? out : nil
+    }
+
+    /// Generates puzzles until one matches the requested constraints, with as many givens as its
+    /// tier starts with (`fitGivens`).
     /// - Parameters:
     ///   - difficulty: required tier (nil = any). Puzzles are then rated with the full technique
     ///     set by `Rater.rate(_:solution:ifIn:)`, which stops early on ones that overshoot.
@@ -66,11 +92,13 @@ public enum Generator {
                                                           using rng: inout R) -> GeneratedPuzzle? {
         for _ in 0..<maxAttempts {
             let (p, s) = makePuzzle(symmetry: symmetry, using: &rng)
+            if let tier = level?.tier ?? difficulty, p.givenCount > tier.givens.upperBound { continue }
             let rated = level.map { Rater.rate(p, solution: s, ifIn: $0) }
                 ?? difficulty.map { Rater.rate(p, solution: s, ifIn: $0) } ?? Rater.rate(p, solution: s, solver: solver)
             guard let rating = rated else { continue }
             if let requiring, rating.counts[requiring] == nil { continue }
-            return GeneratedPuzzle(puzzle: p, solution: s, rating: rating)
+            let made = GeneratedPuzzle(puzzle: p, solution: s, rating: rating)
+            if let fitted = fitGivens(made, keeping: requiring, symmetry: symmetry, using: &rng) { return fitted }
         }
         return nil
     }
