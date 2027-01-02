@@ -1,36 +1,39 @@
 import SwiftUI
 
-/// One dealt number at a moment of its life: its bubble springs in as the armed digit's glass does,
-/// holds the digit magnified for a moment, swells, and pops, leaving a burst that fades.
+/// One dealt number at a moment of its life: its bubble springs to most of its size, keeps
+/// swelling slowly with the digit in it, so it's never still, and pops, leaving a burst that fades.
 struct DealBubble {
     /// Seconds since the bubble started to grow.
     let time: Double
 
     /// The bubble pops this long after it starts to grow.
     static let popAt = 0.7
-    /// It swells just before.
-    static let swell = 0.09
     static let burst = 0.32
     static let duration = popAt + burst
 
-    /// The bubble's full size, as a share of its room: a little short of it, so neighbours stay apart.
-    static let size = 0.94
-    /// The highlight glass's own spring (`GlassHighlights`).
-    private static let spring = Spring(duration: 0.35, bounce: 0.3)
+    /// The size it springs to, as a share of its room, and how much the slow swelling adds by the pop.
+    private static let sprung = 0.79, swell = 0.26
+    /// Almost no bounce: springing back would fight the swelling, and the bubble would seem to stop.
+    private static let spring = Spring(duration: 0.3, bounce: 0.12)
+    /// The number's scale next to its bubble's size: magnified, as under any glass.
+    private static let magnified = 1.18
+
+    private static func size(at time: Double) -> Double {
+        sprung * spring.value(target: 1, time: time) + swell * pow(time / popAt, 1.3)
+    }
 
     /// The bubble's size, as a share of its room; 0 before it starts and once it has popped.
     var bubble: Double {
         guard time > 0, time < Self.popAt else { return 0 }
-        let swelling = max(0, (time - (Self.popAt - Self.swell)) / Self.swell)
-        return Self.size * Self.spring.value(target: 1, time: time) + 0.08 * swelling * swelling
+        return Self.size(at: time)
     }
 
-    /// The number's scale: it grows with its bubble, magnified as under any glass, and springs back
-    /// to its own size as the bubble pops.
+    /// The number's scale: it grows with its bubble, and springs back to its own size as the bubble pops.
     var contents: Double {
         guard time > 0 else { return 0 }
-        guard time >= Self.popAt else { return 1.15 * Self.spring.value(target: 1, time: time) }
-        return 1.15 - 0.15 * Spring(duration: 0.25, bounce: 0.45).value(target: 1, time: time - Self.popAt)
+        guard time >= Self.popAt else { return Self.magnified * Self.size(at: time) }
+        let popped = Self.magnified * Self.size(at: Self.popAt)
+        return popped + (1 - popped) * Spring(duration: 0.25, bounce: 0.45).value(target: 1, time: time - Self.popAt)
     }
 
     /// How far the burst has gone, 0 to 1; nil when there's none.
