@@ -6,7 +6,7 @@ import SudokuCore
 /// Whole games played on hints alone, from an empty board: every hint has something to do on the
 /// board the player sees, and doing it gets to the end.
 @MainActor @Suite(.serialized) struct HintWalkGameTests {
-    /// An Easy 2 whose hints once came back forever (a Claiming with no notes to remove), and a Medium 3.
+    /// A Medium 1 whose hints once came back forever (a Claiming with no notes to remove), and a Medium 2.
     nonisolated static let puzzles = [
         "386......5.7....64.9....8.5.....87..8...9..3....24.....3.......2785.....61.3....2",
         ".7..1.4.62.....71......4.9.8..6...4.......3.9..2......1.8..9.7552.4..8....3......",

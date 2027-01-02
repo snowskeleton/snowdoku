@@ -479,7 +479,7 @@ final class GameStore {
     func start(for level: OnboardingLevel?) -> ContinueAction? {
         switch level {
         case .new: campaign.nextStep.map { .campaign($0.chapter, $0.step) }
-        case .familiar: .newGame(.easy1)
+        case .familiar: .newGame(.easy)
         case .expert, nil: nil
         }
     }
@@ -589,7 +589,7 @@ final class GameStore {
         }
         // A level (`medium3`) or a tier (`hard`, its highest level).
         guard let name = value(after: "-demo"),
-              let level = Level(rawValue: name) ?? Difficulty.allCases.first(where: { $0.name.lowercased() == name }).map(Level.highest) else { return }
+              let level = Level(named: name) ?? Difficulty.allCases.first(where: { $0.name.lowercased() == name }).map(Level.highest) else { return }
         await newGame(level)
         guard let g = game else { return }
         g.finishDeal()

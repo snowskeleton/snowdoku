@@ -35,7 +35,7 @@ public struct Census: Sendable {
     public static func stuckPositions(of puzzle: Grid, solver: HumanSolver = HumanSolver()) -> [(board: Board, next: Step)] {
         var out: [(Board, Step)] = []
         var board = Board(puzzle)
-        var level = Level.beginner1
+        var level = Level.beginner
         for _ in 0..<1000 {
             guard !board.isSolved, let step = solver.nextStep(board, level: level) else { break }
             level = max(level, step.level)

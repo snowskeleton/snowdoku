@@ -8,10 +8,10 @@ import SudokuCore
     @Test func reportsCarryTheLevelAndNoInstallID() throws {
         let r = SolveReport(id: UUID(), appVersion: "1", platform: "iOS", day: "2026-12-06", kind: .random,
                             puzzle: String(repeating: "0", count: 81), difficulty: .easy, hardest: .pointing,
-                            seconds: 100, mistakes: 0, hintsUsed: 0, moves: [], solverLevel: .hard2)
+                            seconds: 100, mistakes: 0, hintsUsed: 0, moves: [], solverLevel: .hard1)
         let json = try JSONSerialization.jsonObject(with: JSONEncoder().encode(r)) as! [String: Any]
         #expect(json["installID"] == nil)
-        #expect(json["solverLevel"] as? String == "hard2")
+        #expect(json["solverLevel"] as? String == "hard2", "the raw value it has always had")
         #expect(json["schema"] as? Int == 6)
         #expect(json["rating"] == nil, "no rating, no field")
     }

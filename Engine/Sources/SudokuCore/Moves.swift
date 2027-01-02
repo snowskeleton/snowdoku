@@ -94,7 +94,7 @@ extension HumanSolver {
             s.find(board, &out)
             return out.steps.contains { $0.placements.contains { $0.cell == cell } }
         }
-        let singles = strategies.filter { $0.technique.difficulty == .beginner && !$0.ranked }
+        let singles = strategies.filter { $0.technique.isSingle }
             .sorted { $0.technique < $1.technique }
         if let s = singles.first(where: placesDirectly) { return s.technique }
 
@@ -102,7 +102,7 @@ extension HumanSolver {
         var b = board
         var hardest: Technique?
         var reached = false
-        var level = Level.beginner1
+        var level = Level.beginner
         for _ in 0..<maxSteps {
             guard let s = nextStep(b, level: level) else { break }
             level = max(level, s.level)
@@ -111,7 +111,7 @@ extension HumanSolver {
             if !b.isEmpty(cell) { reached = true; break }
         }
         var best = reached ? hardest! : .bruteForce
-        for s in strategies where s.technique.difficulty > .beginner && s.technique < best && placesDirectly(s) {
+        for s in strategies where !s.technique.isSingle && s.technique < best && placesDirectly(s) {
             best = s.technique
         }
         return best

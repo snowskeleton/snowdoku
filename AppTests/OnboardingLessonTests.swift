@@ -113,7 +113,7 @@ import SudokuCore
     @Test func startSuitsThePlayer() {
         let store = GameStore(stats: StatsStore(), campaign: CampaignProgress())
         if case .campaign = store.start(for: .new) {} else { Issue.record("new players start with a lesson") }
-        if case .newGame(.easy1) = store.start(for: .familiar) {} else { Issue.record("an easy game") }
+        if case .newGame(.easy) = store.start(for: .familiar) {} else { Issue.record("an easy game") }
         #expect(store.start(for: .expert) == nil)
         #expect(store.start(for: nil) == nil, "players from before the question")
     }

@@ -74,7 +74,7 @@ import Testing
             }
             if p.journal.board == before { throw Failure(description: "changes nothing: \(m.title): \(m.text)") }
             // An easy puzzle never needs the whole board noted (near the end, a few pairs are everything).
-            if style == .byHand, b.level <= .easy3, p.journal.values.count(where: { $0 == 0 }) > 20, p.hasFullNotes {
+            if style == .byHand, b.level <= .easy, p.journal.values.count(where: { $0 == 0 }) > 20, p.hasFullNotes {
                 throw Failure(description: "every candidate noted")
             }
         }

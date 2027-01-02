@@ -1,28 +1,50 @@
-/// Numbered levels inside the headline tiers. Each level adds at most three techniques (pure
-/// variants count as one: Finned = Sashimi, Locked = Naked, UR Type 5 = UR Type 2) to everything
-/// below it, in the order a player should learn them. A puzzle's level is the smallest level whose
+/// Levels inside the headline tiers. Each adds techniques to everything below it, in the order a
+/// player should learn them. A puzzle's level is the smallest level whose
 /// techniques solve it (`Rating.techniqueLevel`), bumped to the next tier's first level when the
 /// solve is unusually long (`Rating.level`).
+///
+/// Triples sit at the top of Medium, above the fish and rectangles other programs rate harder: they are
+/// hard to see on a board with few notes, where the cells that make one often have none.
 ///
 /// Impossible has no numbered levels: it is the techniques of last resort (forcing chains and nets,
 /// Kraken and Mutant Fish, Death Blossom), which no other level expects. Like HoDoKu, which leaves
 /// Kraken, Mutant and Franken Jellyfish and Death Blossom out of its default solver, no puzzle
 /// below Impossible needs them. (Our Franken Fish stops at size 3, so it has no Franken Jellyfish.)
 ///
-/// Raw values are stable identifiers (stored in puzzle banks and saved games).
+/// Raw values are stable identifiers (stored in puzzle banks, saved games and reports). Levels were
+/// merged on 2027-01-01, and each kept the raw value of the old level it took the place of, so a raw
+/// value's number isn't the level's: Medium 2 is "medium3". `init(stored:)` reads the retired ones.
 public enum Level: String, CaseIterable, Comparable, Codable, Sendable {
-    case beginner1, beginner2, beginner3
-    case easy1, easy2, easy3
-    case medium1, medium2, medium3, medium4
-    case hard1, hard2, hard3, hard4
+    case beginner = "beginner2"
+    case easy = "easy2"
+    case medium1 = "medium2", medium2 = "medium3", medium3 = "medium4"
+    case hard1 = "hard2", hard2 = "hard3", hard3 = "hard4"
     case expert1, expert2, expert3, expert4
     case master1, master2, master3
     case impossible
 
-    /// Reads saved games from builds where Impossible was called Extreme.
+    /// Raw values of levels that no longer exist, and where their puzzles belong now. Easy 3 was the triples.
+    private static let retired: [String: Level] = [
+        "beginner1": .beginner, "beginner3": .easy, "easy1": .easy, "easy3": .medium3,
+        "medium1": .medium1, "hard1": .hard1, "extreme": .impossible,
+    ]
+
+    /// Reads a raw value written by any build.
+    public init?(stored raw: String) {
+        guard let level = Level(rawValue: raw) ?? Self.retired[raw] else { return nil }
+        self = level
+    }
+
+    /// Reads a level's name as typed in a command: "medium2" is Medium 2.
+    public init?(named name: String) {
+        let key = { (s: String) in s.lowercased().filter { $0 != " " } }
+        guard let level = Self.allCases.first(where: { key($0.name) == key(name) }) else { return nil }
+        self = level
+    }
+
     public init(from decoder: Decoder) throws {
         let raw = try decoder.singleValueContainer().decode(String.self)
-        guard let level = Level(rawValue: raw == "extreme" ? "impossible" : raw) else {
+        guard let level = Level(stored: raw) else {
             throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "Unknown level \(raw)"))
         }
         self = level
@@ -37,42 +59,36 @@ public enum Level: String, CaseIterable, Comparable, Codable, Sendable {
     /// The headline tier the level belongs to.
     public var tier: Difficulty {
         switch self {
-        case .beginner1, .beginner2, .beginner3: .beginner
-        case .easy1, .easy2, .easy3: .easy
-        case .medium1, .medium2, .medium3, .medium4: .medium
-        case .hard1, .hard2, .hard3, .hard4: .hard
+        case .beginner: .beginner
+        case .easy: .easy
+        case .medium1, .medium2, .medium3: .medium
+        case .hard1, .hard2, .hard3: .hard
         case .expert1, .expert2, .expert3, .expert4: .expert
         case .master1, .master2, .master3: .master
         case .impossible: .impossible
         }
     }
 
-    /// The level's number within its tier (1 for the first), nil for Impossible.
+    /// The level's number within its tier (1 for the first), nil when it's the tier's only one.
     public var number: Int? {
-        guard self != .impossible else { return nil }
+        guard Self.levels(in: tier).count > 1 else { return nil }
         return index - Self.levels(in: tier)[0].index + 1
     }
 
-    /// "Medium 3"; Impossible is just "Impossible".
+    /// "Medium 3", or just the tier's name when it's the only level: "Easy".
     public var name: String { number.map { "\(tier.name) \($0)" } ?? tier.name }
 
     /// The techniques this level introduces, in teaching order.
     public var newTechniques: [Technique] {
         switch self {
-        case .beginner1: [.fullHouse, .hiddenSingleBox]
-        case .beginner2: [.nakedSingle, .hiddenSingleLine]
-        case .beginner3: [.pairSingleBox, .pairSingleLine]
-        case .easy1: [.pointing, .claiming]
-        case .easy2: [.lockedPair, .nakedPair, .hiddenPair]
-        case .easy3: [.lockedTriple, .nakedTriple, .hiddenTriple]
-        case .medium1: [.xWing, .finnedXWing, .sashimiXWing]
-        case .medium2: [.skyscraper, .twoStringKite, .turbotFish]
-        case .medium3: [.uniqueRectangle1, .uniqueRectangle2, .uniqueRectangle5, .bugPlusOne]
-        case .medium4: [.uniqueRectangle4, .nakedQuad, .hiddenQuad]
-        case .hard1: [.xyWing, .xyzWing, .remotePair]
-        case .hard2: [.wWing, .emptyRectangle]
-        case .hard3: [.swordfish, .jellyfish]
-        case .hard4: [.uniqueRectangle3, .uniqueRectangle6, .uniqueRectangleMissing]
+        case .beginner: [.fullHouse, .hiddenSingleBox, .nakedSingle, .hiddenSingleLine]
+        case .easy: [.pairSingleBox, .pairSingleLine, .pointing, .claiming, .lockedPair, .nakedPair, .hiddenPair]
+        case .medium1: [.xWing, .finnedXWing, .sashimiXWing, .skyscraper, .twoStringKite, .turbotFish]
+        case .medium2: [.uniqueRectangle1, .uniqueRectangle2, .uniqueRectangle5, .bugPlusOne]
+        case .medium3: [.uniqueRectangle4, .lockedTriple, .nakedTriple, .hiddenTriple, .nakedQuad, .hiddenQuad]
+        case .hard1: [.xyWing, .xyzWing, .remotePair, .wWing, .emptyRectangle]
+        case .hard2: [.swordfish, .jellyfish]
+        case .hard3: [.uniqueRectangle3, .uniqueRectangle6, .uniqueRectangleMissing]
         case .expert1: [.hiddenRectangle, .avoidableRectangle, .avoidableRectangle2]
         case .expert2: [.simpleColoring, .colorWrap, .multiColoring]
         case .expert3: [.xChain, .xyChain, .wxyzWing]
@@ -92,7 +108,7 @@ public enum Level: String, CaseIterable, Comparable, Codable, Sendable {
         return allCases.map { all.formUnion($0.newTechniques); return all }
     }()
 
-    /// The levels of a tier, easiest first (just `.impossible` for Impossible).
+    /// The levels of a tier, easiest first. Beginner, Easy and Impossible have just one.
     public static func levels(in tier: Difficulty) -> [Level] { byTier[tier] ?? [] }
     private static let byTier = Dictionary(grouping: allCases, by: \.tier)
 

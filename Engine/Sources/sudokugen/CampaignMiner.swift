@@ -16,7 +16,7 @@ struct CampaignTarget: Hashable, Sendable, CustomStringConvertible {
     /// so do the later chapters' context and mixed puzzles, to spare the player a long run of singles.
     var startsMidSolve: Bool {
         switch kind {
-        case .spotlight: chapter.part >= 2
+        case .spotlight: !chapter.teachesSingles
         case .context, .mixed: chapter.part >= 5
         default: false
         }

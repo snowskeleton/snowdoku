@@ -1,7 +1,7 @@
 /// Solves puzzles the way a person would.
 ///
 /// Two orders are at work. Difficulty comes from levels (`Level`): the solver starts out knowing
-/// only Beginner 1's techniques and moves up a level only when it is stuck, to the easiest level
+/// only Beginner's techniques and moves up a level only when it is stuck, to the easiest level
 /// that has a move, so a solve uses the smallest technique set that solves the puzzle. Within the
 /// levels reached so far, it tries techniques in its own solve order (`allStrategies`), which puts
 /// a move a player should look for early ahead of one that merely belongs to an easier level.
@@ -112,8 +112,8 @@ public struct HumanSolver: Sendable {
     /// When there is none, the easiest level above with a move, up to `limit`, and the first step
     /// there in solve order (the step's `level` says which). Nil if nothing up to `limit` applies.
     ///
-    /// The default level, Beginner 1, gives the easiest move in the position.
-    public func nextStep(_ board: Board, level: Level = .beginner1, limit: Level = .impossible) -> Step? {
+    /// The default level, Beginner, gives the easiest move in the position.
+    public func nextStep(_ board: Board, level: Level = .beginner, limit: Level = .impossible) -> Step? {
         let ceiling = min(level, limit)
         // Steps of ranked strategies (chains) too long for the ceiling, kept for escalating.
         var found: [Int: [Step]] = [:]
@@ -186,7 +186,7 @@ public struct HumanSolver: Sendable {
         guard !board.isSolved else { return nil }
         var b = board
         var hardest: Technique?
-        var ceiling = Level.beginner1
+        var ceiling = Level.beginner
         for _ in 0..<maxSteps {
             guard let s = nextStep(b, level: ceiling) else { return .bruteForce }
             ceiling = max(ceiling, s.level)
@@ -208,7 +208,7 @@ public struct HumanSolver: Sendable {
     /// moves up only when stuck (see `nextStep`), never past `limit`. If `solution` is supplied and
     /// the solver gets stuck, it falls back to revealing a cell (recorded as `.bruteForce`).
     /// `stop` sees each step as it's taken and can end the solve early by returning true.
-    public func solve(_ start: Board, solution: Grid? = nil, from level: Level = .beginner1, limit: Level = .impossible,
+    public func solve(_ start: Board, solution: Grid? = nil, from level: Level = .beginner, limit: Level = .impossible,
                       maxSteps: Int = 2000, stop: (Step) -> Bool = { _ in false }) -> SolveLog {
         var board = start
         var steps: [Step] = []

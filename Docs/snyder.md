@@ -1,6 +1,6 @@
 # Snyder first: plan
 
-Status: built 2026-12-17 (branch `claude/snyder`). Written 2026-12-16 from a prototype run over the whole puzzle bank; the decisions are at the end. How hints read notes and ask for more was replaced on 2026-12-23: see [one-guide.md](one-guide.md).
+Status: built 2026-12-17 (branch `claude/snyder`). Written 2026-12-16 from a prototype run over the whole puzzle bank; the decisions are at the end. How hints read notes and ask for more was replaced on 2026-12-23: see [one-guide.md](one-guide.md). Level names here are from before levels were merged on 2027-01-01: Beginner 3, Easy 1 and Easy 2 are now Easy, and Easy 3 (triples) is part of Medium 3.
 
 ## Goal
 

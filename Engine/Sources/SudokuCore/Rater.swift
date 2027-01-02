@@ -45,7 +45,7 @@ public struct Rating: Hashable, Sendable, Codable {
     /// Techniques used, easiest first.
     public var techniques: [Technique] { counts.keys.sorted() }
     /// Techniques used that are above the singles level (what a level "requires").
-    public var advancedTechniques: [Technique] { techniques.filter { $0.difficulty > .beginner } }
+    public var advancedTechniques: [Technique] { techniques.filter { !$0.isSingle } }
 }
 
 public enum Rater {
@@ -87,7 +87,7 @@ public enum Rater {
             return accept(r) ? r : nil
         }
         var total = 0
-        var reached = Level.beginner1
+        var reached = Level.beginner
         let log = HumanSolver().solve(Board(puzzle), limit: top) { step in
             total += step.score
             reached = max(reached, step.level)
@@ -102,7 +102,7 @@ public enum Rater {
         var counts: [Technique: Int] = [:]
         var total = 0
         var hardest = Technique.fullHouse
-        var level = Level.beginner1
+        var level = Level.beginner
         for s in steps {
             counts[s.technique, default: 0] += 1
             total += s.score

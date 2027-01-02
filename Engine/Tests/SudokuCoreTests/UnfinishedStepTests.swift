@@ -2,7 +2,7 @@ import Testing
 @testable import SudokuCore
 
 /// `Step.unfinished`: the part of a step the player hasn't carried out. The position is from a
-/// real Medium 4 game: the player removed the Unique Rectangle's 6 from r1c8 but not from r4c8,
+/// real Medium 3 game: the player removed the Unique Rectangle's 6 from r1c8 but not from r4c8,
 /// which broke the rectangle and sent the next hints up to Hard.
 struct UnfinishedStepTests {
     static let values: [UInt8] = [0,8,9,0,2,4,0,0,5,0,0,5,9,1,6,2,8,0,1,0,0,8,0,5,9,0,0,5,9,8,2,0,0,0,0,0,7,1,4,6,5,8,3,2,9,2,0,0,1,4,9,7,5,8,0,0,1,0,9,0,8,0,0,8,0,0,4,6,0,5,9,0,9,0,0,0,8,0,4,3,0]

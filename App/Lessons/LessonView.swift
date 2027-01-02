@@ -79,10 +79,10 @@ struct LessonView: View {
         case .example:
             if let drill = DrillBank.example(for: t) {
                 Text("In a real puzzle").font(.title2.bold()).padding(.top, 8)
-                Text(t.difficulty == .beginner
+                Text(t.isSingle
                      ? "Here's one from an actual game, the way a hint shows it."
                      : "Here's one from an actual game, step by step, the way a hint builds it up.")
-                TechniqueExample(drill: drill, levels: t.difficulty == .beginner ? [.region, .answer] : [.region, .pattern, .answer])
+                TechniqueExample(drill: drill, levels: t.isSingle ? [.region, .answer] : [.region, .pattern, .answer])
             }
         }
     }

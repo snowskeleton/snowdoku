@@ -30,7 +30,7 @@ public struct Drill: Hashable, Sendable {
     public var board: Board { Board(values: values.cells, candidates: candidates, givens: givens) }
 
     /// Singles are practiced by scanning, without notes; everything else needs candidates on the board.
-    public var showsNotes: Bool { technique.difficulty > .beginner }
+    public var showsNotes: Bool { !technique.isSingle }
 
     /// The move the solver would make next at the technique's level. Nil only if the engine changed
     /// since the drill was mined.
@@ -68,17 +68,17 @@ public struct Drill: Hashable, Sendable {
         var board = Board(puzzle)
         var found: [Technique: [Board]] = [:]
         var onlySingles = true
-        var level = Level.beginner1
+        var level = Level.beginner
         while !board.isSolved, let step = solver.nextStep(board, level: level) {
             level = max(level, step.level)
             let t = step.technique
             // The solve may be past the technique's level; the drill must hold at that level.
-            if wanted.contains(t) && (t.difficulty > .beginner || onlySingles)
+            if wanted.contains(t) && (!t.isSingle || onlySingles)
                 && (step.level == level || solver.nextStep(board, level: t.level)?.technique == t)
                 && solver.rivals(of: t, in: board).isEmpty {
                 found[t, default: []].append(board)
             }
-            if t.difficulty > .beginner { onlySingles = false }
+            if !t.isSingle { onlySingles = false }
             board.apply(step)
         }
         guard board.isSolved, board.grid == solution else { return [] }

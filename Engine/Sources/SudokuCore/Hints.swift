@@ -47,7 +47,7 @@ public enum HintEngine {
     ///     the hint shows the one closest to it.
     public static func hint(values: [UInt8], notes: [DigitMask]?, everNoted: [DigitMask]? = nil,
                             givens: CellSet, solution: Grid, solver: HumanSolver = HumanSolver(),
-                            level: Level = .beginner1, near: Int? = nil) -> Hint {
+                            level: Level = .beginner, near: Int? = nil) -> Hint {
         let wrong = (0..<81).filter { values[$0] != 0 && Int(values[$0]) != solution[$0] }
         if !wrong.isEmpty { return .wrongValues(wrong) }
         if !values.contains(0) { return .solved }

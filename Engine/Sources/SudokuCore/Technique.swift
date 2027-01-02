@@ -26,11 +26,12 @@ public enum Difficulty: Int, Comparable, CaseIterable, Codable, Sendable {
     /// puzzles at each tier, around the median of the next tier, so a long, grinding solve
     /// counts as harder even when no single step is. Master is never bumped: Impossible means
     /// forcing chains. Re-tuned for the Snyder solve order (Pair Singles, naked singles last) on
-    /// 10,500 random puzzles, so each tier bumps the same share of them as before.
+    /// 10,500 random puzzles, so each tier bumps the same share of them as before; Easy again on
+    /// 20,000 when it lost the triples and took in Pair Singles (2%, as before).
     public var maxScore: Int? {
         switch self {
         case .beginner: 500
-        case .easy: 790
+        case .easy: 650
         case .medium: 1100
         case .hard: 1625
         case .expert: 3225

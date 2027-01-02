@@ -39,5 +39,5 @@ struct ServerReport: Decodable, Identifiable, Hashable {
 
     static func techniqueName(_ raw: String) -> String { Technique(rawValue: raw)?.name ?? raw }
 
-    static func levelName(_ raw: String) -> String { Level(rawValue: raw)?.name ?? raw }
+    static func levelName(_ raw: String) -> String { Level(stored: raw)?.name ?? raw }
 }

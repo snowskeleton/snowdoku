@@ -60,7 +60,7 @@ import SudokuCore
             func stored() throws -> [String: SavedGame] {
                 try JSONDecoder().decode([String: SavedGame].self, from: #require(UserDefaults.standard.data(forKey: "savedGames.v2")))
             }
-            let easy = Game(try #require(PuzzleBank.random(.easy1))), hard = Game(try #require(PuzzleBank.random(.hard1)))
+            let easy = Game(try #require(PuzzleBank.random(.easy))), hard = Game(try #require(PuzzleBank.random(.hard1)))
             for g in [easy, hard] { SavedGames.store(SavedGame(record: g.record, savedAt: .now), in: g.slot.key) }
             hard.fillAllNotes()
             SavedGames.store(SavedGame(record: hard.record, savedAt: .now), in: hard.slot.key)
@@ -76,12 +76,10 @@ import SudokuCore
             let s = store()
             await s.newGame(.medium1)
             await s.newGame(.medium3)
-            #expect(Set(s.allLevels(.medium)) == [.medium2, .medium4])
+            #expect(Set(s.allLevels(.medium)) == [.medium2])
             #expect(NewGameChoice.replaced(by: .all(.medium), store: s) == nil, "All won't replace a game")
             await s.newGame(all: .medium)
             #expect(s.savedGames(in: .medium).count == 3)
-            await s.newGame(all: .medium)
-            #expect(s.savedGames(in: .medium).count == 4)
             #expect(s.allLevels(.medium) == GameStore.playableLevels(.medium), "every level taken: any")
             #expect(NewGameChoice.replaced(by: .all(.medium), store: s)?.record.id == s.game?.id, "Continue: the latest")
             #expect(NewGameChoice.replaced(by: .level(.medium1), store: s)?.record.level == .medium1)
@@ -90,7 +88,7 @@ import SudokuCore
 
     @Test func tierSavesMoveToTheirLevel() throws {
         let medium = SavedGame(record: try record(.medium2), savedAt: .now)
-        var old = try record(.easy1)
+        var old = try record(.easy)
         old.level = nil                                // saved before levels
         let easy = SavedGame(record: old, savedAt: .now)
         let impossible = SavedGame(record: try record(.impossible), savedAt: .now)
@@ -100,11 +98,31 @@ import SudokuCore
 
         let moved = SavedGames.rekeyed(["random.medium": medium, "random.easy": easy,
                                         "random.impossible": impossible, "daily": daily])
-        #expect(Set(moved.keys) == ["random.medium2", "random.easy3", "random.impossible", "daily.2026-12-09"])
-        #expect(moved["random.medium2"]?.record.id == medium.record.id)
-        #expect(moved["random.easy3"]?.record.id == easy.record.id, "no level: the tier's hardest, where its hints work")
+        #expect(Set(moved.keys) == [GameSlot.random(.medium2).key, GameSlot.random(.easy).key, "random.impossible", "daily.2026-12-09"])
+        #expect(moved[GameSlot.random(.medium2).key]?.record.id == medium.record.id)
+        #expect(moved[GameSlot.random(.easy).key]?.record.id == easy.record.id, "no level: the tier's hardest, where its hints work")
         #expect(moved["daily.2026-12-09"]?.record.id == daily.record.id)
         #expect(SavedGames.rekeyed(moved).keys.sorted() == moved.keys.sorted(), "already moved: unchanged")
+    }
+
+    /// A game saved at a level that has since been merged or moved goes to the level its puzzle belongs to now.
+    @Test func gamesOfMergedLevelsAreKept() async throws {
+        try await withCleanDefaults {
+            var all: [String: Any] = [:]
+            for (raw, level) in [("easy3", Level.medium3), ("beginner1", .beginner), ("medium3", .medium2)] {
+                let data = try JSONEncoder().encode(SavedGame(record: try record(level), savedAt: .now))
+                var game = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+                var r = try #require(game["record"] as? [String: Any])
+                r["level"] = raw
+                r["techniqueLevel"] = raw
+                game["record"] = r
+                all["random.\(raw)"] = game
+            }
+            UserDefaults.standard.set(try JSONSerialization.data(withJSONObject: all), forKey: "savedGames.v2")
+            let s = store()
+            for l in [Level.medium3, .beginner, .medium2] { #expect(s.savedGame(.random(l))?.title == l.name) }
+            #expect(SavedGames.load().count == 3)
+        }
     }
 
     @Test func loadingMigratesStoredSaves() async throws {
@@ -115,7 +133,7 @@ import SudokuCore
             #expect(s.savedGame(.random(.medium3))?.record.id == medium.record.id)
             let stored = try JSONDecoder().decode([String: SavedGame].self,
                                                   from: try #require(UserDefaults.standard.data(forKey: "savedGames.v2")))
-            #expect(Set(stored.keys) == ["random.medium3"], "written back under the new key")
+            #expect(Set(stored.keys) == [GameSlot.random(.medium3).key], "written back under the new key")
             // Continue from a Medium 3 activity finds it.
             s.lastActivity = .freePlayLevel(.medium3)
             guard case .resume(let r) = s.continueAction else { Issue.record("Continue should resume"); return }

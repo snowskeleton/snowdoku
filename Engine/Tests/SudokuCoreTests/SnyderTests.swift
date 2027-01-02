@@ -11,7 +11,9 @@ import Testing
         #expect(snyder.firstIndex(of: .hiddenSingleBox)! < snyder.firstIndex(of: .pairSingleBox)!)
         #expect(snyder.firstIndex(of: .pairSingleLine)! < snyder.firstIndex(of: .nakedSingle)!)
         #expect(full.firstIndex(of: .nakedSingle)! < full.firstIndex(of: .hiddenSingleBox)!)
-        #expect(Technique.pairSingleBox.level == .beginner3 && Technique.pairSingleBox.difficulty == .beginner)
+        #expect(Technique.pairSingleBox.level == .easy && Technique.nakedSingle.level == .beginner)
+        // Easy, but still a single: its drills have no notes.
+        #expect(Technique.pairSingleBox.isSingle && Technique.pairSingleLine.isSingle)
         #expect(HumanSolver(method: .fullNotes).strategies.map(\.technique) == full)
     }
 

@@ -33,13 +33,12 @@ public struct CampaignChapter: Hashable, Sendable, Identifiable {
         .init("hiddenSingleBox", "Hidden Single in a Box", part: 1, [.hiddenSingleBox]),
         .init("nakedSingle", "Naked Single", part: 1, [.nakedSingle]),
         .init("hiddenSingleLine", "Hidden Single in a Line", part: 1, [.hiddenSingleLine]),
-        .init("pairSingle", "Pair Singles", part: 1, [.pairSingleBox, .pairSingleLine]),
-
+        
+        .init("pairSingle", "Pair Singles", part: 2, [.pairSingleBox, .pairSingleLine]),
         .init("pointing", "Pointing", part: 2, [.pointing]),
         .init("claiming", "Claiming", part: 2, [.claiming]),
         .init("nakedPair", "Naked Pairs", part: 2, [.nakedPair, .lockedPair]),
         .init("hiddenPair", "Hidden Pairs", part: 2, [.hiddenPair]),
-        .init("triples", "Triples", part: 2, [.nakedTriple, .hiddenTriple, .lockedTriple]),
 
         .init("xWing", "X-Wing", part: 3, [.xWing]),
         .init("skyscraper", "Skyscraper", part: 3, [.skyscraper]),
@@ -48,6 +47,7 @@ public struct CampaignChapter: Hashable, Sendable, Identifiable {
         .init("finnedXWing", "Finned X-Wing", part: 3, [.finnedXWing, .sashimiXWing]),
         .init("uniqueness", "Unique Rectangles", part: 3,
               [.uniqueRectangle1, .uniqueRectangle2, .uniqueRectangle5, .uniqueRectangle4, .bugPlusOne]),
+        .init("triples", "Triples", part: 3, [.nakedTriple, .hiddenTriple, .lockedTriple]),
         .init("quads", "Quads", part: 3, [.nakedQuad, .hiddenQuad]),
 
         .init("xyWing", "XY-Wing", part: 4, [.xyWing]),
@@ -85,8 +85,7 @@ public struct CampaignChapter: Hashable, Sendable, Identifiable {
     public static func named(_ id: String) -> CampaignChapter? { all.first { $0.id == id } }
 
     /// The singles: every move that places a digit by scanning, the Pair Singles included.
-    public static let singles: Set<Technique> = [.fullHouse, .hiddenSingleBox, .hiddenSingleLine, .nakedSingle,
-                                                 .pairSingleBox, .pairSingleLine]
+    public static let singles: Set<Technique> = Set(Technique.allCases.filter(\.isSingle))
 
     /// Puzzles in a technique's tutorial: the first guided (the pattern drawn), the next two with
     /// its digit picked out, the last on the player's own. Outside the singles each is a spotlight.
@@ -94,7 +93,7 @@ public struct CampaignChapter: Hashable, Sendable, Identifiable {
 
     /// Everything taught up to and including this chapter.
     public var cumulative: Set<Technique> {
-        var s = part == 1 ? Set<Technique>() : Self.singles
+        var s = teachesSingles ? Set<Technique>() : Self.singles
         for c in Self.all[...index] { s.formUnion(c.family) }
         return s
     }
@@ -110,9 +109,12 @@ public struct CampaignChapter: Hashable, Sendable, Identifiable {
         }
     }
 
+    /// Whether it teaches one of the singles (part 1, and Pair Singles in part 2).
+    public var teachesSingles: Bool { Self.singles.isSuperset(of: family) }
+
     /// Techniques too basic to count as "something else" in a puzzle: Full House in the singles
-    /// part, every single after it.
-    public var routine: Set<Technique> { part == 1 ? [.fullHouse] : Self.singles }
+    /// chapters, every single after them.
+    public var routine: Set<Technique> { teachesSingles ? [.fullHouse] : Self.singles }
 
     /// Earlier techniques that can make a puzzle more varied (taught, not routine, not the family).
     public var earlier: Set<Technique> { cumulative.subtracting(routine).subtracting(family) }
@@ -225,7 +227,7 @@ public struct CampaignAnalysis: Sendable {
         var total = 0
         var first: Board?
         var steps = 0
-        var level = Level.beginner1
+        var level = Level.beginner
         while !b.isSolved, steps < 2000, let s = solver.nextStep(b, level: level) {
             steps += 1
             level = max(level, s.level)

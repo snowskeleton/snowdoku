@@ -13,14 +13,16 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from select_impossible import fingerprint, is_transform
 
 TIERS = ["beginner", "easy", "medium", "hard", "expert", "master", "impossible"]
-MAX_SCORE = {"beginner": 500, "easy": 790, "medium": 1100, "hard": 1625, "expert": 3225}  # Difficulty.maxScore
+MAX_SCORE = {"beginner": 500, "easy": 650, "medium": 1100, "hard": 1625, "expert": 3225}  # Difficulty.maxScore
+# The raw value of a tier's first level, where it isn't "<tier>1" (`Level`).
+FIRST = {"easy": "easy2", "medium": "medium2", "hard": "hard2", "impossible": "impossible"}
 
 def level_of(parts):
     level, total = parts[-1], int(parts[2])
     tier = level.rstrip("0123456789")
     if tier in MAX_SCORE and total > MAX_SCORE[tier]:
         up = TIERS[TIERS.index(tier) + 1]
-        return up if up == "impossible" else up + "1"
+        return FIRST.get(up, up + "1")
     return level
 
 def main():
