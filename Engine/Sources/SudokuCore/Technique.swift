@@ -37,6 +37,21 @@ public enum Difficulty: Int, Comparable, CaseIterable, Codable, Sendable {
         case .master, .impossible: nil
         }
     }
+
+    /// How many givens the tier's puzzles start with: fewer the harder the tier. A look and a pace,
+    /// never part of the rating: techniques alone decide a puzzle's level (`Generator.fitGivens`
+    /// gets a puzzle into the range without moving it).
+    public var givens: ClosedRange<Int> {
+        switch self {
+        case .beginner: 34...38
+        case .easy: 31...34
+        case .medium: 28...31
+        case .hard: 26...28
+        case .expert: 24...26
+        case .master: 22...24
+        case .impossible: 21...23
+        }
+    }
 }
 
 /// Every solving technique the engine knows. Raw values are stable identifiers (used in puzzle banks).
