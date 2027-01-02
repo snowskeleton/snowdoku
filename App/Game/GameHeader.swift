@@ -125,6 +125,8 @@ struct GameStatus: View {
                 Label("\(game.mistakes)", systemImage: "xmark.circle")
                     .labelStyle(.titleAndIcon)
                     .foregroundStyle(game.mistakes > 0 ? .red : .secondary)
+                    // The bar gives the row less than it needs, which cut the number off.
+                    .fixedSize()
             }
             if let race = raceSoFar, game.drillState == .searching {
                 // The race's time: the drills found so far, penalties included, plus this one.
@@ -136,6 +138,7 @@ struct GameStatus: View {
                 TimelineView(.periodic(from: .now, by: 1)) { ctx in
                     Text(formatTime(game.elapsed(at: ctx.date)))
                         .monospacedDigit()
+                        .fixedSize()
                 }
             }
         }

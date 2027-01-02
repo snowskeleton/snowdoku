@@ -5,6 +5,9 @@ struct CompletionView: View {
     let game: Game
     @Environment(GameStore.self) private var store
     @Environment(CampaignProgress.self) private var campaign
+    /// The card's width, whatever it says: wider for large text, up to the screen's. Sized to its contents
+    /// instead, it came out narrow and off center when the next button's title changed as it appeared.
+    @ScaledMetric private var scaledWidth = 300.0
 
     var body: some View {
         VStack(spacing: 14) {
@@ -31,7 +34,9 @@ struct CompletionView: View {
                 VStack { buttons }
             }
         }
+        .frame(maxWidth: .infinity)
         .padding(28)
+        .frame(maxWidth: max(300, scaledWidth))
         .glassCard(cornerRadius: 32)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("completionCard")
