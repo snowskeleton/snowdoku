@@ -96,9 +96,12 @@ import SudokuCore
     }
 
     @Test func restartForgetsDeclinedDigits() throws {
-        let g = try game()
-        let proven: (Int) -> Bool = { g.values[$0] == 0 && BoardRules.proves(g.solution[$0], at: $0, in: g.journal) }
-        let c = try #require((0..<81).first(where: proven)), d = g.solution[c]
+        // A few puzzles open with no digit Smart Entry can prove, so take one that has one.
+        func proven(_ g: Game) -> Int? {
+            (0..<81).first { g.values[$0] == 0 && BoardRules.proves(g.solution[$0], at: $0, in: g.journal) }
+        }
+        let g = try #require((0..<50).lazy.compactMap { _ in try? self.game() }.first { proven($0) != nil })
+        let c = try #require(proven(g)), d = g.solution[c]
         g.tapDigit(d, from: .mainPad)
         g.tapCell(c)
         g.undo()

@@ -1,6 +1,8 @@
 import Foundation
 import Observation
 import SudokuCore
+// Not all of SwiftUI: its `Grid` would clash with the engine's.
+import func SwiftUI.withAnimation
 
 /// A game on screen: the puzzle, its journal (the board and everything done to it, `Journal`),
 /// what the player has selected or armed, and the game's own rules on top of the board's:
@@ -58,8 +60,12 @@ final class Game {
     /// Guided mode was on at some point. The game then stays out of the statistics, Game Center
     /// and the campaign, but its report and metrics still go out, marked.
     private(set) var wasGuided = false
-    /// The move the guide is showing: nil with guided mode off, or once the puzzle is solved.
+    /// The move the guide is showing: nil with guided mode off, once the puzzle is solved, and while
+    /// the next one is being worked out (`isPlanning`).
     private(set) var guidedMove: GuideMove?
+    /// The move on the guide's card: the one it's showing, or the last one while the next is worked out,
+    /// so the card stays put.
+    private(set) var guideCardMove: GuideMove?
     /// The taps and drags that carry it out (`GuidedSolve.gestures`), with the player's settings.
     private(set) var guidedGestures: [[Int]] = []
     /// Counts the guide's moves: a move part done is still the same one, so its drawing stays put.
@@ -72,6 +78,9 @@ final class Game {
     /// The planner as it was at each step of the board's history (`Journal.cursor`), before it read
     /// that board: undo and redo put it back, so the guide shows the move it showed then.
     private var guideHistory: [Int: GuidedSolve] = [:]
+    /// The next move (the guide's, or a hint) is being worked out in the background (`plan`).
+    private(set) var isPlanning = false
+    private var planning: Task<Void, Never>?
     /// The player put the guide's card away to reach the pads; the header's Guide button brings it back.
     var guideCardHidden = false
 
@@ -84,8 +93,16 @@ final class Game {
     var notes: [DigitMask] { journal.notes }
     var mistakes: Int { journal.mistakes }
     var hintsUsed: Int { journal.hintsUsed }
-    /// Bumped by everything that goes in the journal: the game saves on it.
+    /// Bumped by everything that goes in the journal.
     var revision: Int { journal.count }
+    /// What a save has to keep up with: the game is saved when any of it changes (`GameView`).
+    struct Unsaved: Equatable {
+        /// Every edit, notes too, adds to the journal; digits placed by other means change `values`.
+        var revision: Int, values: [UInt8], highlights: [UInt8]
+        /// A drag's later cells join its first one's entry, and More on a hint adds none.
+        var isStroking: Bool, hint: HintLevel?
+    }
+    var unsaved: Unsaved { Unsaved(revision: revision, values: values, highlights: highlights, isStroking: isStroking, hint: hint?.level) }
     var canUndo: Bool { journal.canUndo }
     var canRedo: Bool { journal.canRedo }
     /// Whether Fill would now take back its notes instead of filling.
@@ -1216,8 +1233,9 @@ final class Game {
     }
 
     /// Follows the guide `moves` gestures in, as a player's taps, holds and drags would (`-guided n`).
-    func debugFollowGuide(_ moves: Int, until technique: String? = nil) {
+    func debugFollowGuide(_ moves: Int, until technique: String? = nil) async {
         for _ in 0..<moves {
+            await planned()
             guard let m = guidedMove, let g = guidedGestures.first else { return }
             if let technique, m.technique?.rawValue == technique { return }
             if g.count == 1 {
@@ -1367,9 +1385,8 @@ final class Game {
             if var s = segment { s.hintLevel = .answer; segment = s }
             refreshGuide()
         } else {
-            guidedMove = nil
-            guidedGestures = []
-            guidedHold = false
+            stopPlanning()
+            showGuide(nil)
             armed = nil
         }
         Metrics.guided(self, on: on)
@@ -1380,21 +1397,35 @@ final class Game {
     /// the board through its history, so the guide goes back to where it was at that step (or
     /// starts afresh from a step it never saw).
     private func refreshGuide(rewound: Bool = false) {
+        stopPlanning()
         guard guided else { return }
         if rewound {
             planner = guideHistory[journal.cursor] ?? GuidedSolve()
         } else {
             guideHistory[journal.cursor] = planner
         }
-        guard !isComplete, let m = nextMove() else {
-            guidedMove = nil
+        guard !isComplete else { return showGuide(nil) }
+        plan { [weak self] move in
+            guard let self else { return }
+            // The card slides in; after that only its words change.
+            if guideCardMove == nil { withAnimation { self.showGuide(move) } } else { showGuide(move) }
+        }
+        // The last move is done, so the board stops pointing at it.
+        if isPlanning { guidedMove = nil }
+    }
+
+    /// Shows the guide's move, or nothing when there is none.
+    private func showGuide(_ move: GuideMove?) {
+        let old = guideCardMove
+        guidedMove = move
+        guideCardMove = move
+        guard let m = move else {
             guidedGestures = []
             guidedHold = false
             return
         }
         // A move part done keeps its drawing, and its gestures less the cells done, until its next digit.
-        let old = guidedMove, continues = old.map(m.continues) ?? false
-        guidedMove = m
+        let continues = old.map(m.continues) ?? false
         if !continues { guidedMoveCount += 1 }
         guidedGestures = continues && old?.digit == m.digit
             ? GuidedSolve.trim(guidedGestures, to: m.cells)
@@ -1405,9 +1436,46 @@ final class Game {
         armGuide(m)
     }
 
-    /// The planner's next move on the board as it is.
-    private func nextMove(near: Int? = nil) -> GuideMove? {
-        planner.next(journal, givens: givens, solution: solution, solver: guideSolver, level: techniqueLevel ?? .beginner1, near: near)
+    /// Hands the planner's next move on the board as it is to `show`: at once, unless it takes one of the hardest
+    /// puzzles' searches. That one runs in the background (`isPlanning`), and a change to the board drops it.
+    private func plan(near: Int? = nil, then show: @escaping @MainActor (GuideMove?) -> Void) {
+        stopPlanning()
+        var next = planner
+        switch next.plan(journal, givens: givens, solution: solution, solver: guideSolver, level: techniqueLevel ?? .beginner1, near: near) {
+        case .move(let m):
+            planner = next
+            show(m)
+        case .search(let search) where !searchesAreSlow:
+            planner = next
+            show(planner.take(search.run()))
+        case .search(let search):
+            isPlanning = true
+            let values = values, notes = notes
+            let work = Task.detached(priority: .userInitiated) { search.run() }
+            planning = Task { [weak self] in
+                let found = await withTaskCancellationHandler { await work.value } onCancel: { work.cancel() }
+                guard let self, !Task.isCancelled else { return }
+                let t = trace("planFound"); defer { t.end() }
+                stopPlanning()
+                guard self.values == values, self.notes == notes else { return }
+                show(planner.take(found))
+            }
+        }
+    }
+
+    private func stopPlanning() {
+        planning?.cancel()
+        planning = nil
+        if isPlanning { isPlanning = false }
+    }
+
+    /// Waits for the move being worked out, if one is (tests, replays and launch arguments).
+    func planned() async { await planning?.value }
+
+    /// A search for the next move can take longer than a frame: from Master 2 up, or a campaign chapter that far along.
+    /// Below that it's done on the spot, so the move shows in step with the change that led to it.
+    private var searchesAreSlow: Bool {
+        (techniqueLevel ?? campaign?.allowed.map(\.level).max() ?? .beginner1) >= .master2
     }
 
     /// Arms the move's digit as its pad key would: a digit for a placement (or for taking a wrong one
@@ -1432,7 +1500,7 @@ final class Game {
     func requestHint() {
         let t = trace("requestHint"); defer { t.end() }
         // The guide is already showing the answer.
-        guard !isComplete, !guided else { return }
+        guard !isComplete, !guided, !isPlanning else { return }
         if var h = hint {
             if var next = HintLevel(rawValue: h.level.rawValue + 1) {
                 // With no technique to name, go straight from the nudge to where to look.
@@ -1455,17 +1523,22 @@ final class Game {
             noteHint(last.session)
             return
         }
-        let result: Hint
         if spotlightActive, let target = spotlightTargets.first {
-            result = .step(target, instances: 1)
+            showHint(.step(target, instances: 1))
         } else if readsFullNotes {
-            result = HintEngine.hint(values: values, notes: notes, everNoted: journal.everNoted, givens: givens, solution: solution,
-                                     solver: hintSolver, level: techniqueLevel ?? .beginner1, near: selected)
+            showHint(HintEngine.hint(values: values, notes: notes, everNoted: journal.everNoted, givens: givens, solution: solution,
+                                     solver: hintSolver, level: techniqueLevel ?? .beginner1, near: selected))
         } else if (0..<81).contains(where: isWrong) {
-            result = .wrongValues((0..<81).filter(isWrong))
+            showHint(.wrongValues((0..<81).filter(isWrong)))
         } else {
-            result = nextMove(near: selected).map(Hint.move) ?? .solved
+            plan(near: selected) { [weak self] move in
+                withAnimation { self?.showHint(move.map(Hint.move) ?? .solved) }
+            }
         }
+    }
+
+    /// Opens a new hint, at the nudge or as far along as the player had got with the same one.
+    private func showHint(_ result: Hint) {
         journal.noteHint(at: elapsed())
         breakFirstRun()
         // The last hint, carried out only in part: finish it before moving on. Its technique may no

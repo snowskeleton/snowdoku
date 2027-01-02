@@ -23,19 +23,26 @@ struct DealView: View {
             TimelineView(.animation(paused: start == nil)) { timeline in
                 let now = start.map { timeline.date.timeIntervalSince($0) } ?? 0
                 let bubbles = deal.order.indices.map { DealBubble(time: now - deal.launch($0)) }
+                // Every bubble in one piece of glass: one effect to draw a frame, however many are up.
+                let path = path(bubbles, spots)
                 ZStack(alignment: .topLeading) {
-                    glassLayer(bubbles, spots)
-                    Canvas { ctx, _ in
-                        for (i, b) in bubbles.enumerated() {
-                            if let t = b.pop { burst(t, at: spots[i], turn: Double(i) * 2.4, in: ctx) }
-                        }
-                        for (i, b) in bubbles.enumerated() where b.contents > 0 {
-                            var ctx = ctx
-                            ctx.translateBy(x: spots[i].centre.x, y: spots[i].centre.y)
-                            ctx.scaleBy(x: b.contents, y: b.contents)
-                            ctx.draw(spots[i].text, at: .zero)
+                    glassLayer(path)
+                    // All the rest in one layer too.
+                    ZStack(alignment: .topLeading) {
+                        if glass, GlassHighlights.isAvailable { GlassLight(path: path, weight: weight) }
+                        Canvas { ctx, _ in
+                            for (i, b) in bubbles.enumerated() {
+                                if let t = b.pop { burst(t, at: spots[i], turn: Double(i) * 2.4, in: ctx) }
+                            }
+                            for (i, b) in bubbles.enumerated() where b.contents > 0 {
+                                var ctx = ctx
+                                ctx.translateBy(x: spots[i].centre.x, y: spots[i].centre.y)
+                                ctx.scaleBy(x: b.contents, y: b.contents)
+                                ctx.draw(spots[i].text, at: .zero)
+                            }
                         }
                     }
+                    .drawingGroup()
                 }
             }
         }
@@ -70,12 +77,13 @@ struct DealView: View {
                     text: Text(deal.kind == .givens ? "\(n.digit)" : "").font(CellView.digitFont(given: true, size: cell)))
     }
 
-    /// Every bubble in one piece of glass: one effect to draw a frame, however many are up.
-    @ViewBuilder private func glassLayer(_ bubbles: [DealBubble], _ spots: [Spot]) -> some View {
+    /// The bubbles' rim and shadow, next to a cell-sized bubble's.
+    private var weight: CGFloat { deal.kind == .givens ? 1 : 0.45 }
+
+    @ViewBuilder private func glassLayer(_ path: Path) -> some View {
         let tint = theme.accent.opacity(CellTint(colorScheme: colorScheme, contrast: contrast).sameDigit)
-        let path = path(bubbles, spots)
         if glass, #available(iOS 26, macOS 26, *) {
-            GlassPiece(path: path, tint: tint.opacity(GlassHighlights.tintShare), weight: deal.kind == .givens ? 1 : 0.45)
+            if !path.isEmpty { GlassPiece(path: path, tint: tint.opacity(GlassHighlights.tintShare), weight: weight) }
         } else {
             path.fill(tint)
         }

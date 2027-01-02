@@ -9,8 +9,14 @@ import SudokuCore
 /// Earlier systems tint the cells instead.
 struct GlassHighlights: View {
     @Environment(\.theme) private var theme
-    let game: Game
-    let ctx: BoardContext
+    /// The highlighted digit, and the cells it's on (`CellContext.glass`).
+    let digit: Int
+    let cells: [CellContext]
+    /// The cell a new digit ripples out from.
+    let origin: Int
+    /// Under a drag, glass keeps up with the finger: each cell pops in quickly and at once,
+    /// so the stroke is drawn by the time the finger lifts.
+    let isStroking: Bool
     let side: CGFloat
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
@@ -29,17 +35,8 @@ struct GlassHighlights: View {
     /// The glass's tint, as a share of the flat tint it replaces, so the glass reads clearer.
     static let tintShare = 0.75
 
-    enum Kind { case value, note }
-
-    /// The kind of glass the highlighted digit puts on a cell, if any.
-    static func kind(of c: Int, game: Game, ctx: BoardContext) -> Kind? {
-        let d = ctx.highlightDigit
-        guard ctx.glass, d != 0, !ctx.hintOnBoard, !ctx.isDealt(Candidate(c, d)) else { return nil }
-        let v = game.value(c)
-        if ctx.highlightSame && v == d { return .value }
-        if ctx.highlightNotes && v == 0 && game.notes[c] & Mask.bit(d) != 0 { return .note }
-        return nil
-    }
+    /// The kind of glass the highlighted digit puts on a cell.
+    enum Kind: Equatable { case value, note }
 
     /// One box's cells of one kind. Its identity is the kind and box, not the digit or the cells, so
     /// picking another digit changes the cells inside it: the old digit's cells shrink to their
@@ -56,48 +53,53 @@ struct GlassHighlights: View {
     var body: some View {
         if #available(iOS 26, macOS 26, *) {
             let t = CellTint(colorScheme: colorScheme, contrast: contrast)
+            let regions = regions
             ZStack {
-                // Under a drag, glass keeps up with the finger: each cell pops in quickly and at once,
-                // so the stroke is drawn by the time the finger lifts.
-                let live = game.isStroking
-                let spring = Animation.spring(duration: live ? 0.2 : 0.35, bounce: 0.3)
                 ForEach(regions) { r in
-                    GlassTiles(presence: CellPresence(r.cells),
-                               tint: theme.accent.opacity((r.kind == .value ? t.sameDigit : t.noteDigit) * Self.tintShare), side: side)
-                        // A new digit ripples out box by box from the selected cell; a cell changing
-                        // under the same digit moves at once. The inner one wins when both change.
-                        .animation(reduceMotion ? nil : live ? spring : spring.delay(r.delay), value: r.digit)
-                        .animation(reduceMotion ? nil : spring, value: r.cells)
-                        .transition(AnyTransition.opacity.animation(.easeInOut(duration: live ? 0.1 : 0.2)))
+                    tiles(r, .glass(theme.accent.opacity((r.kind == .value ? t.sameDigit : t.noteDigit) * Self.tintShare)))
                 }
+                // Every piece's light in one layer, drawn on the GPU in one pass. A layer for each piece
+                // kept the main thread waiting for surfaces to draw them in, every frame.
+                ZStack { ForEach(regions) { tiles($0, .light) } }
+                    .drawingGroup()
             }
             .frame(width: side, height: side)
             .allowsHitTesting(false)
         }
     }
 
+    @available(iOS 26, macOS 26, *)
+    private func tiles(_ r: Region, _ part: GlassTiles.Part) -> some View {
+        let spring = Animation.spring(duration: isStroking ? 0.2 : 0.35, bounce: 0.3)
+        return GlassTiles(presence: CellPresence(r.cells), part: part, side: side)
+            // A new digit ripples out box by box from the selected cell; a cell changing
+            // under the same digit moves at once. The inner one wins when both change.
+            .animation(reduceMotion ? nil : isStroking ? spring : spring.delay(r.delay), value: r.digit)
+            .animation(reduceMotion ? nil : spring, value: r.cells)
+            .transition(AnyTransition.opacity.animation(.easeInOut(duration: isStroking ? 0.1 : 0.2)))
+    }
+
     var regions: [Region] {
-        let d = ctx.highlightDigit
-        var cells: [String: Set<Int>] = [:]
+        var lit: [String: Set<Int>] = [:]
         for c in 0..<81 {
-            guard let kind = Self.kind(of: c, game: game, ctx: ctx) else { continue }
-            cells["\(kind)-\(Self.box(of: c))", default: []].insert(c)
+            guard let kind = cells[c].glass else { continue }
+            lit["\(kind)-\(Self.box(of: c))", default: []].insert(c)
         }
-        let origin = ctx.selected ?? 40
         var regions: [Region] = []
         for kind in [Kind.value, .note] {
             for box in 0..<9 {
-                let inside = cells["\(kind)-\(box)"] ?? []
-                // An empty piece stays, so its cells can shrink away; Reduce Motion fades pieces instead.
+                let inside = lit["\(kind)-\(box)"] ?? []
+                // An empty piece stays, so its cells can shrink away (`GlassTiles` draws nothing once they
+                // have); Reduce Motion fades pieces instead.
                 if reduceMotion && inside.isEmpty { continue }
                 let centre = (box / 3 * 3 + 1) * 9 + box % 3 * 3 + 1
                 let distance = hypot(Double(centre / 9 - origin / 9), Double(centre % 9 - origin % 9))
-                regions.append(Region(id: reduceMotion ? "\(d)-\(kind)-\(box)" : "\(kind)-\(box)",
-                                      digit: d, cells: inside, kind: kind, delay: distance * 0.025))
+                regions.append(Region(id: reduceMotion ? "\(digit)-\(kind)-\(box)" : "\(kind)-\(box)",
+                                      digit: digit, cells: inside, kind: kind, delay: distance * 0.025))
             }
         }
         return regions
     }
 
-    static func box(of c: Int) -> Int { (c / 27) * 3 + (c % 9) / 3 }
+    nonisolated static func box(of c: Int) -> Int { (c / 27) * 3 + (c % 9) / 3 }
 }

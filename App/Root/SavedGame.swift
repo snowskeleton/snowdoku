@@ -16,16 +16,24 @@ struct SavedGame: Codable {
 }
 
 /// The unfinished games of every slot, in `UserDefaults`. Shared by all windows.
-enum SavedGames {
+///
+/// The board saves with every move, so the games already read are kept (`read`): a save encodes the game being
+/// played and none of the others.
+@MainActor enum SavedGames {
     /// v2: games saved as journals (`GameRecord.journal`).
     private static let key = "savedGames.v2"
     /// Saves from before the journal. Dropped, not converted (beta).
     private static let oldKeys = ["savedGames", "currentGame"]
     private static var defaults: UserDefaults { .standard }
 
+    /// The stored data as last read or saved to, with its games and the JSON of those encoded since. Good for
+    /// as long as `UserDefaults` holds that same data.
+    private static var read: (data: Data, games: [String: SavedGame], json: [String: Data])?
+
     static func load() -> [String: SavedGame] {
         for k in oldKeys where defaults.object(forKey: k) != nil { defaults.removeObject(forKey: k) }
         guard let data = defaults.data(forKey: key) else { return [:] }
+        if let read, read.data == data { return read.games }
         let entries: [String: Entry]
         do { entries = try JSONDecoder().decode([String: Entry].self, from: data) } catch {
             Metrics.report(SavedDataError(key, error))
@@ -42,7 +50,7 @@ enum SavedGames {
         }
         // Games of an older campaign's steps (`CampaignStep.retired`) are dropped.
         let moved = rekeyed(all.filter { $0.value.record.campaign?.step != .retired })
-        if Set(moved.keys) != Set(all.keys) { store(moved) }
+        if Set(moved.keys) != Set(all.keys) { store(moved) } else { read = (data, moved, [:]) }
         return moved
     }
 
@@ -68,7 +76,36 @@ enum SavedGames {
         return out
     }
 
+    /// Saves every game as given. The next `load` reads them afresh, and so checks their keys.
     static func store(_ all: [String: SavedGame]) {
-        if let data = try? JSONEncoder().encode(all) { defaults.set(data, forKey: key) }
+        write(all, [:])
+        read = nil
+    }
+
+    /// Saves one slot's game, or clears the slot, and gives back every game.
+    @discardableResult
+    static func store(_ game: SavedGame?, in slot: String) -> [String: SavedGame] {
+        var all = load(), json = read?.json ?? [:]
+        all[slot] = game
+        json[slot] = nil
+        write(all, json)
+        return all
+    }
+
+    /// Writes every game as one JSON object, encoding those `json` doesn't have yet.
+    private static func write(_ all: [String: SavedGame], _ json: [String: Data]) {
+        let encoder = JSONEncoder()
+        var json = json, data = Data("{".utf8)
+        for (slot, game) in all {
+            guard let name = try? encoder.encode(slot), let body = json[slot] ?? (try? encoder.encode(game)) else { continue }
+            json[slot] = body
+            if data.count > 1 { data.append(UInt8(ascii: ",")) }
+            data.append(name)
+            data.append(UInt8(ascii: ":"))
+            data.append(body)
+        }
+        data.append(UInt8(ascii: "}"))
+        defaults.set(data, forKey: key)
+        read = (data, all, json)
     }
 }

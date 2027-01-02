@@ -21,7 +21,7 @@ struct GameHeader: ToolbarContent {
             }
         }
         #endif
-        if game.guided && game.guidedMove != nil {
+        if game.guided && game.guideCardMove != nil {
             ToolbarItem(placement: .primaryAction) { GuideToggle(game: game) }
         }
         if GameStatus.shows(game) {

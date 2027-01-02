@@ -1,7 +1,7 @@
 import SwiftUI
 import SudokuCore
 
-/// Everything a cell needs to draw itself, computed once per board render.
+/// Everything the board shows, computed once per board render. Each cell is handed its share (`cells`).
 struct BoardContext {
     var selected: Int?
     /// Two or more selected cells (see `Game.multiSelection`).
@@ -113,8 +113,6 @@ struct BoardContext {
         let single = game.multiSelection.isEmpty ? game.selected : nil
         return game.armed?.digit ?? single.map { game.value($0) } ?? game.lastDigit ?? 0
     }
-
-    func isDealt(_ n: Candidate) -> Bool { dealing[n.cell] & Mask.bit(n.digit) != 0 }
 
     func isSelected(_ c: Int) -> Bool { multiSelection.isEmpty ? selected == c : multiSelection.contains(c) }
 

@@ -46,7 +46,7 @@ struct GameInputArea: View {
         }
         .overlay(alignment: .bottom) {
             // Guided mode: the move and why, over the pads (the guide arms the digits).
-            if game.hint == nil && game.guidedMove != nil && !game.guideCardHidden {
+            if game.hint == nil && game.guideCardMove != nil && !game.guideCardHidden {
                 GuidePanel(game: game, maxHeight: height)
                     .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
             }

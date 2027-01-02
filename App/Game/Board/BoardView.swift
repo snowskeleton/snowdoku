@@ -28,17 +28,21 @@ struct BoardView: View {
     var body: some View {
         let ctx = BoardContext(game: game, mistakeMode: mistakeMode, showNoteMistakes: showNoteMistakes, notation: notation,
                                highlightSame: highlightSame, highlightNotes: highlightNotes, highlightPeers: highlightPeers, glass: glass)
+        let cells = ctx.cells(game)
         GeometryReader { geo in
             let side = min(geo.size.width, geo.size.height)
             let cell = side / 9
             ZStack(alignment: .topLeading) {
                 // Under the cells, so digits and notes sit on the glass.
-                if ctx.glass { GlassHighlights(game: game, ctx: ctx, side: side) }
+                if ctx.glass {
+                    GlassHighlights(digit: ctx.highlightDigit, cells: cells, origin: ctx.selected ?? 40, isStroking: game.isStroking, side: side)
+                }
                 VStack(spacing: 0) {
                     ForEach(0..<9, id: \.self) { r in
                         HStack(spacing: 0) {
                             ForEach(0..<9, id: \.self) { col in
-                                CellView(game: game, cell: r * 9 + col, ctx: ctx, size: cell)
+                                CellView(game: game, cell: r * 9 + col, ctx: cells[r * 9 + col], size: cell, isStroking: game.isStroking)
+                                    .equatable()
                                     .frame(width: cell, height: cell)
                             }
                         }
@@ -67,7 +71,7 @@ struct BoardView: View {
                         .id(ctx.drawingKey)
                 }
                 // Guided mode: the next gesture, acted out. A new gesture is a new finger.
-                if game.hint == nil, game.deal == nil, let path = game.guidedGestures.first {
+                if game.hint == nil, game.deal == nil, game.guidedMove != nil, let path = game.guidedGestures.first {
                     GuideFinger(path: path, hold: game.guidedHold, cell: cell)
                         .id(path.map(String.init).joined(separator: ",") + (game.guidedHold ? "h" : "") + "\(game.guidedMove?.digit ?? 0)")
                 }

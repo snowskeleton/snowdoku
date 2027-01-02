@@ -12,11 +12,39 @@
 /// What each cell can hold is `BoardReading`'s answer, so each reason is there for the player to
 /// see. A move that's been started is finished before the board is read again: that's the planner's
 /// only state, so on the same board a new one gives the same move, give or take the digit in hand.
+///
+/// The first two take well under a millisecond. The third can take a few hundred on the hardest
+/// puzzles, so `plan` hands it back as a `Search` to run off the main thread; `next` does it all at once.
 public struct GuidedSolve: Sendable {
     /// The last move given.
     public private(set) var current: GuideMove?
+    /// The steps the last search looked ahead to, so the next one doesn't work them out again.
+    private var ahead = HumanSolver.Lookahead()
 
     public init() {}
+
+    /// What `plan` came to: the next move (nil when the puzzle is solved), or a search that will find it.
+    public enum Plan: Sendable {
+        case move(GuideMove?)
+        case search(Search)
+    }
+
+    /// The solver's search for the next move. `run` it anywhere, then give what it found to `take`.
+    public struct Search: Sendable {
+        fileprivate let read: BoardReading, solver: HumanSolver, level: Level, givens: CellSet, solution: Grid
+        fileprivate var ahead: HumanSolver.Lookahead
+
+        /// What the search came to. In a cancelled task it stops early, and what it found isn't to be used.
+        public func run() -> Found {
+            var ahead = ahead
+            let m = GuidedSolve.step(read, solver, level, givens: givens, &ahead) ?? GuidedSolve.answer(read, solution)
+            return Found(move: m, ahead: ahead)
+        }
+    }
+
+    public struct Found: Sendable {
+        fileprivate let move: GuideMove?, ahead: HumanSolver.Lookahead
+    }
 
     /// The next move, or nil when the puzzle is solved.
     /// - Parameters:
@@ -24,17 +52,33 @@ public struct GuidedSolve: Sendable {
     ///   - near: the selected cell, whose box is looked at first for a single.
     public mutating func next(_ j: Journal, givens: CellSet, solution: Grid, solver: HumanSolver = .guide(),
                               level: Level = .beginner1, near: Int? = nil) -> GuideMove? {
+        switch plan(j, givens: givens, solution: solution, solver: solver, level: level, near: near) {
+        case .move(let m): m
+        case .search(let s): take(s.run())
+        }
+    }
+
+    /// Makes a search's move the one in hand, and gives it back.
+    public mutating func take(_ found: Found) -> GuideMove? {
+        current = found.move
+        ahead = found.ahead
+        return current
+    }
+
+    /// As `next`, but a search for the solver's next step is left to the caller.
+    public mutating func plan(_ j: Journal, givens: CellSet, solution: Grid, solver: HumanSolver = .guide(),
+                              level: Level = .beginner1, near: Int? = nil) -> Plan {
         // Before the check for a full board: one with a wrong digit isn't solved.
         if let c = (0..<81).first(where: { j.values[$0] != 0 && Int(j.values[$0]) != solution[$0] }) {
             let x = Candidate(c, Int(j.values[c]))
             var m = GuideMove(.clear, [x], title: "Wrong digit", nudge: "A digit is wrong.", text: "\(Geometry.cellName(c)) isn't \(x.digit).")
             m.isFix = true
-            return m
+            return .move(m)
         }
-        guard j.values.contains(0) else { return nil }
+        guard j.values.contains(0) else { return .move(nil) }
         let hand = current?.digit
         current = current?.rest(j)
-        if current != nil { return current }
+        if current != nil { return .move(current) }
         // A lesson's solver knows only what's been taught: early on, no pairs.
         let known = Set(solver.strategies.map(\.technique))
         let largest = known.contains(.nakedQuad) ? 4 : known.contains(.nakedTriple) ? 3 : known.contains(.pairSingleBox) ? 2 : 0
@@ -42,9 +86,8 @@ public struct GuidedSolve: Sendable {
         let digits = Self.digits(read, hand: hand, recent: Self.recentBoxes(j), near: near)
         current = Self.fix(j, read, solution, near: near)
             ?? digits.lazy.compactMap { Self.scan($0, read, known, near: near) }.first
-            ?? Self.step(read, solver, level, givens: givens)
-            ?? Self.answer(read, solution)
-        return current
+        if current != nil { return .move(current) }
+        return .search(Search(read: read, solver: solver, level: level, givens: givens, solution: solution, ahead: ahead))
     }
 
     // MARK: Fixes
@@ -178,11 +221,12 @@ public struct GuidedSolve: Sendable {
 
     /// The solver's next step on what the board can hold. Pair Singles are left to `scan`, which takes them
     /// a move at a time, unless the solver knows nothing else that works.
-    private static func step(_ read: BoardReading, _ solver: HumanSolver, _ level: Level, givens: CellSet) -> GuideMove? {
+    private static func step(_ read: BoardReading, _ solver: HumanSolver, _ level: Level, givens: CellSet,
+                             _ ahead: inout HumanSolver.Lookahead) -> GuideMove? {
         let board = Board(values: read.values, candidates: read.candidates, givens: givens)
         let simple = HumanSolver(strategies: solver.strategies.filter { ![.pairSingleBox, .pairSingleLine].contains($0.technique) })
         // While notes wait to be crossed out, all that matters is whether a digit can go in first.
-        let s = (read.stale.isEmpty ? simple.nextNeededStep(board, level: level) : simple.nextStep(board, level: level))
+        let s = (read.stale.isEmpty ? simple.nextNeededStep(board, level: level, &ahead) : simple.nextStep(board, level: level))
             ?? solver.nextStep(board, level: level)
         // A triple or quad's cross-outs, unless a digit can go in without them.
         if !read.stale.isEmpty, s?.placements.isEmpty != false { return crossOut(read) }

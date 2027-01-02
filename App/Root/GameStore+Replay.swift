@@ -38,6 +38,8 @@ extension GameStore {
             }
             if !(await apply(op, args, to: g)) { report.append("#\(n) \(op): unknown op"); mismatches += 1 }
             let expected = line["state"] as? [String: Any] ?? [:]
+            // Logged before searches ran in the background: the hint came with the press.
+            if expected["hint"] != nil { await g.planned() }
             let actual = MoveLog.state(g)
             if !same(expected, actual) {
                 mismatches += 1
@@ -117,6 +119,7 @@ extension GameStore {
             g.moveSelection(dr: a["dr"] as? Int ?? 0, dc: a["dc"] as? Int ?? 0, kind: kind)
         case "autoComplete": await g.autoComplete(animated: false)
         case "requestHint": g.requestHint()
+        case "planFound": await g.planned()
         case "applyHint": g.applyHint()
         case "setSelected": g.selected = cell < 0 ? nil : cell
         case "setArmed": g.armed = a["digit"] == nil ? nil : ArmedDigit(digit: digit, small: flag("small"), kind: noteKind())

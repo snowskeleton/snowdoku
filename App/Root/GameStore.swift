@@ -82,15 +82,13 @@ final class GameStore {
     /// Saves the current game into its slot, or clears the slot once the game is finished.
     func save() {
         guard let g = game else { return }
-        var all = SavedGames.load()
+        let slot = g.slot.key, old = SavedGames.load()[slot]?.record
         if g.isComplete {
-            if all[g.slot.key]?.record.id == g.id { all[g.slot.key] = nil }
+            saved = old?.id == g.id ? SavedGames.store(nil, in: slot) : SavedGames.load()
         } else {
-            if let old = all[g.slot.key]?.record, old.id != g.id, !old.completed { Metrics.gameAbandoned(old) }
-            all[g.slot.key] = SavedGame(record: g.record, savedAt: .now)
+            if let old, old.id != g.id, !old.completed { Metrics.gameAbandoned(old) }
+            saved = SavedGames.store(SavedGame(record: g.record, savedAt: .now), in: slot)
         }
-        SavedGames.store(all)
-        saved = all
     }
 
     /// Reloads the saved games, which another window may have changed.
@@ -567,8 +565,8 @@ final class GameStore {
             if args.contains("-allNotes") { game?.debugNoteEverything() }
             if args.contains("-guided") {
                 game?.setGuided(true)
-                if let n = value(after: "-guided").flatMap(Int.init) { game?.debugFollowGuide(n) }
-                if let t = value(after: "-guidedTo") { game?.debugFollowGuide(3000, until: t) }
+                if let n = value(after: "-guided").flatMap(Int.init) { await game?.debugFollowGuide(n) }
+                if let t = value(after: "-guidedTo") { await game?.debugFollowGuide(3000, until: t) }
             }
             return
         }
@@ -578,14 +576,14 @@ final class GameStore {
             game?.finishDeal()
             if let n = value(after: "-prefill").flatMap(Int.init) { game?.debugPrefill(leaving: n, wrong: false, ones: args.contains("-leaveOnes")) }
             if let level = value(after: "-hint").flatMap(Int.init) {
-                for _ in 0...level { game?.requestHint() }
+                for _ in 0...level { game?.requestHint(); await game?.planned() }
             }
             return
         }
         if let raw = value(after: "-drill"), let t = Technique(rawValue: raw) {
             await drill(t)
             if let level = value(after: "-hint").flatMap(Int.init) {
-                for _ in 0...level { game?.requestHint() }
+                for _ in 0...level { game?.requestHint(); await game?.planned() }
             }
             return
         }
@@ -614,7 +612,7 @@ final class GameStore {
             }
         }
         if let i = args.firstIndex(of: "-demo"), i + 2 < args.count, let level = Int(args[i + 2]) {
-            for _ in 0...level { g.requestHint() }
+            for _ in 0...level { g.requestHint(); await g.planned() }
         }
     }
     #endif
