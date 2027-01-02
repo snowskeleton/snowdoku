@@ -84,7 +84,7 @@ import Testing
         var rng = SplitMix64(seed: 8)
         let (p, s) = Generator.makePuzzle(using: &rng)
         let b = BankedPuzzle(puzzle: p, rating: Rater.rate(p, solution: s))
-        let text = "not a puzzle\n\n\(b.line)\nx\ty\tz\t1\ta\tmedium1\n\(b.line)"
+        let text = "not a puzzle\n\n\(b.line)\nx\ty\tz\t1\ta\tmedium2\n\(b.line)"
         let index = BankIndex(data: Data(text.utf8))
         #expect(index.count(b.level) == 2)
         #expect(index.puzzle(b.level, 0) == b)

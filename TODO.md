@@ -104,21 +104,18 @@ Decided so far (Nov 27, 2026):
 
 Easy to Medium added 19 techniques at once. Instead, each headline tier gets numbered levels, and each level adds **at most 3 techniques** to everything below it. Pure variants count as one: Finned = Sashimi, Locked = Naked, UR Type 5 = UR Type 2. Levels follow the order a player should learn techniques in. A puzzle's level is **the smallest technique set that solves it**, which goes with separating solve order from score (above). Build both together and re-rate everything once.
 
+**Merged Jan 1, 2027** (the user's call; the table shows the result): triples moved from Easy 3 to the top of Medium, since they're hard to see without full notes, and the small levels below Expert were combined, so the three-technique limit is gone there. Notes below and elsewhere with numbered levels from before then use the old numbers.
+
 | Level | New techniques |
 |---|---|
-| Beginner 1 | Full House, Hidden Single (Box) |
-| Beginner 2 | Naked Single, Hidden Single (Line) |
-| Easy 1 | Pointing, Claiming |
-| Easy 2 | Naked/Locked Pair, Hidden Pair |
-| Easy 3 | Naked/Locked Triple, Hidden Triple |
-| Medium 1 | X-Wing, Finned/Sashimi X-Wing |
-| Medium 2 | Skyscraper, 2-String Kite, Turbot Fish |
-| Medium 3 | UR Type 1, UR Type 2 (+5), BUG+1 |
-| Medium 4 | UR Type 4, Naked Quad, Hidden Quad |
-| Hard 1 | XY-Wing, XYZ-Wing, Remote Pair |
-| Hard 2 | W-Wing, Empty Rectangle |
-| Hard 3 | Swordfish, Jellyfish |
-| Hard 4 | UR Type 3, UR Type 6, UR with a missing candidate |
+| Beginner | Full House, Hidden Singles, Naked Single |
+| Easy | Pair Singles, Pointing, Claiming, Naked/Locked Pair, Hidden Pair |
+| Medium 1 | X-Wing, Finned/Sashimi X-Wing, Skyscraper, 2-String Kite, Turbot Fish |
+| Medium 2 | UR Type 1, UR Type 2 (+5), BUG+1 |
+| Medium 3 | UR Type 4, Naked/Locked Triple, Hidden Triple, Naked Quad, Hidden Quad |
+| Hard 1 | XY-Wing, XYZ-Wing, Remote Pair, W-Wing, Empty Rectangle |
+| Hard 2 | Swordfish, Jellyfish |
+| Hard 3 | UR Type 3, UR Type 6, UR with a missing candidate |
 | Expert 1 | Hidden Rectangle, Avoidable Rectangle 1 and 2 |
 | Expert 2 | Simple Coloring Trap, Color Wrap, Multi-Coloring |
 | Expert 3 | X-Chain, XY-Chain, WXYZ-Wing |

@@ -11,7 +11,7 @@ sudokugen — Snowdoku puzzle tooling
   sudokugen generate [options]             Generate and rate puzzles (TSV to stdout)
       --count N         number of puzzles to output (default 10)
       --difficulty D    beginner|easy|medium|hard|expert|master|impossible
-      --level L         a numbered level instead, e.g. medium3 (or impossible); see `techniques`
+      --level L         a level instead, by name, e.g. medium3; see `techniques`
       --technique T     require a technique (raw name, e.g. xWing)
       --symmetry S      none|rotational180|rotational90|mirror|diagonal
       --seed N          base seed (default: random)
@@ -162,7 +162,7 @@ case "generate", "stats":
     let symmetry = option("--symmetry", in: args).flatMap(Symmetry.init(rawValue:)) ?? .none
     let seed = UInt64(option("--seed", in: args) ?? "") ?? UInt64.random(in: 0...UInt64.max)
     let threads = Int(option("--threads", in: args) ?? "") ?? ProcessInfo.processInfo.activeProcessorCount
-    let level = option("--level", in: args).flatMap(Level.init(rawValue:))
+    let level = option("--level", in: args).flatMap(Level.init(named:))
     if option("--difficulty", in: args) != nil && difficulty == nil { fail("Unknown difficulty") }
     if option("--level", in: args) != nil && level == nil { fail("Unknown level (e.g. medium3; see `sudokugen techniques`)") }
     if option("--technique", in: args) != nil && technique == nil { fail("Unknown technique") }
@@ -275,7 +275,7 @@ case "chain-bench":
         let t0 = DispatchTime.now()
         while !board.isSolved && steps.count < 2000 {
             let ts = DispatchTime.now()
-            let next = solver.nextStep(board, level: steps.map(\.level).max() ?? .beginner1)
+            let next = solver.nextStep(board, level: steps.map(\.level).max() ?? .beginner)
             maxStep = max(maxStep, ms(ts))
             let step: Step
             if let next { step = next } else {
@@ -567,7 +567,7 @@ case "merge-drills":
         if s.technique != d.technique {
             guard let again = solver.nextStep(d.board, level: s.technique.level), again.technique == s.technique else { return }
             s = again
-            if s.technique.difficulty == .beginner && Board(d.values).candidates != d.candidates { return }
+            if s.technique.isSingle && Board(d.values).candidates != d.candidates { return }
             d.technique = s.technique
             relabeled.with { $0 += 1 }
         }
@@ -851,7 +851,7 @@ case "campaign-cuts":
         guard let solution = BruteForce.solution(puzzle) else { continue }
         let solver = HumanSolver()
         var b = Board(puzzle)
-        var level = Level.beginner1
+        var level = Level.beginner
         var steps = 0
         while !b.isSolved, steps < 2000, let step = solver.nextStep(b, level: level) {
             steps += 1

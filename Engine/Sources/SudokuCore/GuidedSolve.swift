@@ -51,7 +51,7 @@ public struct GuidedSolve: Sendable {
     ///   - solver: the techniques to use, and `level`, the puzzle's: harder ones only once those run out.
     ///   - near: the selected cell, whose box is looked at first for a single.
     public mutating func next(_ j: Journal, givens: CellSet, solution: Grid, solver: HumanSolver = .guide(),
-                              level: Level = .beginner1, near: Int? = nil) -> GuideMove? {
+                              level: Level = .beginner, near: Int? = nil) -> GuideMove? {
         switch plan(j, givens: givens, solution: solution, solver: solver, level: level, near: near) {
         case .move(let m): m
         case .search(let s): take(s.run())
@@ -67,7 +67,7 @@ public struct GuidedSolve: Sendable {
 
     /// As `next`, but a search for the solver's next step is left to the caller.
     public mutating func plan(_ j: Journal, givens: CellSet, solution: Grid, solver: HumanSolver = .guide(),
-                              level: Level = .beginner1, near: Int? = nil) -> Plan {
+                              level: Level = .beginner, near: Int? = nil) -> Plan {
         // Before the check for a full board: one with a wrong digit isn't solved.
         if let c = (0..<81).first(where: { j.values[$0] != 0 && Int(j.values[$0]) != solution[$0] }) {
             let x = Candidate(c, Int(j.values[c]))

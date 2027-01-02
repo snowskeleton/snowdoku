@@ -11,7 +11,7 @@ import SudokuCore
                                                  "mistakeMode": "conflicts"], forName: UserDefaults.argumentDomain)
     }
 
-    func game(_ level: Level = .easy1) throws -> Game { Game(try #require(PuzzleBank.random(level))) }
+    func game(_ level: Level = .easy) throws -> Game { Game(try #require(PuzzleBank.random(level))) }
 
     func reload(_ g: Game) throws -> Game {
         Game(record: try JSONDecoder().decode(GameRecord.self, from: JSONEncoder().encode(g.record)))

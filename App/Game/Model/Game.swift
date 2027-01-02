@@ -299,7 +299,7 @@ final class Game {
     /// The introduction's board: `puzzle` played with the default settings, in no statistics.
     convenience init(onboarding puzzle: Grid, solution: Grid) {
         self.init(id: UUID(), puzzle: puzzle, solution: solution, givens: CellSet((0..<81).filter { puzzle[$0] != 0 }),
-                  difficulty: .beginner, level: .beginner1, techniqueLevel: .beginner3, hardest: .nakedSingle, techniques: [],
+                  difficulty: .beginner, level: .beginner, techniqueLevel: .easy, hardest: .nakedSingle, techniques: [],
                   dailyKey: nil, practice: nil, drill: nil, campaign: nil, spotlight: nil, journal: Journal(values: puzzle.cells))
         isOnboarding = true
         startTracking()
@@ -1441,7 +1441,7 @@ final class Game {
     private func plan(near: Int? = nil, then show: @escaping @MainActor (GuideMove?) -> Void) {
         stopPlanning()
         var next = planner
-        switch next.plan(journal, givens: givens, solution: solution, solver: guideSolver, level: techniqueLevel ?? .beginner1, near: near) {
+        switch next.plan(journal, givens: givens, solution: solution, solver: guideSolver, level: techniqueLevel ?? .beginner, near: near) {
         case .move(let m):
             planner = next
             show(m)
@@ -1475,7 +1475,7 @@ final class Game {
     /// A search for the next move can take longer than a frame: from Master 2 up, or a campaign chapter that far along.
     /// Below that it's done on the spot, so the move shows in step with the change that led to it.
     private var searchesAreSlow: Bool {
-        (techniqueLevel ?? campaign?.allowed.map(\.level).max() ?? .beginner1) >= .master2
+        (techniqueLevel ?? campaign?.allowed.map(\.level).max() ?? .beginner) >= .master2
     }
 
     /// Arms the move's digit as its pad key would: a digit for a placement (or for taking a wrong one
@@ -1527,7 +1527,7 @@ final class Game {
             showHint(.step(target, instances: 1))
         } else if readsFullNotes {
             showHint(HintEngine.hint(values: values, notes: notes, everNoted: journal.everNoted, givens: givens, solution: solution,
-                                     solver: hintSolver, level: techniqueLevel ?? .beginner1, near: selected))
+                                     solver: hintSolver, level: techniqueLevel ?? .beginner, near: selected))
         } else if (0..<81).contains(where: isWrong) {
             showHint(.wrongValues((0..<81).filter(isWrong)))
         } else {

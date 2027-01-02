@@ -7,10 +7,10 @@ import SudokuCore
 /// digit" on, each placement takes its peers' copies of the digit as it goes. Each digit adds
 /// half a second to the clock.
 @MainActor @Suite(.serialized) struct AutoCompleteGameTests {
-    /// An Easy 1 puzzle from the bank (auto-complete is offered only above Beginner).
+    /// An Easy puzzle from the bank (auto-complete is offered only above Beginner).
     static let puzzle = "....9..........392..1....7.4..8.91..8.5.......93.61..5.....8...25.3....6.4....5.."
 
-    /// A Beginner 1 puzzle from the bank.
+    /// A Beginner puzzle from the bank.
     static let beginner = "...35.2.......8.315.......7..8..4..2.5..8.14.1...9..8......2...69......48....697."
 
     func game(autoRemove: Bool, puzzle: String = Self.puzzle, leaving: Int = 10) -> Game {

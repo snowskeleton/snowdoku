@@ -89,7 +89,7 @@ struct CompletionView: View {
 
     /// Techniques worth calling out (every puzzle uses singles).
     var advancedTechniques: [Technique] {
-        game.techniques.filter { $0.difficulty > .beginner }
+        game.techniques.filter { !$0.isSingle }
     }
 
     func nextPuzzle() {

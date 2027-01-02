@@ -16,7 +16,7 @@ extension HumanSolver {
     /// A step can go when every later one is still there to find without it.
     ///
     /// On the hardest puzzles this takes a while. In a task that's been cancelled it gives up early.
-    public func nextNeededStep(_ board: Board, level: Level = .beginner1, _ ahead: inout Lookahead) -> Step? {
+    public func nextNeededStep(_ board: Board, level: Level = .beginner, _ ahead: inout Lookahead) -> Step? {
         var path: [Step] = [], b = board, seen = Lookahead()
         // A digit further off than this isn't what the player is working toward.
         while path.count < 12, !Task.isCancelled, let s = ahead.steps[b] ?? nextStep(b, level: level) {
@@ -35,7 +35,7 @@ extension HumanSolver {
     }
 
     /// As above, with nothing looked ahead to yet.
-    public func nextNeededStep(_ board: Board, level: Level = .beginner1) -> Step? {
+    public func nextNeededStep(_ board: Board, level: Level = .beginner) -> Step? {
         var ahead = Lookahead()
         return nextNeededStep(board, level: level, &ahead)
     }

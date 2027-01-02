@@ -7,7 +7,7 @@ import SudokuCore
 /// (and often harder) move, for hints that read full notes (`HintEngine`). The rule itself is tested in
 /// the engine (`UnfinishedStepTests`); planned hints are in `HintWalkGameTests`.
 @MainActor @Suite(.serialized) struct UnfinishedHintGameTests {
-    /// The Medium 4 puzzle whose half-applied Unique Rectangle led to this.
+    /// The Medium 3 puzzle whose half-applied Unique Rectangle led to this.
     static let puzzle = "089004005005006200100800000098200000700008320200100750001000000800460000000000430"
 
     func game() -> Game {

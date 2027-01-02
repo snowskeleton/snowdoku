@@ -25,7 +25,7 @@ import Testing
     /// pointing's level, not to nothing.
     @Test func effectiveLevel() {
         #expect(SolverLevel.effectiveLevel(seconds: Self.pace, moves: Self.hard1()) == .hard1)
-        #expect(SolverLevel.effectiveLevel(seconds: Self.pace, moves: Self.hard1(aided: .xyWing)) == .easy1)
+        #expect(SolverLevel.effectiveLevel(seconds: Self.pace, moves: Self.hard1(aided: .xyWing)) == .easy)
         #expect(SolverLevel.effectiveLevel(seconds: Self.pace, moves: Self.hard1(aided: .hiddenSingleBox)) == .hard1)
         #expect(SolverLevel.effectiveLevel(seconds: Self.pace * 2.5, moves: Self.hard1()) == nil)
         #expect(SolverLevel.effectiveLevel(seconds: 10, moves: []) == nil)
@@ -38,7 +38,7 @@ import Testing
         s.record(seconds: Self.pace, moves: Self.hard1())
         #expect(s.level == nil)
         s.record(seconds: Self.pace, moves: Self.hard1(aided: .xyWing))
-        #expect(s.level == .easy1)
+        #expect(s.level == .easy)
         s.record(seconds: Self.pace, moves: Self.hard1())
         #expect(s.level == .hard1)
     }
@@ -53,7 +53,7 @@ import Testing
             #expect(s.level == .hard1)
         }
         s.record(seconds: Self.pace, moves: Self.hard1(aided: .xyWing))
-        #expect(s.level == .easy1, "two Hard 1 solves left, and one Easy 1")
+        #expect(s.level == .easy, "two Hard 1 solves left, and one Easy")
         #expect(s.recent.count == SolverLevel.window)
     }
 }

@@ -65,7 +65,7 @@ struct SavedGame: Codable {
 
     /// Every game under its slot's current key. Free Play once kept one game per tier
     /// ("random.medium"); now each level has its own ("random.medium2"), so a tier's game moves to
-    /// the level it was for. Where two games land on one key, the more recently played stays.
+    /// the level it was for, as does a game of a level since merged (`Level.init(stored:)`). Where two games land on one key, the more recently played stays.
     static func rekeyed(_ all: [String: SavedGame]) -> [String: SavedGame] {
         var out: [String: SavedGame] = [:]
         for s in all.values {

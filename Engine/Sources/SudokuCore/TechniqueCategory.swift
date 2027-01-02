@@ -44,6 +44,9 @@ public enum TechniqueCategory: Int, CaseIterable, Codable, Sendable {
 }
 
 extension Technique {
+    /// Places a digit by scanning alone, whatever its tier (the Pair Singles are Easy): practiced without notes.
+    public var isSingle: Bool { category == .singles }
+
     public var category: TechniqueCategory {
         switch self {
         case .fullHouse, .hiddenSingleBox, .hiddenSingleLine, .nakedSingle, .pairSingleBox, .pairSingleLine: .singles

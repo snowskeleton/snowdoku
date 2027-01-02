@@ -7,9 +7,9 @@ import SudokuCore
 /// entry with the board's own taps, holds and drags. A player who follows it solves the puzzle
 /// with no mistakes, in every pad layout, and the game is marked as guided for good.
 @MainActor @Suite(.serialized) struct GuidedGameTests {
-    /// Medium 3: singles, pairs, then a few techniques and the notes they need.
+    /// Medium 2: singles, pairs, then a few techniques and the notes they need.
     static let medium = ".7..1.4.62.....71......4.9.8..6...4.......3.9..2......1.8..9.7552.4..8....3......"
-    /// Easy 1, all singles and pairs.
+    /// Easy, all singles and pairs.
     static let easy = "....9..........392..1....7.4..8.91..8.5.......93.61..5.....8...25.3....6.4....5.."
 
     static func game(_ puzzle: String, settings: [String: any Sendable] = [:]) -> Game {

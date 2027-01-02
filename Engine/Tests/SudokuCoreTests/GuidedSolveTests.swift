@@ -22,7 +22,7 @@ import Testing
 
         var reading: BoardReading { BoardReading(values: journal.values, notes: journal.notes, ruledOut: journal.ruledOut) }
 
-        mutating func next(level: Level = .beginner1) -> GuideMove? {
+        mutating func next(level: Level = .beginner) -> GuideMove? {
             guide.next(journal, givens: givens, solution: solution, level: level)
         }
 
@@ -67,10 +67,10 @@ import Testing
         return BankedPuzzle.parse(try String(contentsOf: url, encoding: .utf8))
     }
 
-    /// Two puzzles of each level up to `last`, so every kind of move gets used.
+    /// Three puzzles of each level up to `last`, so every kind of move gets used.
     static func sample(upTo last: Level = .expert4) throws -> [BankedPuzzle] {
         let bank = try bank()
-        return Level.allCases.filter { $0 <= last }.flatMap { l in bank.filter { $0.level == l }.prefix(2) }
+        return Level.allCases.filter { $0 <= last }.flatMap { l in bank.filter { $0.level == l }.prefix(3) }
     }
 
     @Test func followingTheGuideSolves() throws {
@@ -117,7 +117,7 @@ import Testing
     /// to do, and it starts with the most placed digit.
     @Test func oneDigitAtATime() throws {
         let known = Set(Technique.allCases)
-        for b in try Self.sample().filter({ $0.level <= .medium2 }) {
+        for b in try Self.sample().filter({ $0.level <= .medium1 }) {
             var p = Player(b.puzzle, solution: BruteForce.solution(b.puzzle)!)
             let counts = (0...9).map { d in b.puzzle.cells.count { $0 == d } }
             var last = (1...9).max { (counts[$0], -$0) < (counts[$1], -$1) }!
@@ -224,7 +224,7 @@ import Testing
     /// the guide first crosses out those notes, then places the single.
     @Test func notedSpotsAreCrossedOutBeforeTheSingle() throws {
         var crossed = 0
-        for b in try Self.sample().filter({ $0.level <= .medium2 }) {
+        for b in try Self.sample().filter({ $0.level <= .medium1 }) {
             var p = Player(b.puzzle, solution: BruteForce.solution(b.puzzle)!)
             let board = Board(b.puzzle)
             for d in 1...9 {
@@ -268,7 +268,7 @@ import Testing
 
     /// A pair noted in one cell only isn't read as a single: the guide finishes the pair first.
     @Test func halfAPairIsFinishedFirst() throws {
-        let b = try Self.sample().first { $0.level == .easy1 }!
+        let b = try Self.sample().first { $0.level == .easy }!
         guard case .unique(let solution) = BruteForce.analyze(b.puzzle) else { return }
         var p = Player(b.puzzle, solution: solution)
         while let m = p.next() {
@@ -283,7 +283,7 @@ import Testing
 
     /// A note the player worked out and crossed out of a pair or three isn't asked for again.
     @Test func aCrossedOutNoteIsNotAskedForAgain() throws {
-        let b = try Self.sample().first { $0.level == .easy1 }!
+        let b = try Self.sample().first { $0.level == .easy }!
         var p = Player(b.puzzle, solution: BruteForce.solution(b.puzzle)!)
         while let m = p.next() {
             p.perform(m)
@@ -322,7 +322,7 @@ import Testing
     /// last, if there is one.
     @Test func nextDigitIsNearTheLastPlay() throws {
         var near = 0
-        for b in try Self.sample().filter({ $0.level <= .medium2 }) {
+        for b in try Self.sample().filter({ $0.level <= .medium1 }) {
             var p = Player(b.puzzle, solution: BruteForce.solution(b.puzzle)!)
             var last: Int?
             while let m = p.next(level: b.rating.techniqueLevel), Self.scans(m) {
@@ -392,7 +392,7 @@ import Testing
 
     /// A wrong digit comes out first.
     @Test func wrongDigitIsCleared() throws {
-        let b = try Self.sample().first { $0.level == .easy1 }!
+        let b = try Self.sample().first { $0.level == .easy }!
         guard case .unique(let solution) = BruteForce.analyze(b.puzzle) else { return }
         var p = Player(b.puzzle, solution: solution)
         let c = (0..<81).first { b.puzzle[$0] == 0 }!

@@ -53,7 +53,7 @@ import SudokuCore
             old.dailyCompleted = Set((2...6).map(Self.day))
             UserDefaults.standard.set(try JSONEncoder().encode(old), forKey: "stats")
             @MainActor func saved(_ ago: Int) throws -> SavedGame {
-                SavedGame(record: Game(try #require(PuzzleBank.random(.easy1)), dailyKey: Self.day(ago)).record, savedAt: .now)
+                SavedGame(record: Game(try #require(PuzzleBank.random(.easy)), dailyKey: Self.day(ago)).record, savedAt: .now)
             }
             // Yesterday's, saved under the one key dailies used to share, and one too old to keep.
             SavedGames.store(["daily": try saved(1), "daily.\(Self.day(3))": try saved(3)])
@@ -78,10 +78,10 @@ import SudokuCore
     @Test func nextPuzzleGoesBackToAnUnfinishedGame() async throws {
         try await withCleanDefaults {
             let s = store()
-            await s.newGame(.medium4)
+            await s.newGame(.medium3)
             let first = try #require(s.game)
             s.leaveGame()
-            let daily = Game(try #require(PuzzleBank.random(.medium4)), dailyKey: Self.day(0))
+            let daily = Game(try #require(PuzzleBank.random(.medium3)), dailyKey: Self.day(0))
             #expect(s.unfinished(after: daily)?.record.id == first.id)
             await s.nextPuzzle(after: daily)
             #expect(s.game?.id == first.id)
@@ -89,7 +89,7 @@ import SudokuCore
             solve(try #require(s.game))
             s.recordCompletion(try #require(s.game))
             await s.nextPuzzle(after: try #require(s.game))
-            #expect(s.game?.id != first.id && s.game?.level == .medium4)
+            #expect(s.game?.id != first.id && s.game?.level == .medium3)
         }
     }
 
@@ -97,7 +97,7 @@ import SudokuCore
     @Test func aDrillOverAGameShowsTheBoardAndKeepsTheGame() async throws {
         try await withCleanDefaults {
             let s = store()
-            await s.newGame(.easy1)
+            await s.newGame(.easy)
             let g = try #require(s.game), opened = s.opened
             await s.drill(.xWing)
             #expect(s.isPlaying && s.opened > opened && s.game?.drill != nil)
@@ -108,7 +108,7 @@ import SudokuCore
     @Test func leavingWhileFinishFillsCountsTheGame() async throws {
         try await withCleanDefaults {
             let stats = StatsStore(), s = store(stats)
-            await s.newGame(.easy1)
+            await s.newGame(.easy)
             let g = try #require(s.game)
             solve(g, leaving: 6)
             let run = Task { await g.autoComplete(animated: true) }
@@ -123,15 +123,15 @@ import SudokuCore
     @Test func oneUnreadableSaveLosesOnlyThatGame() async throws {
         try await withCleanDefaults {
             let s = store()
-            for l in [Level.easy1, .medium1, .hard1] { await s.newGame(l); s.leaveGame() }
+            for l in [Level.easy, .medium1, .hard1] { await s.newGame(l); s.leaveGame() }
             let data = try #require(UserDefaults.standard.data(forKey: "savedGames.v2"))
             var all = try #require(try JSONSerialization.jsonObject(with: data) as? [String: [String: Any]])
-            var record = try #require(all["random.easy1"]?["record"] as? [String: Any])
+            var record = try #require(all[GameSlot.random(.easy).key]?["record"] as? [String: Any])
             record["hardest"] = "aTechniqueFromANewerVersion"
-            all["random.easy1"]?["record"] = record
+            all[GameSlot.random(.easy).key]?["record"] = record
             let damaged = try JSONSerialization.data(withJSONObject: all)
             UserDefaults.standard.set(damaged, forKey: "savedGames.v2")
-            #expect(Set(SavedGames.load().keys) == ["random.medium1", "random.hard1"])
+            #expect(Set(SavedGames.load().keys) == [GameSlot.random(.medium1).key, GameSlot.random(.hard1).key])
             #expect(UserDefaults.standard.data(forKey: "savedGames.v2.unreadable") == damaged, "a copy is kept")
         }
     }
