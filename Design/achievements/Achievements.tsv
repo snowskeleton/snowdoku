@@ -49,13 +49,13 @@ snowdoku.solve.impossible.50	count	You Keep Using That Word	5	no	Solve 50 Imposs
 snowdoku.solve.impossible.100	count	Six Impossible Things	10	no	Solve 100 Impossible puzzles.	Solved 100 Impossible puzzles.
 snowdoku.solve.impossible.250	count	I'm Possible	20	no	Solve 250 Impossible puzzles.	Solved 250 Impossible puzzles.
 snowdoku.solve.impossible.500	count	Never Tell Me the Odds	30	no	Solve 500 Impossible puzzles.	Solved 500 Impossible puzzles.
-snowdoku.secret.first.1	secret	One Is the Loneliest Number	5	yes	A hidden achievement.	Placed every 1 before any other number.
-snowdoku.secret.first.2	secret	Two's Company	5	yes	A hidden achievement.	Placed every 2 before any other number.
-snowdoku.secret.first.3	secret	Three's a Crowd	5	yes	A hidden achievement.	Placed every 3 before any other number.
-snowdoku.secret.first.4	secret	May the Fours Be with You	5	yes	A hidden achievement.	Placed every 4 before any other number.
-snowdoku.secret.first.5	secret	Five for Your Life!	5	yes	A hidden achievement.	Placed every 5 before any other number.
-snowdoku.secret.first.6	secret	Battle of the Sixes	5	yes	A hidden achievement.	Placed every 6 before any other number.
-snowdoku.secret.first.7	secret	Most Magically Powerful Number	5	yes	A hidden achievement.	Placed every 7 before any other number.
-snowdoku.secret.first.8	secret	You're Doing Gr-eight!	5	yes	A hidden achievement.	Placed every 8 before any other number.
-snowdoku.secret.first.9	secret	A Nine of the Times	5	yes	A hidden achievement.	Placed every 9 before any other number.
+snowdoku.secret.first.1	secret	One Is the Loneliest Number	5	yes	A hidden achievement.	Placed every 1 before any other number or note.
+snowdoku.secret.first.2	secret	Two's Company	5	yes	A hidden achievement.	Placed every 2 before any other number or note.
+snowdoku.secret.first.3	secret	Three's a Crowd	5	yes	A hidden achievement.	Placed every 3 before any other number or note.
+snowdoku.secret.first.4	secret	May the Fours Be with You	5	yes	A hidden achievement.	Placed every 4 before any other number or note.
+snowdoku.secret.first.5	secret	Five for Your Life!	5	yes	A hidden achievement.	Placed every 5 before any other number or note.
+snowdoku.secret.first.6	secret	Battle of the Sixes	5	yes	A hidden achievement.	Placed every 6 before any other number or note.
+snowdoku.secret.first.7	secret	Most Magically Powerful Number	5	yes	A hidden achievement.	Placed every 7 before any other number or note.
+snowdoku.secret.first.8	secret	You're Doing Gr-eight!	5	yes	A hidden achievement.	Placed every 8 before any other number or note.
+snowdoku.secret.first.9	secret	A Nine of the Times	5	yes	A hidden achievement.	Placed every 9 before any other number or note.
 snowdoku.drills.all	drills	Drill Sergeant	15	no	Complete a drill for every technique that has drills.	Completed a drill for every technique.
