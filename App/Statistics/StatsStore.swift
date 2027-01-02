@@ -50,7 +50,7 @@ final class StatsStore {
         GameCenter.shared.reportStats(self)
     }
 
-    /// The player placed every copy of a digit before any other digit, note or hint (Free Play and
+    /// The player placed every copy of a digit before any other digit or hint (Free Play and
     /// dailies; drills and campaign levels start mid-solve).
     func recordDigitFirst(_ digit: Int) {
         guard !stats.digitsFirst.contains(digit) else { return }

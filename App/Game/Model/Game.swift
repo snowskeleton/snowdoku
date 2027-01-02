@@ -256,7 +256,7 @@ final class Game {
     var rating: Int?
     /// The player's opening run of one digit, for Game Center's hidden "first" achievements.
     private var firstRun: FirstDigitRun?
-    /// The digit whose every missing copy the player placed before any other digit, note or hint.
+    /// The digit whose every missing copy the player placed before any other digit or hint.
     /// Set the moment the run is done; the puzzle needn't be finished.
     var digitFirst: Int? { firstRun?.done == true ? firstRun?.digit : nil }
 
@@ -564,15 +564,7 @@ final class Game {
     private func react(to a: Action) {
         switch a.source {
         case .player:
-            if let p = a.placement {
-                placed(p)
-            } else if case .toggleNote = a.command, !a.changes.contains(where: { $0.cause == .declined }) {
-                breakFirstRun()
-            } else if case .setNote = a.command {
-                breakFirstRun()
-            } else if a.command.isFill && a.command != .unfill {
-                breakFirstRun()
-            }
+            if let p = a.placement { placed(p) }
         case .hint:
             for ch in a.changes where ch.cause == .direct && ch.after.value != 0 && ch.after.value != ch.before.value {
                 flashIfCompleted(Int(ch.after.value))
@@ -897,7 +889,7 @@ final class Game {
     }
 
     /// The first digit the player places starts a run; it's done once every copy of that digit is on
-    /// the board, and broken by any other digit, a wrong copy, a note or a hint before then.
+    /// the board, and broken by any other digit, a wrong copy or a hint before then. Notes don't matter.
     private func trackFirstRun(_ d: Int, at c: Int) {
         var run = firstRun ?? FirstDigitRun(digit: d)
         guard !run.broken, !run.done else { return }
@@ -909,7 +901,7 @@ final class Game {
         firstRun = run
     }
 
-    /// A note or a hint before the opening run is done ends it.
+    /// A hint before the opening run is done ends it.
     private func breakFirstRun() {
         guard firstRun?.done != true else { return }
         firstRun = FirstDigitRun(digit: firstRun?.digit ?? 0, broken: true)

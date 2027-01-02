@@ -111,7 +111,30 @@ import SudokuCore
         arm(6)
         game.tapCell(c)
         #expect(game.values[c] == 6)
-        #expect(game.record.firstRun?.broken == false, "no note went in first, so the opening run goes on")
+        #expect(game.record.firstRun?.broken == false)
+    }
+
+    @Test func notesDontEndTheOpeningRun() {
+        game.fillNotes()
+        arm(8, small: false)
+        let missing = (0..<81).filter { game.solution[$0] == 8 && game.values[$0] == 0 }
+        for c in missing {
+            #expect(game.digitFirst == nil)
+            game.toggleNote(2, at: Self.cell(1, 3))
+            game.tapCell(c)
+        }
+        #expect(game.digitFirst == 8)
+    }
+
+    @Test func anotherDigitEndsTheOpeningRun() {
+        for d in [5, 8] {
+            arm(d, small: false)
+            for c in (0..<81) where game.solution[c] == d && game.values[c] == 0 {
+                game.tapCell(c)
+                if d == 5 { break }
+            }
+        }
+        #expect(game.digitFirst == nil)
     }
 
     @Test func aKnownButUnprovenAnswerIsJustANote() {
